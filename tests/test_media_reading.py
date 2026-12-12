@@ -319,3 +319,11 @@ def test_root_main_without_command_starts_server_and_returns_zero(monkeypatch):
     monkeypatch.setattr(server, "run_server", lambda mcp: started.append(mcp))
     assert makimono.main([]) == 0
     assert started == [server.mcp]
+
+
+def test_installed_source_console_entry_reuses_canonical_main():
+    from importlib.metadata import distribution
+
+    entry = next(ep for ep in distribution("makimono").entry_points
+                 if ep.group == "console_scripts" and ep.name == "makimono-source")
+    assert entry.load() is source_main

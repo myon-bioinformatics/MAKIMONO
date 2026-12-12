@@ -204,7 +204,9 @@ assert report["coverage"]["visual_observation"] == "not_observed"
 The canonical root also routes `python -S makimono.py source request.json` to
 the existing source CLI, without importing MCP/server dependencies. The request
 is the ordinary `{provider, operation, arguments}` object, with `provider=media`
-and `operation=read`. The existing `python -m makimonolib.source_access` route
+and `operation=read`. The installed `makimono-source request.json` console script delegates directly to
+`source_access.main()` (no MCP extra).
+The existing `python -m makimonolib.source_access` route
 continues to serve its independent source-access module contract.
 
 ### Evidence and limits

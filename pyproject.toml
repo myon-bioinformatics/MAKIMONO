@@ -18,6 +18,7 @@ makimono-stub-front = "makimonolib.stub_front:main"
 makimono-docker-logs = "makimonolib.docker_logs:main"
 makimono-jsonl-log-archive = "makimonolib.jsonl_log_archive:main"
 makimono-portable-execution = "makimonolib.portable_execution:main"
+makimono-source = "makimonolib.source_access:main"
 
 [project.optional-dependencies]
 mcp = [
