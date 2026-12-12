@@ -28,6 +28,7 @@ _EXPORTS = {
     "fetch_snapshot": "source_access",
     "make_snapshot": "source_access",
     "extract_snapshot": "source_access",
+    "read_media": "adapters.media_reading",
     "extract": "adapters.html_snapshot",
     "inspect_css": "adapters.css_inspect",
     "inspect_html_styles": "adapters.css_inspect",
@@ -60,7 +61,27 @@ def __dir__():
     return sorted(set(globals()) | set(__all__))
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    """Run a source request, or start the MCP server when no command is given."""
+    import argparse, sys
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", nargs="?", choices=("source",),
+                        help="read a source request; omit to start the MCP server")
+    parser.add_argument("arguments", nargs=argparse.REMAINDER,
+                        help="source arguments (source --help for details)")
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(raw_args)
+    if args.command == "source":
+        from makimonolib.source_access import main as source_main
+
+        # REMAINDER removes "--"; retain it for source paths beginning with "-".
+        return source_main(raw_args[raw_args.index(args.command) + 1:])
     from makimonolib.server import mcp, run_server
 
     run_server(mcp)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

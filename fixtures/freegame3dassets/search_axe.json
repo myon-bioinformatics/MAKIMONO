@@ -1,0 +1,103 @@
+{
+ "items": [
+  {
+   "id": "model/anime-axe-kit",
+   "kind": "model",
+   "slug": "anime-axe-kit",
+   "name": "Anime Axe Kit",
+   "name_ja": "装飾斧キット",
+   "category": "小物",
+   "subcategory": "武器",
+   "category_id": "props",
+   "subcategory_id": "weapons",
+   "tags": [
+    "category:props",
+    "category:weapons",
+    "style:anime",
+    "world:fantasy",
+    "scene:fantasy-rpg"
+   ],
+   "license": "CC0-1.0",
+   "updated_at": "2026-11-23T06:50:59.971Z",
+   "thumb_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/4ea0647a7d8b/thumb.webp",
+   "thumb_png_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/a853449303d0/thumb_png.png",
+   "meta": {
+    "project_id": "anime-weapons-assets",
+    "target_id": "anime-axe-kit",
+    "glb_size": 4817604,
+    "stats": {
+     "triangles": 25040,
+     "vertices": 32101,
+     "meshes": 183,
+     "materials": 8,
+     "textures": 12,
+     "max_texture_size": 2048,
+     "size_m": [
+      3.045,
+      1.3976,
+      0.146
+     ]
+    },
+    "fbx_version": "v001",
+    "fbx_piece_count": 4
+   },
+   "preview": {
+    "type": "glb",
+    "glb_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/1a6937bdd38a/glb.glb",
+    "glb_size": 4817604,
+    "poster_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/a22db575420f/poster.webp"
+   }
+  },
+  {
+   "id": "model/anime-beast-axe-kit",
+   "kind": "model",
+   "slug": "anime-beast-axe-kit",
+   "name": "Anime Beast Axe Kit",
+   "name_ja": "獣素材の斧キット",
+   "category": "小物",
+   "subcategory": "武器",
+   "category_id": "props",
+   "subcategory_id": "weapons",
+   "tags": [
+    "category:props",
+    "category:weapons",
+    "style:anime",
+    "world:fantasy",
+    "scene:fantasy-rpg"
+   ],
+   "license": "CC0-1.0",
+   "updated_at": "2026-12-11T00:55:15.264Z",
+   "thumb_url": "https://3d-api.freegameui.net/files/models/anime-beast-axe-kit/639954866a6f/thumb.webp",
+   "thumb_png_url": "https://3d-api.freegameui.net/files/models/anime-beast-axe-kit/06d90afc4bf9/thumb_png.png",
+   "meta": {
+    "project_id": "anime-weapons-assets",
+    "target_id": "anime-beast-axe-kit",
+    "glb_size": 24867244,
+    "stats": {
+     "triangles": 22734,
+     "vertices": 24861,
+     "meshes": 82,
+     "materials": 4,
+     "textures": 12,
+     "max_texture_size": 2048,
+     "size_m": [
+      2.1538,
+      1.4,
+      0.1181
+     ]
+    },
+    "fbx_version": "v001",
+    "fbx_piece_count": 4
+   },
+   "preview": {
+    "type": "glb",
+    "glb_url": "https://3d-api.freegameui.net/files/models/anime-beast-axe-kit/76439a585bc6/glb.glb",
+    "glb_size": 24867244,
+    "poster_url": "https://3d-api.freegameui.net/files/models/anime-beast-axe-kit/36d63f8d1fda/poster.webp"
+   }
+  }
+ ],
+ "total": 5,
+ "page": 1,
+ "limit": 2
+}
