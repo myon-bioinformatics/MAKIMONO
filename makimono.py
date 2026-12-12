@@ -1,6 +1,5 @@
 """MAKIMONO's public Python API. No runtime is started by importing this module."""
 
-import sys
 from importlib import import_module as _import_module
 
 # Explicit public symbols; lazily return the owning implementation object.
@@ -62,11 +61,27 @@ def __dir__():
     return sorted(set(globals()) | set(__all__))
 
 
-if __name__ == "__main__":
-    if sys.argv[1:2] == ["source"]:
+def main(argv=None):
+    """Run a source request, or start the MCP server when no command is given."""
+    import argparse, sys
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", nargs="?", choices=("source",),
+                        help="read a source request; omit to start the MCP server")
+    parser.add_argument("arguments", nargs=argparse.REMAINDER,
+                        help="source arguments (source --help for details)")
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    args = parser.parse_args(raw_args)
+    if args.command == "source":
         from makimonolib.source_access import main as source_main
 
-        raise SystemExit(source_main(sys.argv[2:]))
+        # REMAINDER removes "--"; retain it for source paths beginning with "-".
+        return source_main(raw_args[raw_args.index(args.command) + 1:])
     from makimonolib.server import mcp, run_server
 
     run_server(mcp)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

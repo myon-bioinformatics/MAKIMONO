@@ -7,8 +7,10 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from makimono import default_registry, read_media
-from vendor.cli_args import run_cli
 from makimonolib.source_access import main as source_main
+from makimonolib.vendor_support import load_cli_args
+
+run_cli = load_cli_args().run_cli
 
 
 KINDS = (
@@ -269,19 +271,41 @@ def test_text_byte_limit_is_cumulative_and_counts_utf8_bytes():
         read_media(URL, items=items)
 
 
-def test_canonical_root_source_cli_runs_with_site_packages_disabled(tmp_path):
-    path = tmp_path / "request.json"
+@pytest.mark.parametrize("filename", ["request.json", "-request.json"])
+def test_canonical_root_source_cli_runs_with_site_packages_disabled(tmp_path, filename):
+    path = tmp_path / filename
     request = {"provider": "media", "operation": "read", "arguments": {
         "url": URL, "items": [{"kind": "transcript", "text": "原文", "start_s": 0, "end_s": 1}],
     }}
     path.write_text(json.dumps(request), encoding="utf-8")
     script = Path(__file__).resolve().parents[1] / "makimono.py"
-    result = run_cli(script, "source", path, python_options=("-S",), timeout=10)
+    arguments = ("source", "--", filename) if filename.startswith("-") else ("source", filename)
+    result = run_cli(script, *arguments, cwd=tmp_path, python_options=("-S",), timeout=10)
     assert result.returncode == 0, result.stderr
     assert result.json()["result"]["data"]["records"][0]["text"] == "原文"
     request["arguments"]["items"][0]["end_s"] = 10**400
     path.write_text(json.dumps(request), encoding="utf-8")
-    failed = run_cli(script, "source", path, python_options=("-S",), timeout=10)
+    failed = run_cli(script, *arguments, cwd=tmp_path, python_options=("-S",), timeout=10)
     assert failed.returncode == 2
     assert failed.json()["ok"] is False
     assert not failed.stderr
+
+
+@pytest.mark.parametrize(("arguments", "expected"), [
+    (("--help",), "source"),
+    (("source", "--help"), "--allow-network"),
+])
+def test_root_cli_help_declares_arguments_without_starting_mcp(arguments, expected):
+    script = Path(__file__).resolve().parents[1] / "makimono.py"
+    result = run_cli(script, *arguments, python_options=("-S",), timeout=10)
+    assert result.returncode == 0, result.stderr
+    assert expected in result.stdout
+    assert not result.stderr
+
+
+def test_root_cli_rejects_unknown_commands_without_starting_mcp():
+    script = Path(__file__).resolve().parents[1] / "makimono.py"
+    result = run_cli(script, "unknown", python_options=("-S",), timeout=10)
+    assert result.returncode == 2
+    assert "invalid choice" in result.stderr
+    assert "Traceback" not in result.stderr
