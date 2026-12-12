@@ -1,5 +1,6 @@
 """MAKIMONO's public Python API. No runtime is started by importing this module."""
 
+import sys
 from importlib import import_module as _import_module
 
 # Explicit public symbols; lazily return the owning implementation object.
@@ -28,6 +29,7 @@ _EXPORTS = {
     "fetch_snapshot": "source_access",
     "make_snapshot": "source_access",
     "extract_snapshot": "source_access",
+    "read_media": "adapters.media_reading",
     "extract": "adapters.html_snapshot",
     "inspect_css": "adapters.css_inspect",
     "inspect_html_styles": "adapters.css_inspect",
@@ -61,6 +63,10 @@ def __dir__():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["source"]:
+        from makimonolib.source_access import main as source_main
+
+        raise SystemExit(source_main(sys.argv[2:]))
     from makimonolib.server import mcp, run_server
 
     run_server(mcp)

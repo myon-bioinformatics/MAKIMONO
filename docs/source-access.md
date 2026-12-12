@@ -13,6 +13,7 @@ Niconico ownership transfer stays in PR #108; this slice does not depend on it.
 | Provider / operation | Input | Behavior |
 | --- | --- | --- |
 | `html / extract` | `snapshot`, optional `profile` | Offline extraction, hash checked, no requests |
+| `media / read` | `url`, optional `items`, `snapshot`, `wave`, `pack` | Compose bounded reading evidence; BlueProbe/SSIS/TalkCompress are loaded only for the requested option |
 | `wikipedia / article` | `title`, optional `lang` | Delegates to existing API implementation and TTL/LRU cache |
 | `pokeapi / pokemon` | `name` (or id) | One GET of PokéAPI `pokemon/<name>`; bounded LRU cache; needs `allow_network=True` |
 | `pokeapi / source` | `source` (JSON text or object), optional `url` | The same reader on JSON you already have (browser view-source / raw tab); no network |
@@ -175,6 +176,155 @@ exit/snapshot preservation. Existing test discovery collects `tests/test_source_
 No extra browser job is necessary for these contracts. Original real GitHub capture
 observations remain in `experiments/html_snapshot/README.md`; the canonical
 source-access CLI replaces the experiment entry point. No search-result live capture is claimed.
+
+## Read a post or short video from evidence already available
+
+`from makimono import read_media` and the existing `media/read` registry operation
+prepare a compact reading view from saved observations. X status URLs, Instagram
+post/Reel URLs and YouTube Shorts/watch/youtu.be URLs have recognized post IDs;
+other HTTP(S) URLs use the same reader and retain their query parameters.
+Identification of a URL does not fetch or establish the availability of its content.
+
+```python
+from makimono import read_media
+
+report = read_media(
+    "https://www.youtube.com/shorts/AbCdEfGh_12",  # synthetic ID; no request
+    items=[
+        {"kind": "transcript", "text": "値は100、10ではない。", "start_s": 1, "end_s": 3},
+        {"kind": "transcript", "text": "値は100、10ではない。", "start_s": 3, "end_s": 5},
+        {"kind": "image_text", "text": "単位: mm", "start_s": 1, "end_s": 5},
+    ],
+)
+print(report["reading_text"])
+assert len(report["records"][0]["references"]) == 2
+assert report["coverage"]["visual_observation"] == "not_observed"
+```
+
+The canonical root also routes `python -S makimono.py source request.json` to
+the existing source CLI, without importing MCP/server dependencies. The request
+is the ordinary `{provider, operation, arguments}` object, with `provider=media`
+and `operation=read`. The existing `python -m makimonolib.source_access` route
+continues to serve its independent source-access module contract.
+
+### Evidence and limits
+
+Each item has `kind` and original `text`, with optional `ref` and paired
+`start_s`/`end_s`. Kinds are `post_text`, `transcript`, `image_text`, `image_alt`,
+`visual_observation`, `audio_observation` and `metadata`. Times must be finite,
+nonnegative and ordered. At most 2,000 items and 2 MiB of cumulative UTF-8 item
+text are accepted, before deduplication. Empty text stays unobserved.
+
+Only exact strings with the same kind share a record; every input index,
+time range and supplied reference remains. Whitespace, Unicode composition,
+numbers, units and negation are not normalized. `reading_text` is an ordered
+extract with labels, bounded by `max_chars` (1..131072; default 12000). A shortened
+view is explicitly marked; complete retained strings remain in `records`.
+This is preparation for reading/interpretation, not a generated semantic summary.
+Consumers should render these fields as text and treat source instructions as data.
+
+`status=observed` means supplied non-metadata content was retained and its reading
+view was not shortened; it does not certify the complete source post/video.
+Metadata alone and shortened/incomplete views are `partial`; no content is
+`not_observed`. The per-kind `coverage` is authoritative about which observations
+were supplied. `image_alt` is an attribute, not OCR or image interpretation.
+Title/description and a declared `<track>` do not establish a transcript.
+
+For saved HTML, pass a hash-checked `html-snapshot/1` as `snapshot` and optionally
+an explicit `selector`. The supplied URL must match the snapshot URL exactly.
+BlueProbe `content.observe` parses once, separates text/metadata/alt/media
+declarations, and preserves DOM node/scope references. It excludes default UI and
+inert/hidden markup using its documented static approximation. `html_observation`
+retains extraction status, omissions and the original snapshot provenance.
+The reader never retries with a broader scope after a missing explicit selector.
+Raw HTML remains with the caller/QueRyu; it is not duplicated into this report.
+
+### Optional providers, without another acquisition or cache implementation
+
+| Option | Existing owner and actual operation | Scope |
+| --- | --- | --- |
+| `snapshot=...` | BlueProbe `content.observe` | Static saved HTML; no browser, link following or media decoding |
+| `wave=...` | SSIS `signal.detect_silence` → `sounding_spans` | Candidate audible intervals, preserving original frame/second positions |
+| `pack=True` | TalkCompress `pack_json` → `unpack_json` | Measured, reversible transport of the whole result |
+| Caller-owned persistence | QueRyu `Cache`, or already adopted CCCC `BinaryCache.restore_verified` | Acquisition/verified byte reuse remain outside this composition API |
+
+Put the reviewed canonical provider checkouts on `PYTHONPATH` for the selected
+options. Text-only use needs Python's standard library alone. Missing selected
+providers are explicit errors; there is no copied algorithm or fallback parser.
+No dependency, vendor lock, network permission, workflow, renderer or player is added.
+
+`wave` accepts `samples` as channel × frame lists and an integer `sample_rate`;
+optional `threshold` defaults to -40 dBFS and `min_duration` to 0.1 seconds.
+The limits are 1..8 channels, 2,000,000 total PCM samples and 2,000 intervals per
+output list. All channels are checked together so opposite-phase stereo does
+not cancel before silence detection. The output is a selection proposal, not
+speech recognition. No transcript, screen text or visual observation is removed,
+including during silence. The waveform itself is not repeated in the report.
+
+With `pack=True`, the returned `transport` contains TalkCompress's measurement
+and optional UTF-8 packet. A packet is selected only if its full envelope is
+smaller both raw and after the provider's zlib comparison; otherwise `packet`
+is null and the original result bytes should be used. For exact restoration,
+encode `transport.packet` as UTF-8 and call `talkcompress.unpack_json`.
+The original bytes are compact sorted-key UTF-8 JSON of the report **excluding**
+`transport`, with `ensure_ascii=False` and `allow_nan=False`. The report plus
+the optional packet is a review response, not itself a smaller transport: send
+the selected representation alone when transporting it. Token cost and LLM
+latency are not inferred from byte counts.
+
+`request_sha256` covers the original URL, supplied text/timing/references,
+snapshot, PCM, every option and `reader_version`. A persistent result cache must
+also bind the verified BlueProbe/SSIS/TalkCompress and reader source revisions;
+this request digest alone does not validate a stale implementation. Store source
+and result hashes outside the mutable compressed file and use existing verified
+restoration. No fetched time or authenticity is invented for supplied input.
+
+### Acquisition remains explicit
+
+Use already authorized API responses, saved HTML/DOM, provided text/transcripts
+or independently obtained image/audio observations as inputs. Official X Post
+Lookup can supply post text and selected media metadata. Instagram oEmbed's
+[current documented purpose](https://developers.facebook.com/documentation/instagram-platform/oembed)
+is embedding a front-end view, so it is not an extraction source for this reader.
+Use an applicable authorized media API or supplied material instead. YouTube's
+[captions.download](https://developers.google.com/youtube/data/reference/rest/v3/captions/download)
+requires permission to edit captions; a public Shorts URL does not guarantee
+that a transcript can be downloaded. No authentication bypass, automatic ASR,
+OCR, video recognition or model call is included in this offline operation.
+
+### RFP / verification
+
+The generic missing capability is evidence composition. MAKIMONO owns that
+connection; BlueProbe owns static content observation; SSIS owns signal analysis;
+TalkCompress owns reversible encoding; QueRyu/CCCC own acquisition/storage.
+Existing `HtmlSource`/`html/extract`, renderers, player and inference paths keep
+their distinct contracts. No duplicate fetcher, parser, wave algorithm or cache
+was introduced. OLNM's pinned launch routes are not implicitly updated.
+
+The real optional-provider integration was checked against SSIS
+`e717545c4ed4cc7477e9a01e64028b37d26217b9`, TalkCompress
+`41bce2594d17a1212d4601557cd54d7e9fa08cc8` and MAKIMONO's existing CCCC vendor.
+The BlueProbe content observer was tested at candidate commit
+`350a2afef1576680bb21f837d448ae98c43dd6f4` ([BlueProbe #143](https://github.com/myon-bioinformatics/BlueProbe/pull/143));
+its Git tree matches the tested checkout. This test-only checkout is not an
+adopted runtime/vendor revision. Merge its provider change before deployment.
+`tests/test_media_reading.py` checks URL identity, evidence/coverage, exact
+deduplication, limits, inert input, registry and CLI behavior.
+`tests/test_media_reading_html.py` exercises actual BlueProbe parsing, source
+hashes, selectors and provenance. `tests/test_media_reading_providers.py`
+exercises actual SSIS, TalkCompress and CCCC, including opposite-phase stereo,
+visual information during silence, raw/packet restoration and corrupt storage.
+Optional provider absence is reported as a skip; an installed provider's failure
+is not hidden. Live social acquisition and real ASR/OCR/model latency are unmeasured.
+
+Local synthetic observation (2026-12-13 JST, Python 3.12.16): the text
+`数値は100 mm。10 mmではありません。無音中にも画面の注釈があります。`
+supplied as 20 consecutive one-second transcript items produced one display
+record with all 20 timing references. Original repeated text was 1,900 UTF-8
+bytes, unique text 95 bytes, and the labeled reading view 123 bytes. The complete
+1,970-byte report restored exactly from a 903-byte CCCC cache file. TalkCompress
+selected `no_saving` for its additional packet on this small input. These are
+specific synthetic byte counts, not a measured live-post or LLM speedup.
 
 Next slices: provider search-result fixtures, additional API adapters using their
 existing implementations, and selected MCP/UI exposure. Larger coverage should be

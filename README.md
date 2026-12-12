@@ -48,6 +48,15 @@ assembly. The [in-process session](makimonolib/mcp_inprocess.py) is a
 separate callable boundary for protocol messages and tool execution; its
 stdlib core can be supplied without optional readers or a model backend.
 
+[Saved media reading](docs/source-access.md#read-a-post-or-short-video-from-evidence-already-available)
+connects BlueProbe's static content observations, SSIS's audio intervals and
+TalkCompress's measured reversible transport. `makimono.read_media()` accepts
+provided post text, timed transcripts and image/video observations, keeps their
+source references, and produces a bounded reading view. X, Instagram and YouTube
+Shorts use the same generic evidence contract as other web sources. Text-only use
+requires no optional provider; `python -S makimono.py source request.json` exposes
+the existing source registry without starting the MCP server.
+
 New entries need a real consumer, reusable behavior and an explicit ownership
 decision. The project is not a general-purpose runtime or a new inference
 engine: it makes existing capabilities available through the appropriate

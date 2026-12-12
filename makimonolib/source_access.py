@@ -112,6 +112,8 @@ def default_registry(*, niconico_adapter=None):
     from .adapters.wikipedia import article
     registry = Registry()
     registry.register('html', 'extract', extract_snapshot)
+    from .adapters.media_reading import read_media
+    registry.register('media', 'read', read_media)
     from .adapters.css_inspect import inspect_css
     registry.register('css', 'inspect', inspect_css)
     registry.register('wikipedia', 'article', article, network=True)
