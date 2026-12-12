@@ -1,0 +1,88 @@
+{
+ "id": "model/anime-axe-kit",
+ "kind": "model",
+ "slug": "anime-axe-kit",
+ "name": "Anime Axe Kit",
+ "name_ja": "装飾斧キット",
+ "category": "小物",
+ "subcategory": "武器",
+ "category_id": "props",
+ "subcategory_id": "weapons",
+ "tags": [
+  "category:props",
+  "category:weapons",
+  "style:anime",
+  "world:fantasy",
+  "scene:fantasy-rpg"
+ ],
+ "license": "CC0-1.0",
+ "updated_at": "2026-11-23T06:50:59.971Z",
+ "thumb_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/4ea0647a7d8b/thumb.webp",
+ "thumb_png_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/a853449303d0/thumb_png.png",
+ "meta": {
+  "project_id": "anime-weapons-assets",
+  "target_id": "anime-axe-kit",
+  "glb_size": 4817604,
+  "stats": {
+   "triangles": 25040,
+   "vertices": 32101,
+   "meshes": 183,
+   "materials": 8,
+   "textures": 12,
+   "max_texture_size": 2048,
+   "size_m": [
+    3.045,
+    1.3976,
+    0.146
+   ]
+  },
+  "fbx_version": "v001",
+  "fbx_piece_count": 4
+ },
+ "preview": {
+  "type": "glb",
+  "glb_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/1a6937bdd38a/glb.glb",
+  "glb_size": 4817604,
+  "poster_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/a22db575420f/poster.webp"
+ },
+ "description": "アニメ調の装飾が施された戦斧を4ピースにまとめた3Dモデルキットです。イラストのような華やかな見た目のファンタジーRPGやアクションゲームに向いており、主役武器やドロップ品、武器屋・武器庫・城・ダンジョンの陳列用小物として使えます。",
+ "description_en": "A stylized anime-style 3D model kit of ornate battle axes, made up of four separate pieces. The decorative designs suit fantasy RPGs and action games with a bright, illustrated look. Use them as hero weapons, loot drops, or display props in weapon shops, armories, castles and dungeons.",
+ "files": [
+  {
+   "role": "fbx_zip",
+   "url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/b3c28b660a0f/fbx_zip.zip",
+   "download_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/b3c28b660a0f/fbx_zip.zip?dl=1",
+   "filename": "anime-axe-kit_fbx.zip",
+   "content_type": "application/zip",
+   "size": 6483219,
+   "sha256": "b3c28b660a0f0303742051912350be61c172fee8f7fcf4efc6cac3b0467677a9",
+   "width": null,
+   "height": null,
+   "downloadable": true
+  },
+  {
+   "role": "glb",
+   "url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/1a6937bdd38a/glb.glb",
+   "download_url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/1a6937bdd38a/glb.glb?dl=1",
+   "filename": "anime-axe-kit.glb",
+   "content_type": "model/gltf-binary",
+   "size": 4817604,
+   "sha256": "1a6937bdd38a54bbc3b45f09e67d9cd0673d6e7b5ff9e5395ad95be416de5974",
+   "width": null,
+   "height": null,
+   "downloadable": true
+  },
+  {
+   "role": "thumb",
+   "url": "https://3d-api.freegameui.net/files/models/anime-axe-kit/4ea0647a7d8b/thumb.webp",
+   "download_url": null,
+   "filename": "thumb.webp",
+   "content_type": "image/webp",
+   "size": 9488,
+   "sha256": "4ea0647a7d8bc2b1e5f19e1dcace866d5a22a817a5dd644e4eff4aea5d79da17",
+   "width": 512,
+   "height": 320,
+   "downloadable": false
+  }
+ ]
+}
