@@ -309,3 +309,13 @@ def test_root_cli_rejects_unknown_commands_without_starting_mcp():
     assert result.returncode == 2
     assert "invalid choice" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_root_main_without_command_starts_server_and_returns_zero(monkeypatch):
+    import makimono
+    from makimonolib import server
+
+    started = []
+    monkeypatch.setattr(server, "run_server", lambda mcp: started.append(mcp))
+    assert makimono.main([]) == 0
+    assert started == [server.mcp]
