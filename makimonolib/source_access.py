@@ -124,6 +124,10 @@ def default_registry(*, niconico_adapter=None):
     reader = lambda name: lambda **arguments: keyless.read(name, arguments, get)   # (the arguments cannot pick another reader)
     for name in keyless.TOOLS:
         registry.register('keyless', name, reader(name), network=True)
+    from .adapters import freegame3dassets              # 🧊 FreeGame3DAssets (CC0): search and asset metadata, one GET each (allow_network)
+    assets = lambda name: lambda **arguments: freegame3dassets.read(name, arguments, get)
+    for name in freegame3dassets.READERS:
+        registry.register('freegame3dassets', name, assets(name), network=True)
     if niconico_adapter is not None:
         from .adapters.niconico_source import register_niconico
         register_niconico(registry, niconico_adapter)

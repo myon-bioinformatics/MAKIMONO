@@ -16,6 +16,8 @@ Niconico ownership transfer stays in PR #108; this slice does not depend on it.
 | `wikipedia / article` | `title`, optional `lang` | Delegates to existing API implementation and TTL/LRU cache |
 | `pokeapi / pokemon` | `name` (or id) | One GET of PokéAPI `pokemon/<name>`; bounded LRU cache; needs `allow_network=True` |
 | `pokeapi / source` | `source` (JSON text or object), optional `url` | The same reader on JSON you already have (browser view-source / raw tab); no network |
+| `freegame3dassets / search` | optional `query`, `kind`, `category`, `tag`, `limit` (1 to 50, default 10), `page` | One GET of the library's asset list; summaries with license and page URL; needs `allow_network=True` |
+| `freegame3dassets / asset` | `kind`, `slug` | One GET of one asset's details: descriptions, measurements, file names, sizes and SHA-256; no file is downloaded; needs `allow_network=True` |
 
 Registration is trusted Python code. Unknown provider/operation, duplicate
 registration and invalid argument names are errors. Request JSON contains data,
@@ -46,6 +48,44 @@ python -m makimonolib.source_access request.json
 record is identical (`fixtures/pokeapi/ditto.json` is a trimmed, reviewed copy used by the tests). Same shape as the
 Wikipedia tool: structured provider data when an API exists, saved page source when only the browser has it. The Pages
 `#wiki` form could call PokéAPI directly the same way (it allows cross-origin reads); that is a later, separate slice.
+
+## FreeGame3DAssets: CC0 3D assets, search and metadata only
+
+`freegame3dassets / search` and `freegame3dassets / asset` read the library at https://3d.freegameui.net (3D models,
+PBR materials, decals, MatCaps and skyboxes). They use only what the library documents for programs: its public REST API,
+listed in https://3d.freegameui.net/llms.txt (no key, no sign-up, CORS open), and its terms at
+https://3d.freegameui.net/terms. `search` makes one `GET https://3d-api.freegameui.net/v1/assets?q=&kind=&category=&tag=&limit=&page=`
+(`kind` is model, material, decal, matcap or skybox; `category` is a category id such as `props`; `tag` is `namespace:value`
+such as `object:axe`). `asset` makes one `GET /v1/assets/<kind>/<slug>`. Both go through the same bounded
+`fetch_bytes` as PokéAPI (15 s, 2 MiB, no redirect), after the arguments are checked, and only with `allow_network=True`.
+
+```python
+from makimonolib.source_access import default_registry
+
+found = default_registry().invoke('freegame3dassets', 'search', {'query': 'axe', 'kind': 'model', 'limit': 5}, allow_network=True)
+detail = default_registry().invoke('freegame3dassets', 'asset', {'kind': 'model', 'slug': 'anime-axe-kit'}, allow_network=True)
+```
+
+Every record carries `license` (`CC0-1.0`), `license_url` and a `source_url` (the asset's page); an asset the API does not
+call CC0 is an error, not a record. `search` gives `freegame3dassets-search/1` (query, kind, total, page, limit, the request's
+`api_url` and the asset summaries: id, names, category and subcategory ids, tags, update time; no image or file address). `asset` gives
+`freegame3dassets-asset/1`: the summary plus both descriptions, the library's own measurements (`meta`: triangle counts,
+`size_m`, resolution and so on, without its search keywords) and `files`: role, file name, content type, size, SHA-256 and
+`downloadable`; `download_url` is set only for a downloadable file, exactly as the API gives it. Nothing is downloaded here.
+
+What the terms ask of a caller, which this provider keeps by construction: the whole-catalog endpoint, scraping and bulk
+download are not used; `limit` is at most 50; one request per call; no page HTML is read; thumbnail and preview addresses
+are not returned, so nothing invites hot-linking (the terms forbid loading the site's files from another site or app).
+Save a file once with the library's own CLI (its `download` command, which verifies the SHA-256; see llms.txt) and keep it
+in the project that uses it. File downloads are limited to 600 requests per 60 seconds per address. The assets are CC0 and
+need no credit; the terms also ask that a game using them (every asset is made with generative AI) discloses that to a
+platform that requires it. The site's robots.txt allows all agents; the API host's robots.txt holds only the Content Signals
+preamble, with no rule and no signal set. These terms were read on 2026-12-13 (last revised 2026-12-12 by the operator) and
+can change without notice.
+
+Tests (`tests/test_freegame3dassets.py`) use only `fixtures/freegame3dassets/*.json`, two small reviewed copies of real API
+answers with the search keywords cut, behind an injected transport and blocked sockets. No asset file (GLB, FBX, PNG) is
+stored in this repository.
 
 ## Capture once (explicit local CLI)
 
