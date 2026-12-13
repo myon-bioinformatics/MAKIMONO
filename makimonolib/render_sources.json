@@ -48,19 +48,20 @@
       "placement": "source",
       "module": "dragowing",
       "exports": [
+        "FIGURE_KINDS",
         "figure_fence_html",
         "figure_fence_spec",
         "figure_markdown"
       ],
-      "commit": "fd0f3dc19c16713f564c626d4b4369398636bdd8",
+      "commit": "8c2f93035a8b3101f096f09fe20bcb5148a2638a",
       "files": [
         {
           "path": "dragowing.py",
-          "blob_sha": "37a2c7b2f07b1ac633729412fb261bd83207aace"
+          "blob_sha": "97717ef0845f414e3f5fc066fcd799740ef80c02"
         },
         {
           "path": "vendor/tools/stdlib_min/plotly_min.py",
-          "blob_sha": "c199ed7b832ad1439177885d1ac76cefe6478ae7"
+          "blob_sha": "6fafd639213a2630709326f9c1821a7d2d64a808"
         }
       ]
     },
