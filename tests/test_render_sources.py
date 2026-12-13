@@ -47,6 +47,36 @@ class RenderSourceDefinitionTests(unittest.TestCase):
         self.assertIn("LICENSE", [item["path"] for item in providers["toon"]["files"]])
         self.assertFalse((ROOT / "makimonolib/rich_markdown.py").exists())
 
+    def test_align_render_receipts_follows_a_moved_lock_and_leaves_the_rest(self):
+        import importlib.util
+        import shutil
+        import tempfile
+
+        spec = importlib.util.spec_from_file_location("makimono_ci_checks", ROOT / "scripts/ci_checks.py")
+        checks = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checks)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "makimonolib").mkdir()
+            shutil.copy(ROOT / "makimonolib/render_sources.json", root / "makimonolib/render_sources.json")
+            lock = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
+            moved = {"myon-bioinformatics/markdown": ("a" * 40, "b" * 40), "myon-bioinformatics/ascii_artist": ("c" * 40, "d" * 40)}
+            for row in lock["files"]:
+                if row["repository"] in moved and row["source"].endswith(".py"):
+                    row["commit"], row["blob_sha"] = moved[row["repository"]]
+            (root / "vendor.lock.json").write_text(json.dumps(lock), encoding="utf-8")
+            before = json.loads((root / "makimonolib/render_sources.json").read_text(encoding="utf-8"))
+            self.assertEqual(checks.cmd_align_render_receipts(root=root), 0)
+            raw = (root / "makimonolib/render_sources.json").read_text(encoding="utf-8")
+            after = json.loads(raw)
+            self.assertEqual(raw, json.dumps(after, indent=2, ensure_ascii=False) + "\n")
+            for name in ("markdown", "ascii_artist"):
+                commit, blob = moved[after["providers"][name]["repository"]]
+                self.assertEqual(after["providers"][name]["commit"], commit)
+                self.assertEqual(after["providers"][name]["files"], [{"path": name + ".py", "blob_sha": blob}])
+                before["providers"][name] = after["providers"][name]
+            self.assertEqual(after, before)  # DRAgoWing, toon, host entries and recipes are untouched
+
     def test_adopted_source_receipts_match_and_retired_api_is_absent(self):
         import ast
         import hashlib

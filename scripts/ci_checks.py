@@ -408,6 +408,25 @@ def cmd_stub_capture_live() -> int:
     return 0
 
 
+def cmd_align_render_receipts(*, root: Path = ROOT) -> int:
+    """Copy each locked provider's commit and blob into render_sources.json (the lock follows main; the scroll repeats it)."""
+    import json
+
+    path = root / "makimonolib/render_sources.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    lock = json.loads((root / "vendor.lock.json").read_text(encoding="utf-8"))
+    for name, provider in manifest["providers"].items():
+        rows = [row for row in lock["files"] if row["repository"] == provider["repository"] and row["source"] == name + ".py"]
+        if provider["placement"] != "source" or not rows:
+            continue  # host-local, or pinned here and not vendored (DRAgoWing, toon)
+        row, = rows
+        provider["commit"] = row["commit"]
+        provider["files"] = [{"path": row["source"], "blob_sha": row["blob_sha"]}]
+        print(f"{name}: {row['commit']}")
+    path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -454,6 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     dd.add_argument("--overlay", default="", help="Optional overlay flags.")
 
     sub.add_parser("verify-pages-outputs", help="Ensure generated Pages files exist and are non-empty.")
+    sub.add_parser("align-render-receipts", help="Rewrite render_sources.json receipts from vendor.lock.json (follow-main after step).")
 
     sb = sub.add_parser("stub-build-pages", help="Validate MCP endpoint URL and build _site pages.")
     sb.add_argument("--endpoint", default=os.environ.get("MAKIMONO_PAGES_MCP_URL", ""), help="Optional HTTPS MCP URL.")
@@ -487,6 +507,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_docker_smoke_down(compose=args.compose, overlay=args.overlay)
     if args.command == "verify-pages-outputs":
         return cmd_verify_pages_outputs()
+    if args.command == "align-render-receipts":
+        return cmd_align_render_receipts()
     if args.command == "stub-build-pages":
         return cmd_stub_build_pages(endpoint=args.endpoint)
     if args.command == "stub-capture-static":
