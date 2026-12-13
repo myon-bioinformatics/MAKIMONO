@@ -449,6 +449,7 @@ assert.equal(typeof tone.loaded, 'function');
     check_plotly_browser(output)
     check_shiki(output)
     check_mermaid_browser(output)
+    check_design_modules(output / "design", tool)
 
 
 def check_mermaid_browser(output):
@@ -648,9 +649,6 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
     (output / "shiki.browser.json").write_text(json.dumps({
         "schema": "makimono-shiki-browser/1", "bundle_sha256": receipt["bundle"]["sha256"],
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-
-    check_design_modules(output / "design", tool)
 
 
 def check_design_modules(output, tool):
