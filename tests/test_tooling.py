@@ -751,9 +751,7 @@ def test_actionlint_and_follow_main_use_canonical_ci():
     assert follow["if"] == "github.event_name == 'schedule'"
     assert follow["uses"].endswith("/reusable-follow-main.yml@main")
     assert follow["permissions"] == {"contents": "write"}
-    assert follow["with"]["after"] == (
-        "uv run --locked --extra test python scripts/build_terminal_css.py"
-        " && uv run --locked --extra test python scripts/ci_checks.py align-render-receipts")
+    assert follow["with"]["after"] == "uv run --locked --extra test python scripts/ci_checks.py follow-main-after"
     assert follow["with"]["check"].strip() == "uv run --locked --extra test pytest -q"
     assert "github.event_name != 'schedule'" in jobs["failure-identity"]["if"]
 

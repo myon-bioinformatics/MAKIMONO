@@ -427,6 +427,16 @@ def cmd_align_render_receipts(*, root: Path = ROOT) -> int:
     return 0
 
 
+def cmd_follow_main_after() -> int:
+    """Regenerate what depends on the followed sources: the terminal CSS, then the scroll's receipts."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("makimono_build_terminal_css", ROOT / "scripts/build_terminal_css.py")
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    return build.main([]) or cmd_align_render_receipts()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -473,7 +483,8 @@ def main(argv: list[str] | None = None) -> int:
     dd.add_argument("--overlay", default="", help="Optional overlay flags.")
 
     sub.add_parser("verify-pages-outputs", help="Ensure generated Pages files exist and are non-empty.")
-    sub.add_parser("align-render-receipts", help="Rewrite render_sources.json receipts from vendor.lock.json (follow-main after step).")
+    sub.add_parser("align-render-receipts", help="Rewrite render_sources.json receipts from vendor.lock.json.")
+    sub.add_parser("follow-main-after", help="Follow-main after step: rebuild terminal.css, then align-render-receipts.")
 
     sb = sub.add_parser("stub-build-pages", help="Validate MCP endpoint URL and build _site pages.")
     sb.add_argument("--endpoint", default=os.environ.get("MAKIMONO_PAGES_MCP_URL", ""), help="Optional HTTPS MCP URL.")
@@ -509,6 +520,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_verify_pages_outputs()
     if args.command == "align-render-receipts":
         return cmd_align_render_receipts()
+    if args.command == "follow-main-after":
+        return cmd_follow_main_after()
     if args.command == "stub-build-pages":
         return cmd_stub_build_pages(endpoint=args.endpoint)
     if args.command == "stub-capture-static":
