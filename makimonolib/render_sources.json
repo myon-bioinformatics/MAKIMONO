@@ -7,6 +7,7 @@
       "module": "markdown",
       "exports": [
         "markdown_to_html",
+        "markdown_to_terminal",
         "code_block",
         "section",
         "table",
@@ -15,11 +16,11 @@
         "extract_section",
         "toon_fence_renderer"
       ],
-      "commit": "c7930661f90bf685d2aa8c93b204ee01b820ec07",
+      "commit": "12160009a6aa694909c28cc7cdcda999bf337f47",
       "files": [
         {
           "path": "markdown.py",
-          "blob_sha": "7476db77080d3f9addac3bba7ca177711429322a"
+          "blob_sha": "b68450f37c74e77c4ef7681cf2275d2179dbbd3f"
         }
       ]
     },
@@ -33,13 +34,15 @@
         "FIGURE_SCHEMA",
         "figure_fence_html",
         "figure_markdown",
-        "flow_fragment_css"
+        "flow_fragment_css",
+        "figure_fence_renderer",
+        "figure_render"
       ],
-      "commit": "c2848a8516840de06548544361e0fa0c87d32606",
+      "commit": "9f70881ac878742c662e688dbbd2a0a52127a49c",
       "files": [
         {
           "path": "ascii_artist.py",
-          "blob_sha": "28af13e494caa7ee172df6364d7d1ef49cea6215"
+          "blob_sha": "8b9176293bd66b8d1222ea872e74e68bfaa35adf"
         }
       ]
     },
