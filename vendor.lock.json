@@ -4,11 +4,11 @@
     {
       "repository": "myon-bioinformatics/ascii_artist",
       "ref": "main",
-      "commit": "21596db55ca72e865e0ffd08268e9b3756375cf8",
+      "commit": "c2848a8516840de06548544361e0fa0c87d32606",
       "source": "ascii_artist.py",
       "destination": "vendor/ascii_artist.py",
-      "blob_sha": "852691013d54485f447c1483b1899cf6b054fc2a",
-      "sha256": "f2a2d83c2aace6416b8dad220560331071e0a4cfb6a865be56dd444f4d1c8a77"
+      "blob_sha": "28af13e494caa7ee172df6364d7d1ef49cea6215",
+      "sha256": "b5c76ed466f5f7c6271c79e7426a5c052f748fc7b9251fe37d318c0ced165db8"
     },
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
@@ -40,7 +40,7 @@
     {
       "repository": "myon-bioinformatics/ascii_artist",
       "ref": "main",
-      "commit": "21596db55ca72e865e0ffd08268e9b3756375cf8",
+      "commit": "c2848a8516840de06548544361e0fa0c87d32606",
       "source": "LICENSE",
       "destination": "vendor/ascii_artist-LICENSE",
       "blob_sha": "4ec4989b801bf1a3df6184d21f79e6e7ed5931f6",
