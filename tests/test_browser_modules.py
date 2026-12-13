@@ -1,5 +1,5 @@
 """Test the actual optional ESM build in one existing CI lane, not the default runtime."""
-import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile, zipfile
+import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile, wave, zipfile
 from pathlib import Path
 
 import pytest
@@ -17,8 +17,10 @@ STAMPS = {folder: row[2] for folder, row in _builder["RECORDED"].items()}
 del _builder
 
 
-@pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "temml", "flechette", "numpy-ts",
-                                  "transformers", "onnxruntime-web", "duckdb", "duckdb-eh", *RECORDINGS, *STAMPS])
+@pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
+                                  "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
+                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion",
+                                  *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     provider = module["ADOPTED"][name]
@@ -48,6 +50,10 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("mermaid", "add-npm", "MIT"),
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
+    ("wavesurfer", "add-npm", "BSD-3-Clause"),
+    ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
+    ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
+    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"),
     ("temml", "add-npm", "MIT"),
     ("flechette", "add-npm", "BSD-3-Clause"),
     ("numpy-ts", "add-npm", "MIT"),
@@ -443,6 +449,7 @@ assert.equal(typeof tone.loaded, 'function');
     check_plotly_browser(output)
     check_shiki(output)
     check_mermaid_browser(output)
+    check_design_modules(output / "design", tool)
 
 
 def check_mermaid_browser(output):
@@ -644,6 +651,95 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def check_design_modules(output, tool):
+    """Use the existing optional browser lane; build only once and compose native exports."""
+    names = ("three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion")
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    assets = {}
+    for name in names:
+        with tempfile.TemporaryDirectory(prefix="makimono-design-") as tmp:
+            builder["prepare_adopted"](name, tmp, tool)
+            receipt = builder["build_adopted"](name, output, tmp, tool)
+            provider = builder["ADOPTED"][name]
+            data = (output / provider["output"]).read_bytes()
+            metrics = receipt["module"] if provider.get("native") else receipt["bundle"]
+            assert metrics["sha256"] == hashlib.sha256(data).hexdigest()
+            assert metrics["bytes"] == len(data)
+            assert (output / (name + ".LICENSE.txt")).read_bytes()
+            if provider.get("native"):
+                assert data == (Path(tmp) / provider["files"][name][1]).read_bytes()
+            assets[name] = metrics["sha256"]
+    source = entry_module({
+        "./three.mjs": ("Scene", "Color", "PerspectiveCamera", "WebGLRenderer", "Vector3"),
+        "./anime.mjs": {"animate": "animeAnimate"},
+        "./lottie.mjs": {"default": "lottie"},
+        "./roughjs.mjs": {"default": "rough"},
+        "./motion.mjs": {"animate": "motionAnimate"},
+        "./paperkit-2d.mjs": ("paperSheet",),
+        "./paper-motion.mjs": ("smootherstep",),
+    }, """
+const root = document.getElementById('design');
+const svg = document.getElementById('sketch');
+const sketch = rough.svg(svg);
+const path = sketch.rectangle(2, 2, 30, 20, {seed: 123, fill: '#a54'});
+svg.appendChild(path);
+const repeat = sketch.rectangle(2, 2, 30, 20, {seed: 123, fill: '#a54'});
+const paper = paperSheet({size: 32, seed: 17});
+const paperAgain = paperSheet({size: 32, seed: 17});
+const pixels = c => [...c.getContext('2d').getImageData(0, 0, 32, 32).data];
+const target = {x: 0};
+const tween = animeAnimate(target, {x: 100, duration: 1000, ease: 'linear', autoplay: false});
+tween.seek(500);
+const midpoint = target.x;
+tween.cancel();
+await motionAnimate(root, {opacity: 0.5}, {duration: 0.01});
+const opacity = Number(getComputedStyle(root).opacity);
+const scene = new Scene();
+scene.background = new Color(0xff0000);
+const renderer = new WebGLRenderer({antialias: false, preserveDrawingBuffer: true});
+renderer.setSize(16, 16, false);
+renderer.render(scene, new PerspectiveCamera());
+const gl = renderer.getContext();
+const pixel = new Uint8Array(4);
+gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+renderer.dispose();
+const animation = lottie.loadAnimation({
+    container: root, renderer: 'svg', loop: false, autoplay: false,
+    animationData: {v: '5.12.2', fr: 30, ip: 0, op: 30, w: 32, h: 32, nm: 'fixture', ddd: 0, assets: [], layers: []}
+});
+if (!animation.isLoaded) await new Promise((resolve, reject) => {
+    animation.addEventListener('DOMLoaded', resolve);
+    animation.addEventListener('data_failed', reject);
+});
+animation.goToAndStop(10, true);
+const lottieFrame = animation.currentFrame;
+const lottieSVG = !!root.querySelector('svg');
+animation.destroy();
+window.receipt = {
+    midpoint, opacity, pixel: [...pixel], length: new Vector3(3, 4, 0).length(),
+    rough: path.querySelectorAll('path').length > 0 && path.outerHTML === repeat.outerHTML,
+    paper: JSON.stringify(pixels(paper)) === JSON.stringify(pixels(paperAgain)),
+    paperSize: [paper.width, paper.height], eased: smootherstep(0, 1, 0.5),
+    lottieFrame, lottieSVG, removed: !root.querySelector('svg'),
+    viewport: innerWidth, document_width: document.documentElement.scrollWidth
+};
+""")
+    cases = observe_module(output, tuple(builder["ADOPTED"][name]["output"] for name in names), source,
+                           '<svg id="sketch" width="40" height="30"></svg><main id="design"></main>',
+                           software_gl=True)
+    for row in cases:
+        assert row["midpoint"] == pytest.approx(50)
+        assert row["opacity"] == pytest.approx(0.5)
+        assert row["pixel"][0] > 200 and max(row["pixel"][1:3]) < 10
+        assert row["length"] == 5 and row["rough"] and row["paper"]
+        assert row["paperSize"] == [32, 32] and row["eased"] == pytest.approx(0.5)
+        assert row["lottieFrame"] == pytest.approx(10) and row["lottieSVG"] and row["removed"]
+        assert row["document_width"] <= row["viewport"]
+    (output / "browser.json").write_text(json.dumps({
+        "schema": "makimono-design-browser/1", "modules": assets, "cases": cases,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def observe_module(output, module, source, markup, css="", *, software_gl=False, absent=None):
     """Observe the exact delivered module in the existing Chromium test lane.
 
@@ -705,6 +801,7 @@ def observe_module(output, module, source, markup, css="", *, software_gl=False,
 
 @pytest.mark.parametrize("name,package,version,member,license_id", [
     ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+    ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
     ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
     ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
     ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
@@ -744,6 +841,43 @@ def test_native_browser_modules(name, package, version, member, license_id, monk
         "schema": "makimono-native-browser/1", "module": name,
         "sha256": row["sha256"], "cases": cases,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def check_wavesurfer_browser(output, module):
+    # Generate one second of mono 8-bit PCM; no real recordings or network.
+    with io.BytesIO() as stream:
+        with wave.open(stream, "wb") as audio:
+            audio.setparams((1, 1, 8000, 0, "NONE", "not compressed"))
+            audio.writeframes(bytes(128 + round(80 * math.sin(i * math.tau * 440 / 8000)) for i in range(8000)))
+        encoded = base64.b64encode(stream.getvalue()).decode("ascii")
+    source = entry_module({"./" + module: {"default": "WaveSurfer"}}, """
+const root = document.getElementById('waveform');
+const wave = WaveSurfer.create({container: root, height: 64, waveColor: '#58a'});
+const pcm = Uint8Array.from(atob(input.wav), ch => ch.charCodeAt(0));
+try {
+    await wave.loadBlob(new Blob([pcm], {type: 'audio/wav'}));
+    const canvas = wave.getWrapper().querySelector('canvas');
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const rect = canvas.getBoundingClientRect();
+    const result = {
+        duration: wave.getDuration(), painted: pixels.some((value, idx) => idx % 4 === 3 && value > 0),
+        canvas_width: rect.width, canvas_height: rect.height, viewport: innerWidth,
+        document_width: document.documentElement.scrollWidth, playing: wave.isPlaying(),
+    };
+    wave.destroy();
+    window.receipt = {...result, removed: root.childElementCount === 0};
+} catch (error) {
+    wave.destroy();
+    throw error;
+}
+""", data={"wav": encoded})
+    cases = observe_module(output, module, source, '<main id="waveform"></main>', "#waveform{width:100%;min-width:0}")
+    for row in cases:
+        assert row["duration"] == pytest.approx(1, abs=0.01)
+        assert row["painted"] and row["removed"] and not row["playing"]
+        assert 0 < row["canvas_width"] <= row["viewport"] and row["canvas_height"] > 0
+        assert row["document_width"] <= row["viewport"]
+    return cases
 
 
 def check_fflate_browser(output, module):

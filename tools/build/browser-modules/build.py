@@ -24,6 +24,158 @@ _cli = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["load_cli_arg
 # The official release commit and original Git blobs are fixed independently
 # of the js-adopt receipt; no npm Plotly dependency tree is installed.
 ADOPTED = {
+    # Design modules are opt-in. Native files retain upstream bytes; the closed
+    # Three.js and Motion bundles reuse the existing esbuild, not a new resolver.
+    "three": {
+        "origin": {"source": None, "repository": "mrdoob/three.js", "license": "MIT",
+                   "ref": "7e89746a687bb88271253698fa108b1dd59825d0"},
+        "files": {"three": ("build/three.module.js", "assets/three/three.module.js"),
+                  "three-core": ("build/three.core.js", "assets/three/three.core.js"),
+                  "three-license": ("LICENSE", "assets/three/LICENSE")},
+        "git_blobs": {"three": "4dc5bcedc5dc72dabb37a3da0a98bbaa05321a8a",
+                      "three-core": "0ee9b6d588348c3177b91d6093cfe8b167778db8",
+                      "three-license": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"},
+        "output": "three.mjs",
+        "exports": tuple((
+            "AdditiveAnimationBlendMode AlwaysStencilFunc AmbientLight AnimationAction AnimationClip "
+            "AnimationLoader AnimationMixer AnimationObjectGroup AnimationUtils ArcCurve ArrowHelper "
+            "AttachedBindMode Audio AudioAnalyser AudioContext AudioListener AudioLoader AxesHelper "
+            "BasicDepthPacking BasicShadowMap BatchedMesh BezierInterpolant Bone BooleanKeyframeTrack Box2 Box3 "
+            "Box3Helper BoxHelper BufferGeometryLoader Cache Camera CameraHelper CanvasTexture CapsuleGeometry "
+            "CatmullRomCurve3 CircleGeometry Clock ColorKeyframeTrack Compatibility CompressedArrayTexture "
+            "CompressedCubeTexture CompressedTexture CompressedTextureLoader ConeGeometry Controls "
+            "CubeTextureLoader CubicBezierCurve CubicBezierCurve3 CubicInterpolant CullFaceFrontBack Curve "
+            "CurvePath CylinderGeometry Cylindrical DataTextureLoader DataUtils DecrementStencilOp "
+            "DecrementWrapStencilOp DefaultLoadingManager DetachedBindMode DirectionalLight DirectionalLightHelper "
+            "DiscreteInterpolant DodecahedronGeometry DynamicCopyUsage DynamicDrawUsage DynamicReadUsage "
+            "EdgesGeometry EllipseCurve EqualStencilFunc Euler ExtrudeGeometry FileLoader Float16BufferAttribute "
+            "Fog FogExp2 FramebufferTexture GLBufferAttribute GLSL1 GreaterEqualStencilFunc GreaterStencilFunc "
+            "GridHelper Group HTMLTexture HemisphereLight HemisphereLightHelper IcosahedronGeometry "
+            "ImageBitmapLoader ImageLoader ImageUtils IncrementStencilOp IncrementWrapStencilOp "
+            "InstancedBufferAttribute InstancedBufferGeometry InstancedInterleavedBuffer InstancedMesh "
+            "Int16BufferAttribute Int32BufferAttribute Int8BufferAttribute InterleavedBuffer "
+            "InterleavedBufferAttribute Interpolant InterpolateBezier InterpolateDiscrete InterpolateLinear "
+            "InterpolateSmooth InterpolationSamplingMode InterpolationSamplingType InvertStencilOp KeepStencilOp "
+            "KeyframeTrack LOD LatheGeometry LessEqualStencilFunc LessStencilFunc Light LightProbe LightShadow "
+            "Line Line3 LineBasicMaterial LineCurve LineCurve3 LineDashedMaterial LineLoop LineSegments "
+            "LinearInterpolant LinearMipMapLinearFilter LinearMipMapNearestFilter Loader LoaderUtils "
+            "LoadingManager LoopOnce LoopPingPong LoopRepeat MOUSE Material MaterialBlending MaterialLoader "
+            "MathUtils Matrix2 MeshBasicMaterial MeshLambertMaterial MeshMatcapMaterial MeshNormalMaterial "
+            "MeshPhongMaterial MeshPhysicalMaterial MeshStandardMaterial MeshToonMaterial "
+            "NearestMipMapLinearFilter NearestMipMapNearestFilter NeverStencilFunc NoNormalPacking "
+            "NormalAnimationBlendMode NormalGAPacking NormalRGPacking NotEqualStencilFunc NumberKeyframeTrack "
+            "Object3D ObjectLoader OctahedronGeometry Path PlaneHelper PointLight PointLightHelper Points "
+            "PointsMaterial PolarGridHelper PolyhedronGeometry PositionalAudio PropertyBinding PropertyMixer "
+            "QuadraticBezierCurve QuadraticBezierCurve3 Quaternion QuaternionKeyframeTrack "
+            "QuaternionLinearInterpolant RGBADepthPacking RGBDepthPacking RGBIntegerFormat RGDepthPacking Ray "
+            "Raycaster RectAreaLight RenderObjectRefreshType RenderTarget RenderTarget3D ReplaceStencilOp "
+            "RingGeometry Scene ShadowMaterial Shape ShapeGeometry ShapePath ShapeUtils Skeleton SkeletonHelper "
+            "SkinnedMesh Source Sphere SphereGeometry Spherical SphericalHarmonics3 SplineCurve SpotLight "
+            "SpotLightHelper Sprite SpriteMaterial StaticCopyUsage StaticDrawUsage StaticReadUsage StereoCamera "
+            "StreamCopyUsage StreamDrawUsage StreamReadUsage StringKeyframeTrack TOUCH TetrahedronGeometry "
+            "TextureLoader TextureSource TextureUtils Timer TimestampQuery TorusGeometry TorusKnotGeometry "
+            "Triangle TriangleFanDrawMode TriangleStripDrawMode TrianglesDrawMode TubeGeometry UVMapping "
+            "Uint8BufferAttribute Uint8ClampedBufferAttribute Uniform UniformsGroup VectorKeyframeTrack "
+            "VideoFrameTexture VideoTexture WebGL3DRenderTarget WebGLArrayRenderTarget WebGPUCoordinateSystem "
+            "WireframeGeometry WrapAroundEnding ZeroCurvatureEnding ZeroSlopeEnding ZeroStencilOp "
+            "getConsoleFunction setConsoleFunction ACESFilmicToneMapping AddEquation AddOperation AdditiveBlending "
+            "AgXToneMapping AlphaFormat AlwaysCompare AlwaysDepth ArrayCamera BackSide BoxGeometry BufferAttribute "
+            "BufferGeometry ByteType CineonToneMapping ClampToEdgeWrapping Color ColorManagement "
+            "ConstantAlphaFactor ConstantColorFactor CubeCamera CubeDepthTexture CubeReflectionMapping "
+            "CubeRefractionMapping CubeTexture CullFaceBack CullFaceFront CullFaceNone CustomBlending "
+            "CustomToneMapping Data3DTexture DataArrayTexture DataTexture DepthFormat DepthStencilFormat "
+            "DepthTexture DoubleSide DstAlphaFactor DstColorFactor EqualCompare EqualDepth "
+            "EquirectangularReflectionMapping EquirectangularRefractionMapping EventDispatcher ExternalTexture "
+            "Float32BufferAttribute FloatType FrontSide Frustum FrustumArray GLSL3 GreaterCompare GreaterDepth "
+            "GreaterEqualCompare GreaterEqualDepth HalfFloatType IntType Layers LessCompare LessDepth "
+            "LessEqualCompare LessEqualDepth LinearFilter LinearMipmapLinearFilter LinearMipmapNearestFilter "
+            "LinearSRGBColorSpace LinearToneMapping LinearTransfer Matrix3 Matrix4 MaxEquation Mesh "
+            "MeshDepthMaterial MeshDistanceMaterial MinEquation MirroredRepeatWrapping MixOperation "
+            "MultiplyBlending MultiplyOperation NearestFilter NearestMipmapLinearFilter NearestMipmapNearestFilter "
+            "NeutralToneMapping NeverCompare NeverDepth NoBlending NoColorSpace NoToneMapping NormalBlending "
+            "NotEqualCompare NotEqualDepth ObjectSpaceNormalMap OneFactor OneMinusConstantAlphaFactor "
+            "OneMinusConstantColorFactor OneMinusDstAlphaFactor OneMinusDstColorFactor OneMinusSrcAlphaFactor "
+            "OneMinusSrcColorFactor OrthographicCamera PCFShadowMap PCFSoftShadowMap PMREMGenerator "
+            "PerspectiveCamera Plane PlaneGeometry R11_EAC_Format RED_GREEN_RGTC2_Format RED_RGTC1_Format REVISION "
+            "RG11_EAC_Format RGBAFormat RGBAIntegerFormat RGBA_ASTC_10x10_Format RGBA_ASTC_10x5_Format "
+            "RGBA_ASTC_10x6_Format RGBA_ASTC_10x8_Format RGBA_ASTC_12x10_Format RGBA_ASTC_12x12_Format "
+            "RGBA_ASTC_4x4_Format RGBA_ASTC_5x4_Format RGBA_ASTC_5x5_Format RGBA_ASTC_6x5_Format "
+            "RGBA_ASTC_6x6_Format RGBA_ASTC_8x5_Format RGBA_ASTC_8x6_Format RGBA_ASTC_8x8_Format RGBA_BPTC_Format "
+            "RGBA_ETC2_EAC_Format RGBA_PVRTC_2BPPV1_Format RGBA_PVRTC_4BPPV1_Format RGBA_S3TC_DXT1_Format "
+            "RGBA_S3TC_DXT3_Format RGBA_S3TC_DXT5_Format RGBFormat RGB_BPTC_SIGNED_Format RGB_BPTC_UNSIGNED_Format "
+            "RGB_ETC1_Format RGB_ETC2_Format RGB_PVRTC_2BPPV1_Format RGB_PVRTC_4BPPV1_Format RGB_S3TC_DXT1_Format "
+            "RGFormat RGIntegerFormat RawShaderMaterial RedFormat RedIntegerFormat ReinhardToneMapping "
+            "RepeatWrapping ReverseSubtractEquation SIGNED_R11_EAC_Format SIGNED_RED_GREEN_RGTC2_Format "
+            "SIGNED_RED_RGTC1_Format SIGNED_RG11_EAC_Format SRGBColorSpace SRGBTransfer ShaderChunk ShaderLib "
+            "ShaderMaterial ShortType SrcAlphaFactor SrcAlphaSaturateFactor SrcColorFactor SubtractEquation "
+            "SubtractiveBlending TangentSpaceNormalMap Texture Uint16BufferAttribute Uint32BufferAttribute "
+            "UniformsLib UniformsUtils UnsignedByteType UnsignedInt101111Type UnsignedInt248Type "
+            "UnsignedInt5999Type UnsignedIntType UnsignedShort4444Type UnsignedShort5551Type UnsignedShortType "
+            "VSMShadowMap Vector2 Vector3 Vector4 WebGLCoordinateSystem WebGLCubeRenderTarget WebGLRenderTarget "
+            "WebGLRenderer WebGLUtils WebXRController ZeroFactor createCanvasElement error log warn warnOnce "
+        ).split()),
+        "entry": "export * from './assets/three/three.module.js';\n",
+    },
+    "anime": {
+        "origin": {"source": None, "repository": "juliangarnier/anime", "license": "MIT",
+                   "ref": "7335a6585502055b8ee85272822d9dafac0f4310"},
+        "files": {"anime": ("dist/bundles/anime.esm.min.js", "assets/anime/anime.esm.min.js"),
+                  "anime-license": ("LICENSE.md", "assets/anime/LICENSE.md")},
+        "git_blobs": {"anime": "29a3cd051ba007940dff8d91b8dd4af7194b3756",
+                      "anime-license": "f999fa58ebdda6d8d0f3ae581ebdfe821f09603a"},
+        "output": "anime.mjs", "native": True,
+    },
+    # Lottie's light player deliberately excludes After Effects expressions.
+    "lottie": {
+        "origin": {"source": None, "repository": "airbnb/lottie-web", "license": "MIT",
+                   "ref": "bede03d25d232826e0c9dca1733d542d8a7754fb"},
+        "files": {"lottie": ("build/player/esm/lottie_light.min.js", "assets/lottie/lottie_light.min.js"),
+                  "lottie-license": ("LICENSE.md", "assets/lottie/LICENSE.md")},
+        "git_blobs": {"lottie": "1e83094a64bf70131c247cef88fa892daa63b887",
+                      "lottie-license": "9c1cd7cb84357f4aa3d57ff961cd37d993055ef5"},
+        "output": "lottie.mjs", "native": True,
+    },
+    # Archive integrities independently recorded in Open Design's pnpm-lock.yaml
+    # at b7b1fc18b5e15c70f8fc50b183a04c4325bcea8b; no dependency installation.
+    "roughjs": {
+        "origin": {"source": "npm", "package": "roughjs", "version": "4.6.6", "license": "MIT",
+                   "tarball_integrity": "sha512-ZUz/69+SYpFN/g/lUlo2FXcIjRkSu3nDarreVdGGndHEBJ6cXPdKguS8JGxwj5HA5xIbVKSmLgr5b3AWxtRfvQ=="},
+        "files": {"roughjs": ("bundled/rough.esm.js", "assets/roughjs/rough.esm.js"),
+                  "roughjs-license": ("LICENSE", "assets/roughjs/LICENSE")},
+        "output": "roughjs.mjs", "exports": ("default",),
+        "entry": "export { default } from './assets/roughjs/rough.esm.js';\n",
+    },
+    "motion": {
+        "origin": {"source": "npm", "package": "motion", "version": "12.40.0", "license": "MIT",
+                   "tarball_integrity": "sha512-yjrHUrBFW6kQvjJwRsoiPSAhC5tRwRqNGJWmiJ4CrGnbKp0V88AdzkhBmDoqIsIPfarOe0Uddd37Xq43/gIocA=="},
+        "files": {"motion": ("dist/motion.js", "assets/motion/motion.js"),
+                  "motion-license": ("LICENSE.md", "assets/motion/LICENSE.md")},
+        "output": "motion.mjs", "exports": ("default", "animate", "scroll", "inView", "stagger"),
+        "entry": """import Motion from './assets/motion/motion.js';
+export default Motion;
+export const {animate, scroll, inView, stagger} = Motion;
+""",
+    },
+    # Papercraft's independent primitives, not its agent skill, game harness,
+    # audio engine or a second bundled copy of Three.js.
+    "paperkit-2d": {
+        "origin": {"source": None, "repository": "xikhar/papercraft", "license": "MIT",
+                   "ref": "30e9aaff8aa244e2237f3ea8921952dcd2e8cda8"},
+        "files": {"paperkit-2d": ("skills/papercraft/assets/lib/paperkit-2d.js", "assets/paperkit-2d/paperkit-2d.js"),
+                  "paperkit-2d-license": ("LICENSE", "assets/paperkit-2d/LICENSE")},
+        "git_blobs": {"paperkit-2d": "480d3ad149141f46824ba6062bdbc915d163a229",
+                      "paperkit-2d-license": "a0b2f2f7eb52d4d2a2986421fc64eca54a433b01"},
+        "output": "paperkit-2d.mjs", "native": True,
+    },
+    "paper-motion": {
+        "origin": {"source": None, "repository": "xikhar/papercraft", "license": "MIT",
+                   "ref": "30e9aaff8aa244e2237f3ea8921952dcd2e8cda8"},
+        "files": {"paper-motion": ("skills/papercraft/assets/lib/paper-motion.js", "assets/paper-motion/paper-motion.js"),
+                  "paper-motion-license": ("LICENSE", "assets/paper-motion/LICENSE")},
+        "git_blobs": {"paper-motion": "53e2aecf19b62452e1c46794ca054e44cbe4f40a",
+                      "paper-motion-license": "a0b2f2f7eb52d4d2a2986421fc64eca54a433b01"},
+        "output": "paper-motion.mjs", "native": True,
+    },
     "exceljs": {
         "origin": {"source": "npm", "package": "exceljs", "version": "4.4.0", "license": "MIT",
                    "tarball_integrity": "sha512-XctvKaEMaj1Ii9oDOqbW/6e1gXknSY4g/aLCDicOXqBE4M0nRWkUu0PTp++UPNzoFY12BNHMfs/VadKIS6llvg=="},
@@ -111,6 +263,16 @@ export default api;
         "git_blobs": {"fflate": "82af0fdb655f00655d2da3354c4533744edcde6e",
                       "fflate-license": "bd36874f34b9ae537f2bbc383fdf6e320dfafe98"},
         "output": "fflate.mjs", "native": True,
+    },
+    # Optional audio waveform display; the host still owns playback and the audio source.
+    "wavesurfer": {
+        "origin": {"source": "npm", "package": "wavesurfer.js", "version": "8.1.2", "license": "BSD-3-Clause",
+                   "tarball_integrity": "sha512-c/hjdqWqoWTleFKJCnS4Ip0k0mvEDnT+mLpn3SGAcMUEn29rWCdYeFiZ5y4w4WCzImPjnU5xiQzKJMKkOBXFgg=="},
+        "files": {"wavesurfer": ("dist/wavesurfer.esm.js", "assets/wavesurfer.mjs"),
+                  "wavesurfer-license": ("LICENSE", "assets/wavesurfer.LICENSE.txt")},
+        "git_blobs": {"wavesurfer": "5161c0a1dac2cc1f40c578e7a6a7a0438e9a16ac",
+                      "wavesurfer-license": "88998ae68f38edb56942bc14533861b511b4e305"},
+        "output": "wavesurfer.mjs", "native": True,
     },
     # 🧮 LaTeX → MathML (the browser draws MathML itself, so a page built with it ships no math JS).
     "temml": {
