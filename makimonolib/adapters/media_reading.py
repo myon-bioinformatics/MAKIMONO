@@ -166,22 +166,34 @@ def _html(snapshot, url, selector):
 
 def _reading(records, max_chars):
     parts = []
+    remaining = max_chars
     for number, record in enumerate(records, 1):
-        if not record["text"].strip():
+        text = record["text"]
+        if not text or text.isspace():
             continue
         refs = record["references"]
         position = ""
         if "start_s" in refs[0]:
             position = f" {refs[0]['start_s']:g}–{refs[0]['end_s']:g}s"
         repeated = f" ×{len(refs)}" if len(refs) > 1 else ""
-        parts.append(f"[{number}: {record['kind']}{position}{repeated}]\n{record['text']}")
-    full = "\n\n".join(parts)
-    if len(full) <= max_chars:
-        return full, False
-    marker = "\n… [truncated; full evidence in records]"
-    if max_chars < len(marker):
-        return "…"[:max_chars], True
-    return full[:max_chars - len(marker)] + marker, True
+        separator = "\n\n" if parts else ""
+        header = f"{separator}[{number}: {record['kind']}{position}{repeated}]\n"
+        size = len(header) + len(text)
+        if size > remaining:
+            marker = "\n… [truncated; full evidence in records]"
+            if max_chars < len(marker):
+                return "…"[:max_chars], True
+            # Retain exactly the legacy prefix; do not allocate the full view.
+            limit = max_chars - len(marker)
+            prefix_remaining = max(0, remaining - len(marker))
+            if prefix_remaining:
+                parts.append(header[:prefix_remaining])
+                if prefix_remaining > len(header):
+                    parts.append(text[:prefix_remaining - len(header)])
+            return "".join(parts)[:limit] + marker, True
+        parts.extend((header, text))
+        remaining -= size
+    return "".join(parts), False
 
 
 def read_media(url, *, items=None, snapshot=None, selector=None, max_chars=12000, wave=None, pack=False):
