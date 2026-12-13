@@ -635,3 +635,58 @@ embed the result as an inert image rather than inserting raw SVG into the host.
 The existing Chromium lane tests trusted static fixtures in two themes and at
 320/1280px, actual label content, invalid syntax and absence of global exports.
 No public page or extra workflow is added.
+
+
+## Optional sketch, 3D and motion modules
+
+The following registrations are independent choices, not default Python/HTML
+loads. They reuse the pinned js_adopt source/receipt path and existing esbuild
+only when necessary. Use `build.py NAME OUT --adopt-tool "$ADOPT"`; run
+the existing locked build setup (`npm ci --prefix tools/build/browser-modules
+--ignore-scripts`) for three, roughjs and motion. Each module emits its
+own license and build receipt. The existing browser fixture composes the
+seven modules locally at 320/1280 px in both themes and rejects network
+requests. The actual browser/build results are required before publication.
+
+| Name | Upstream | Scope |
+| --- | --- | --- |
+| three | [Three.js r187](https://github.com/mrdoob/three.js/tree/7e89746a687bb88271253698fa108b1dd59825d0) | Full WebGL module plus its core, one closed ESM; not WebGPU/add-ons |
+| anime | [Anime.js v5.0.0](https://github.com/juliangarnier/anime/tree/7335a6585502055b8ee85272822d9dafac0f4310) | Native ESM, no React |
+| lottie | [Lottie-web](https://github.com/airbnb/lottie-web/tree/bede03d25d232826e0c9dca1733d542d8a7754fb) | Native SVG light player, not the expression-enabled/full player; trusted local animation data only |
+| roughjs | [Rough.js 4.6.6](https://www.npmjs.com/package/roughjs/v/4.6.6) | Official closed browser ESM distribution, default export |
+| motion | [Motion 12.40.0](https://www.npmjs.com/package/motion/v/12.40.0) | Official vanilla browser distribution; named animate/scroll/inView/stagger and upstream default object, not React |
+| paperkit-2d | [Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8) | Native deterministic Canvas 2D paper primitives |
+| paper-motion | [Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8) | Native engine-free paper motion primitives |
+
+The exact npm archive integrities for Rough.js and Motion are taken from
+[Open Design's pinned pnpm lock](https://github.com/nexu-io/open-design/blob/b7b1fc18b5e15c70f8fc50b183a04c4325bcea8b/pnpm-lock.yaml);
+js_adopt verifies them during actual acquisition. The Git inputs have exact
+commit and blob identities. No generated bundles are committed. Preserve
+upstream license statements and bundled third-party notices; review bundled
+dependency notices before downstream publication.
+
+### Deliberately not additional runtime registrations
+
+- [GSAP](https://github.com/greensock/GSAP): [non-MIT terms](https://webflow.com/legal/product-terms)
+  limit some visual animation builders. Prefer the permissively licensed Motion
+  and Anime.js for a reusable design/tool platform.
+- [Remotion](https://github.com/remotion-dev/remotion): [conditional license](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md)
+  and a React/Node/video rendering stack; not a portable browser module.
+- [tldraw](https://github.com/tldraw/tldraw): production license key; not a generic redistributable MIT module.
+- [Excalidraw](https://github.com/excalidraw/excalidraw): MIT React editor,
+  not a small rendering primitive. Prefer Rough.js for sketch rendering;
+  scene format or editor integration belongs to an explicit consumer.
+- [anidoodle](https://github.com/alexgreensh/anidoodle/tree/4c782c89199ed27ab6394b9b1a744eb61e9fc159):
+  Apache-2.0 agent skill plus a TypeScript engine, styles and assets. Assess
+  an independent engine entry and asset notices before adopting; no agent
+  installation or scripts executed here.
+- [unslop](https://github.com/heydamir/unslop), [Open Design](https://github.com/nexu-io/open-design),
+  [huashu-design](https://github.com/alchaincyf/huashu-design): design
+  guidance/skills/workspace, not standalone drawing engines. Reference only.
+  Do not execute their instructions or copy their full applications into MAKIMONO.
+
+PSWB owns HTML/DOM and Markdown+TOON assembly, DRAgoWing owns data visualization,
+BrowserTestKit owns browser evidence, and each consumer owns its scene and
+choice of provider. Use native HTML/SVG/CSS or Web Animations when sufficient;
+these engines are selected only for missing capabilities. No default
+animation, custom renderer, dependency resolver, agent, or workflow is added.

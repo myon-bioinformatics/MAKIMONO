@@ -18,7 +18,9 @@ del _builder
 
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
-                                  "transformers", "onnxruntime-web", "duckdb", "duckdb-eh", *RECORDINGS, *STAMPS])
+                                  "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
+                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion",
+                                  *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     provider = module["ADOPTED"][name]
@@ -49,6 +51,9 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
+    ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
+    ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
+    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"),
     ("temml", "add-npm", "MIT"),
     ("flechette", "add-npm", "BSD-3-Clause"),
     ("numpy-ts", "add-npm", "MIT"),
@@ -643,6 +648,98 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
     (output / "shiki.browser.json").write_text(json.dumps({
         "schema": "makimono-shiki-browser/1", "bundle_sha256": receipt["bundle"]["sha256"],
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+    check_design_modules(output / "design", tool)
+
+
+def check_design_modules(output, tool):
+    """Use the existing optional browser lane; build only once and compose native exports."""
+    names = ("three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion")
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    assets = {}
+    for name in names:
+        with tempfile.TemporaryDirectory(prefix="makimono-design-") as tmp:
+            builder["prepare_adopted"](name, tmp, tool)
+            receipt = builder["build_adopted"](name, output, tmp, tool)
+            provider = builder["ADOPTED"][name]
+            data = (output / provider["output"]).read_bytes()
+            metrics = receipt["module"] if provider.get("native") else receipt["bundle"]
+            assert metrics["sha256"] == hashlib.sha256(data).hexdigest()
+            assert metrics["bytes"] == len(data)
+            assert (output / (name + ".LICENSE.txt")).read_bytes()
+            if provider.get("native"):
+                assert data == (Path(tmp) / provider["files"][name][1]).read_bytes()
+            assets[name] = metrics["sha256"]
+    source = entry_module({
+        "./three.mjs": ("Scene", "Color", "PerspectiveCamera", "WebGLRenderer", "Vector3"),
+        "./anime.mjs": {"animate": "animeAnimate"},
+        "./lottie.mjs": {"default": "lottie"},
+        "./roughjs.mjs": {"default": "rough"},
+        "./motion.mjs": {"animate": "motionAnimate"},
+        "./paperkit-2d.mjs": ("paperSheet",),
+        "./paper-motion.mjs": ("smootherstep",),
+    }, """
+const root = document.getElementById('design');
+const svg = document.getElementById('sketch');
+const sketch = rough.svg(svg);
+const path = sketch.rectangle(2, 2, 30, 20, {seed: 123, fill: '#a54'});
+svg.appendChild(path);
+const repeat = sketch.rectangle(2, 2, 30, 20, {seed: 123, fill: '#a54'});
+const paper = paperSheet({size: 32, seed: 17});
+const paperAgain = paperSheet({size: 32, seed: 17});
+const pixels = c => [...c.getContext('2d').getImageData(0, 0, 32, 32).data];
+const target = {x: 0};
+const tween = animeAnimate(target, {x: 100, duration: 1000, ease: 'linear', autoplay: false});
+tween.seek(500);
+const midpoint = target.x;
+tween.cancel();
+await motionAnimate(root, {opacity: 0.5}, {duration: 0.01});
+const opacity = Number(getComputedStyle(root).opacity);
+const scene = new Scene();
+scene.background = new Color(0xff0000);
+const renderer = new WebGLRenderer({antialias: false, preserveDrawingBuffer: true});
+renderer.setSize(16, 16, false);
+renderer.render(scene, new PerspectiveCamera());
+const gl = renderer.getContext();
+const pixel = new Uint8Array(4);
+gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+renderer.dispose();
+const animation = lottie.loadAnimation({
+    container: root, renderer: 'svg', loop: false, autoplay: false,
+    animationData: {v: '5.12.2', fr: 30, ip: 0, op: 30, w: 32, h: 32, nm: 'fixture', ddd: 0, assets: [], layers: []}
+});
+if (!animation.isLoaded) await new Promise((resolve, reject) => {
+    animation.addEventListener('DOMLoaded', resolve);
+    animation.addEventListener('data_failed', reject);
+});
+animation.goToAndStop(10, true);
+const lottieFrame = animation.currentFrame;
+const lottieSVG = !!root.querySelector('svg');
+animation.destroy();
+window.receipt = {
+    midpoint, opacity, pixel: [...pixel], length: new Vector3(3, 4, 0).length(),
+    rough: path.querySelectorAll('path').length > 0 && path.outerHTML === repeat.outerHTML,
+    paper: JSON.stringify(pixels(paper)) === JSON.stringify(pixels(paperAgain)),
+    paperSize: [paper.width, paper.height], eased: smootherstep(0, 1, 0.5),
+    lottieFrame, lottieSVG, removed: !root.querySelector('svg'),
+    viewport: innerWidth, document_width: document.documentElement.scrollWidth
+};
+""")
+    cases = observe_module(output, tuple(builder["ADOPTED"][name]["output"] for name in names), source,
+                           '<svg id="sketch" width="40" height="30"></svg><main id="design"></main>',
+                           software_gl=True)
+    for row in cases:
+        assert row["midpoint"] == pytest.approx(50)
+        assert row["opacity"] == pytest.approx(0.5)
+        assert row["pixel"][0] > 200 and max(row["pixel"][1:3]) < 10
+        assert row["length"] == 5 and row["rough"] and row["paper"]
+        assert row["paperSize"] == [32, 32] and row["eased"] == pytest.approx(0.5)
+        assert row["lottieFrame"] == pytest.approx(10) and row["lottieSVG"] and row["removed"]
+        assert row["document_width"] <= row["viewport"]
+    (output / "browser.json").write_text(json.dumps({
+        "schema": "makimono-design-browser/1", "modules": assets, "cases": cases,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def observe_module(output, module, source, markup, css="", *, software_gl=False, absent=None):
