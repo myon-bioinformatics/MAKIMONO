@@ -53,15 +53,31 @@
         "figure_fence_spec",
         "figure_markdown"
       ],
-      "commit": "8c2f93035a8b3101f096f09fe20bcb5148a2638a",
+      "commit": "8e43eaedeb35d71213b723f3763096c78ef644ff",
       "files": [
         {
           "path": "dragowing.py",
-          "blob_sha": "97717ef0845f414e3f5fc066fcd799740ef80c02"
+          "blob_sha": "f254ca4a78bf39bc8ad71aaab51853284e31586c"
         },
         {
           "path": "vendor/tools/stdlib_min/plotly_min.py",
           "blob_sha": "6fafd639213a2630709326f9c1821a7d2d64a808"
+        },
+        {
+          "path": "draglib/__init__.py",
+          "blob_sha": "3d3d618b4b87c6470b5a46ed9dab9a149307f72d"
+        },
+        {
+          "path": "draglib/gif.py",
+          "blob_sha": "39f407aef7bb551eae04a2fc5d2df30f781fa964"
+        },
+        {
+          "path": "vendor/cli_args/cli_args.py",
+          "blob_sha": "6e8fff4b190d98e3148daf7856ea67004bd26994"
+        },
+        {
+          "path": "vendor/sakanalytics/metrics.py",
+          "blob_sha": "07b32893ed7af1405b0cc889c72c96b91c1c0033"
         }
       ]
     },
