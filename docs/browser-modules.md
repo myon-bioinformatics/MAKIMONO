@@ -416,6 +416,25 @@ serials, elements, coordinates and rotation, plus a PNG receipt. Acquisition
 uses Python -S with empty PATH, not Node. No actual scientific accuracy or GPU
 performance claim follows from this synthetic test.
 
+### WaveSurfer.js: opt-in waveform display
+
+[WaveSurfer.js 8.1.2](https://github.com/katspaugh/wavesurfer.js/releases/tag/8.1.2)
+(BSD-3-Clause) provides a browser waveform for a host-selected audio source.
+It is not a replacement for Tone synthesis or SSIS audio analysis. It is not
+loaded by default and is not wired into PSWB or Portfolio by this recipe.
+
+```sh
+python -S tools/build/browser-modules/build.py wavesurfer /tmp/assets --adopt-tool "$ADOPT"
+```
+
+The existing js_adopt path verifies the npm tarball and the builder verifies
+the two member identities. The output is the upstream standalone ESM
+`wavesurfer.mjs` (default export), its licence, and a build receipt, with no
+Node build, plugins or additional requests. The existing Chromium lane
+uses a synthetic WAV and verifies drawing and cleanup at both viewports
+and in both themes. Host pages still own layout, audio selection and
+accessible playback controls.
+
 ### More modules: 🧮 Temml, 🏹 Flechette, 🔢 numpy-ts, 🤗 Transformers.js, 🦆 DuckDB-Wasm
 
 Four more official, closed ES modules are delivered the same way: the npm

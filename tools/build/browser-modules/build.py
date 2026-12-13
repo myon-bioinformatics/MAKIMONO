@@ -112,6 +112,16 @@ export default api;
                       "fflate-license": "bd36874f34b9ae537f2bbc383fdf6e320dfafe98"},
         "output": "fflate.mjs", "native": True,
     },
+    # Optional audio waveform display; the host still owns playback and the audio source.
+    "wavesurfer": {
+        "origin": {"source": "npm", "package": "wavesurfer.js", "version": "8.1.2", "license": "BSD-3-Clause",
+                   "tarball_integrity": "sha512-c/hjdqWqoWTleFKJCnS4Ip0k0mvEDnT+mLpn3SGAcMUEn29rWCdYeFiZ5y4w4WCzImPjnU5xiQzKJMKkOBXFgg=="},
+        "files": {"wavesurfer": ("dist/wavesurfer.esm.js", "assets/wavesurfer.mjs"),
+                  "wavesurfer-license": ("LICENSE", "assets/wavesurfer.LICENSE.txt")},
+        "git_blobs": {"wavesurfer": "5161c0a1dac2cc1f40c578e7a6a7a0438e9a16ac",
+                      "wavesurfer-license": "88998ae68f38edb56942bc14533861b511b4e305"},
+        "output": "wavesurfer.mjs", "native": True,
+    },
     # 🧮 LaTeX → MathML (the browser draws MathML itself, so a page built with it ships no math JS).
     "temml": {
         "origin": {"source": "npm", "package": "temml", "version": "0.14.0", "license": "MIT",

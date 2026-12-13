@@ -1,5 +1,5 @@
 """Test the actual optional ESM build in one existing CI lane, not the default runtime."""
-import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile, zipfile
+import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile, wave, zipfile
 from pathlib import Path
 
 import pytest
@@ -17,7 +17,7 @@ STAMPS = {folder: row[2] for folder, row in _builder["RECORDED"].items()}
 del _builder
 
 
-@pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "temml", "flechette", "numpy-ts",
+@pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh", *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -48,6 +48,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("mermaid", "add-npm", "MIT"),
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
+    ("wavesurfer", "add-npm", "BSD-3-Clause"),
     ("temml", "add-npm", "MIT"),
     ("flechette", "add-npm", "BSD-3-Clause"),
     ("numpy-ts", "add-npm", "MIT"),
@@ -705,6 +706,7 @@ def observe_module(output, module, source, markup, css="", *, software_gl=False,
 
 @pytest.mark.parametrize("name,package,version,member,license_id", [
     ("fflate", "fflate", "0.8.3", "esm/browser.js", "MIT"),
+    ("wavesurfer", "wavesurfer.js", "8.1.2", "dist/wavesurfer.esm.js", "BSD-3-Clause"),
     ("3dmol", "3dmol", "2.5.5", "build/3Dmol.es6-min.js", "BSD-3-Clause"),
     ("temml", "temml", "0.14.0", "dist/temml.mjs", "MIT"),
     ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
@@ -744,6 +746,43 @@ def test_native_browser_modules(name, package, version, member, license_id, monk
         "schema": "makimono-native-browser/1", "module": name,
         "sha256": row["sha256"], "cases": cases,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def check_wavesurfer_browser(output, module):
+    # Generate one second of mono 8-bit PCM; no real recordings or network.
+    with io.BytesIO() as stream:
+        with wave.open(stream, "wb") as audio:
+            audio.setparams((1, 1, 8000, 0, "NONE", "not compressed"))
+            audio.writeframes(bytes(128 + round(80 * math.sin(i * math.tau * 440 / 8000)) for i in range(8000)))
+        encoded = base64.b64encode(stream.getvalue()).decode("ascii")
+    source = entry_module({"./" + module: {"default": "WaveSurfer"}}, """
+const root = document.getElementById('waveform');
+const wave = WaveSurfer.create({container: root, height: 64, waveColor: '#58a'});
+const pcm = Uint8Array.from(atob(input.wav), ch => ch.charCodeAt(0));
+try {
+    await wave.loadBlob(new Blob([pcm], {type: 'audio/wav'}));
+    const canvas = wave.getWrapper().querySelector('canvas');
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const rect = canvas.getBoundingClientRect();
+    const result = {
+        duration: wave.getDuration(), painted: pixels.some((value, idx) => idx % 4 === 3 && value > 0),
+        canvas_width: rect.width, canvas_height: rect.height, viewport: innerWidth,
+        document_width: document.documentElement.scrollWidth, playing: wave.isPlaying(),
+    };
+    wave.destroy();
+    window.receipt = {...result, removed: root.childElementCount === 0};
+} catch (error) {
+    wave.destroy();
+    throw error;
+}
+""", data={"wav": encoded})
+    cases = observe_module(output, module, source, '<main id="waveform"></main>', "#waveform{width:100%;min-width:0}")
+    for row in cases:
+        assert row["duration"] == pytest.approx(1, abs=0.01)
+        assert row["painted"] and row["removed"] and not row["playing"]
+        assert 0 < row["canvas_width"] <= row["viewport"] and row["canvas_height"] > 0
+        assert row["document_width"] <= row["viewport"]
+    return cases
 
 
 def check_fflate_browser(output, module):
