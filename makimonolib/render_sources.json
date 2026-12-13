@@ -35,11 +35,11 @@
         "figure_markdown",
         "flow_fragment_css"
       ],
-      "commit": "5440707e6fdf2a4b7f3c0d67c1dda422d77fec65",
+      "commit": "79219912e099c995494cb11b97ab9f526f42a2f7",
       "files": [
         {
           "path": "ascii_artist.py",
-          "blob_sha": "e96120f03eb40f06eff8981e3c9552492f1d90a9"
+          "blob_sha": "271c2c13455f7e73caae2433d2078968f24fefc6"
         }
       ]
     },
