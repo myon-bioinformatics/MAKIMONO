@@ -2,7 +2,7 @@
 # metadata: __all__=48 | base_sha=7c21bacfac7b60327b77f9b31a87869ef7838a7e | updated_at=2026-09-23T05:39:43Z
 """ASCII art generation, conversion, layout and text-based diagrams in one standard-library file."""
 
-import argparse, csv, hashlib, html, json, math, os, re, sys, unicodedata
+import argparse, csv, hashlib, html, inspect, itertools, json, math, os, re, sys, unicodedata
 from graphlib import CycleError, TopologicalSorter
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Literal, Mapping
@@ -84,6 +84,7 @@ __all__ = [
     "render_figure",
     "figure_markdown",
     "figure_fence_html",
+    "figure_fence_renderer",
     "diagram_diff",
     "compare_diagram_figures",
     "validate_grid",
@@ -107,7 +108,7 @@ SUPPORTED = {
         "Mermaid / DOT / Markdown-outline subset conversion",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
-        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal figures"
+        "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel figures"
         " (16, 256 or truecolor; an explicit color=auto is NO_COLOR, FORCE_COLOR, TERM and TTY aware)",
     ],
     "llm_adapter": [
@@ -5065,7 +5066,7 @@ def _algorithm_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
-def _terminal_text(data, literal, styled, strong=lambda value: value):
+def _terminal_text(data, literal, styled, strong=lambda value: value, inner=None):
     lines = ["┌─ " + literal(data["title"])]
     if data.get("tabs"):
         # The active tab keeps a text marker ([*label*]) that does not depend on colour; ANSI also bolds it.
@@ -5078,7 +5079,10 @@ def _terminal_text(data, literal, styled, strong=lambda value: value):
     lines += ["$ " + literal(data["command"])] if "command" in data else []
     for kind, value in data.get("body", {}).items():
         if kind != "tree":
-            raise ValueError(f"terminal text supports a tree body; {kind} has no text rendering yet")
+            if inner is None:
+                raise ValueError(f"terminal text supports a tree body; {kind} has no text rendering yet")
+            lines += _indent(inner(kind, value, untitled=value.get("title") == data["title"]), " ")
+            continue
         lines += _tree_text(value["nodes"], literal, styled, prefix=" ")   # the window title stands for the body's
     for frame in data.get("frames", ()):
         lines.append("── " + literal(frame["label"]) + " ──")
@@ -5176,11 +5180,222 @@ def _icon_array_text(data, literal, styled):
     return lines + ([literal(data["caption"])] if data.get("caption") else [])
 
 
+def _indent(lines, prefix="   "):
+    return [prefix + line if line else "" for line in lines]
+
+
+def _frames_text(data, literal, styled, inner):
+    """Frames one below another (spec §28: stacked when the row does not fit; width is a later option), each under
+    its number and label like the HTML figcaption, its figure indented below."""
+    lines = [literal(data["title"])]
+    for number, frame in enumerate(data["frames"]):
+        kind = next(key for key in _FRAME_BODIES if key in frame)
+        mark = chr(0x2460 + number) + " " if data["numbered"] else ""
+        lines.append(mark + literal(frame["label"]))
+        body = frame[kind]
+        lines += _indent(inner(kind, body, untitled=body.get("title") == frame["label"]))
+        lines += ["   " + literal(frame["note"])] if "note" in frame else []
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _compare_text(data, literal, styled, inner):
+    """The two sides one below the other: the label in its tone between rules, the body (text or a figure) and the
+    verdict indented below it."""
+    lines = [literal(data["title"])]
+    for side in data["sides"]:
+        lines.append("── " + styled(literal(side["label"]), side["tone"]) + " ──")
+        body = side.get("body")
+        if body and "text" in body:
+            lines.append("   " + literal(body["text"]))
+        elif body:
+            (kind, value), = body.items()
+            lines += _indent(inner(kind, value, untitled=value.get("title") == side["label"]))
+        lines += ["   → " + styled(literal(side["verdict"]), side["tone"])] if side["verdict"] else []
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _center(text, shown, width):
+    """text (shown cells wide, SGR excluded) centred in width cells; the odd cell goes to the right."""
+    left = (width - shown) // 2
+    return " " * left + text + " " * (width - shown - left)
+
+
+def _bits_text(data, literal, styled):
+    """Each row as a one-line table of equal cells (its label above), cells in their tone; spans listed below as
+    "from–to label" so the grouping survives without colour or alignment."""
+    texts = [[literal(cell["text"]) for cell in row["cells"]] for row in data["rows"]]
+    width = max(display_width(text) for row in texts for text in row)
+    rule = "─" * (width + 2)
+    lines = [literal(data["title"])]
+    for row, cells in zip(data["rows"], texts):
+        lines += [literal(row["label"])] if row["label"] else []
+        lines.append("┌" + "┬".join([rule] * data["columns"]) + "┐")
+        lines.append("│" + "│".join(_center(styled(text, cell["tone"]), display_width(text), width + 2)
+                                    for text, cell in zip(cells, row["cells"])) + "│")
+        lines.append("└" + "┴".join([rule] * data["columns"]) + "┘")
+    lines += [(f'{span["from"]}–{span["to"]} ' if span["to"] > span["from"] else f'{span["from"]} ')
+              + styled(literal(span["label"]), span["tone"]) for span in data["spans"]]
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _sequence_text(data, literal, styled):
+    """The ladder's numbered-sentence form (spec §28, for when the actor columns do not fit): the actors in their
+    tone, then each message as "n from ───▶ to  label" (a reply ╌╌▶, a lost one ───✕), phases as rule lines."""
+    names = {actor["id"]: literal(actor["label"]) for actor in data["actors"]}
+    lines = [literal(data["title"]),
+             " · ".join(styled((literal(actor["icon"]) + " " if actor["icon"] else "") + names[actor["id"]], actor["tone"])
+                       for actor in data["actors"])]
+    starts = {phase["from"]: phase for phase in data["phases"]}
+    for number, message in enumerate(data["messages"], 1):
+        if number in starts:
+            phase = starts[number]
+            lines.append(f'── {literal(phase["label"])}（{phase["from"]}〜{phase["to"]}）──')
+        arrow = ("╌╌▶" if message["reply"] else "──▶") if not message["lost"] else "──✕"
+        lines.append(f'{number}. {names[message["from"]]} {arrow} {names[message["to"]]}  '
+                     + styled(literal(message["label"]), message["tone"]))
+        lines += ["   " + literal(message["note"])] if message["note"] else []
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _chat_scene_text(data, literal, styled, dim):
+    """The cast on one line (with a stage, the speaker marked ▶ and the others faint, as HTML dims them), then each
+    message: the speaker's name and text on the left, a right-hand message indented; "you" has no name, as in HTML."""
+    people = {person["id"]: person for person in data["cast"]}
+    speaker = data.get("speaker")
+
+    def face(person):
+        return (literal(person["icon"]) + " " if person["icon"] else "") + literal(person["name"])
+
+    cast = [("▶ " + face(person) if person["id"] == speaker else dim(face(person)) if speaker else face(person))
+            for person in data["cast"]]
+    lines = [literal(data["title"]), " · ".join(cast)]
+    for message in data["messages"]:
+        name = "" if message["who"] == "you" else face(people[message["who"]]) + ": "
+        lines.append(("        " if message["side"] == "right" else "") + name + literal(message["text"]))
+    return lines + ([literal(data["caption"])] if data.get("caption") else [])
+
+
+def _flow_text(data, literal, styled):
+    """The source cards under their label, then the numbered steps, one below another with flow()'s arrow
+    (↕ for connector both); a card's note sits indented under its title."""
+    arrow = " ↕" if data.get("connector") == "both" else " ↓"
+    lines = [literal(data["title"]), literal(data["sources_label"])]
+    for card in data["sources"]:
+        lines.append(" • " + literal(card["title"]))
+        lines += ["   " + literal(card["note"])] if card["note"] else []
+    for number, card in enumerate(data["steps"], 1):
+        lines += [arrow, f"{number}. " + literal(card["title"])]
+        lines += ["   " + literal(card["note"])] if card["note"] else []
+    return lines
+
+
+_AXIS_TRACK = 41
+_AXIS_SYMBOLS = {"dot": "▲", "ring": "△", "cross": "✕", "diamond": "◇"}
+
+
+def _axis_text(data, literal, styled):
+    """The number line quantised to a fixed 41-cell track (width is a later option): regions as ┄ brackets above,
+    each row's segments as ═ (dashed ┅) with ●/○ ends or ◀/▶ arrows and its markers as ▲ (△ ✕ ◇ for the other
+    symbols), then the ticked axis and its labels. Labelled markers are listed under their row with the exact value."""
+    low, span, last = data["min"], data["max"] - data["min"], _AXIS_TRACK - 1
+
+    def at(value):
+        cell = round((value - low) / span * last)
+        return last - cell if data["direction"] == "rtl" else cell
+
+    def num(value):
+        return format(value, ".6g")
+
+    labels = [literal(row["label"]) for row in data["rows"]]
+    gutter = max(display_width(label) for label in labels)
+    pad = " " * (gutter + 2)
+    lines = [literal(data["title"])]
+    for region in data.get("regions", ()):
+        start, end = sorted((at(region["from"]), at(region["to"])))
+        bracket = "[" + "┄" * max(end - start - 1, 0) + "]"
+        lines.append((pad + " " * start + styled(bracket, region["tone"]) + "  " + literal(region["label"])).rstrip())
+    for label, row in zip(labels, data["rows"]):
+        track = [("─", "neutral")] * _AXIS_TRACK
+        for seg in row["segments"]:
+            start, end, tone = at(seg["from"]), at(seg["to"]), seg.get("tone", "info")
+            for cell in range(min(start, end), max(start, end) + 1):
+                track[cell] = ("═" if seg["style"] == "solid" else "┅", tone)
+            for cell, closed, side in ((start, seg["closed_start"], "start"), (end, seg["closed_end"], "end")):
+                if seg["arrow"] in (side, "both"):
+                    points_left = (side == "start") == (data["direction"] == "ltr")
+                    track[cell] = ("◀" if points_left else "▶", tone)
+                elif seg.get("endpoints", True):
+                    track[cell] = ("●" if closed else "○", tone)
+        for mark in row["markers"]:
+            track[at(mark["value"])] = (_AXIS_SYMBOLS[mark["symbol"]], mark["tone"])
+        lines.append(label + " " * (gutter - display_width(label) + 2) + "".join(
+            styled("".join(char for char, _ in run), tone) for tone, run in itertools.groupby(track, lambda cell: cell[1])))
+        lines += [pad + _AXIS_SYMBOLS[mark["symbol"]] + " " + num(mark["value"]) + " " + literal(mark["label"])
+                  for mark in row["markers"] if mark["label"]]
+    ticks = sorted((at(low + span * t / data["ticks"]),
+                    literal(data["tick_labels"][t]) if "tick_labels" in data else num(low + span * t / data["ticks"]))
+                   for t in range(data["ticks"] + 1))
+    rule = ["─"] * _AXIS_TRACK
+    for cell, _ in ticks:
+        rule[cell] = "┼"
+    rule[0], rule[last] = "├", "┤"
+    text = ""
+    for cell, tick in ticks:
+        start = max(cell - display_width(tick) // 2, display_width(text) + (1 if text else 0))
+        text += " " * (start - display_width(text)) + tick
+    lines += [pad + "".join(rule), (pad + text).rstrip()]
+    if data.get("legend"):
+        lines.append("   ".join(styled("■", item["tone"]) + " " + literal(item["label"]) for item in data["legend"]))
+    return lines + ([literal(data["caption"])] if data["caption"] else [])
+
+
+def _panel_text(data, literal, styled, inner):
+    """The panel's figures one below another (columns side by side need width, a later option), each drawn by its
+    own renderer and indented under the title, then the formula and caption."""
+    lines = [literal(data["title"])]
+    for child in data["figures"]:
+        lines += [""] + _indent(inner(child["kind"], child["data"]))
+    tail = [literal(data[key]) for key in ("formula", "caption") if data.get(key)]
+    return lines + ([""] + tail if tail else [])
+
+
+def _grid_term(data, literal, styled, paint):
+    """grid_text's characters, each painted in its own #RRGGBB (items' color or the colors matrix): the background
+    for cell_style blocks, the foreground otherwise. Without colour paint returns the text, so this is grid_text."""
+    background = data.get("cell_style") == "blocks"
+    if "items" in data:
+        items = {item["value"]: item for item in data["items"]}
+        lines = []
+        for row in data["matrix"]:
+            cells = []
+            for v in row:
+                item = items[v]
+                text = item.get("glyph", item["char"])
+                shown = paint(text, item["color"], background)
+                # Only the coloured path escapes: without colour paint returns the text, and this stays grid_text
+                # (a nested grid's plain text too). With colour, glyph and char go through literal() like other text.
+                cells.append(shown if shown == text else paint(literal(text), item["color"], background))
+            lines.append("".join(cells))
+        return lines
+    rows = [[str(v) for v in row] for row in data["matrix"]]
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
+    colors = data.get("colors")
+    return [" ".join(paint(v.rjust(widths[i]), colors[r][i], background) if colors else v.rjust(widths[i])
+                     for i, v in enumerate(row)) for r, row in enumerate(rows)]
+
+
 # Kind -> terminal renderer: the text twin of _FIGURE_HTML. Each takes validate_figure's data with literal() and
-# styled(text, tone) (terminal also strong(text)) and returns lines; plain Unicode, opt-in SGR colour, no markup.
+# styled(text, tone) and returns lines; plain Unicode, opt-in SGR colour, no markup. A kind named in _TERM_EXTRAS
+# also gets those keyword helpers (strong(text) for bold, paint(text, hex, background) for a direct colour).
 _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "tree": _tree_text,
                 "prompt": _prompt_text, "algorithm": _algorithm_text, "terminal": _terminal_text,
-                "icon-array": _icon_array_text}
+                "icon-array": _icon_array_text, "grid": _grid_term, "frames": _frames_text,
+                "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
+                "chat-scene": _chat_scene_text, "flow": _flow_text,
+                "axis": _axis_text, "panel": _panel_text}
+# inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
+_TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
+                "chat-scene": ("dim",), "panel": ("inner",)}
 _TEXT_KINDS = tuple(_FIGURE_ANSI)
 _TEXT_TONE_CODES = {"neutral": 0, "accent": 35, "info": 36, "success": 32, "warning": 33, "danger": 31}
 # Terminal colour levels (spec §24.3): none writes no SGR; attrs only bold; 16 is figure_text's colour (the codes
@@ -5200,6 +5415,32 @@ def _xterm_256(hex_color):
     return min(candidates, key=lambda item: (sum((a - b) ** 2 for a, b in zip(rgb, item[1])), item[0]))[0]
 
 
+def _hex_16(rgb):
+    """The 16-colour code for an RGB colour by hue, not by distance to xterm's palette: a muted green such as
+    #27865e is still green (32), not grey. Colours with little saturation become a grey by lightness."""
+    import colorsys
+    hue, lightness, saturation = colorsys.rgb_to_hls(*(channel / 255 for channel in rgb))
+    if saturation < .2 or lightness < .08 or lightness > .95:
+        return 97 if lightness > .85 else 37 if lightness > .5 else 90
+    degrees = hue * 360
+    for limit, code in ((20, 31), (70, 33), (165, 32), (195, 36), (260, 34), (330, 35)):
+        if degrees < limit:
+            return code
+    return 31
+
+
+def _hex_sgr(hex_color, level, background=False):
+    """SGR parameters for a direct #RRGGBB colour at a colour level (16, 256 or truecolor)."""
+    rgb = tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    if level == "16":
+        code = _hex_16(rgb)
+        return str(code + 10 if background else code)
+    lead = "48" if background else "38"
+    if level == "256":
+        return f"{lead};5;{_xterm_256(hex_color)}"
+    return f"{lead};2;" + ";".join(map(str, rgb))
+
+
 def _tone_sgr(tone, level, theme):
     if level == "16":
         return str(_TEXT_TONE_CODES[tone]) if _TEXT_TONE_CODES[tone] else ""
@@ -5215,13 +5456,28 @@ def _figure_term(kind, data, level, theme="dark"):
         code = _tone_sgr(tone, level, theme) if level not in ("none", "attrs") else ""
         return f"\x1b[{code}m{value}\x1b[0m" if code else value
 
+    def paint(value, hex_color, background=False):
+        return f"\x1b[{_hex_sgr(hex_color, level, background)}m{value}\x1b[0m" if level not in ("none", "attrs") else value
+
+    def lines(kind, data, untitled=False):
+        """untitled: a nested figure titled like the label above it (as HTML hides that repeat) drops the title."""
+        if kind not in _FIGURE_ANSI:
+            raise _figure_text_error()
+        drawn = _FIGURE_ANSI[kind]({**data, "title": ""} if untitled else data, _term_literal, styled,
+                                   **{name: helpers[name] for name in _TERM_EXTRAS.get(kind, ())})
+        while untitled and drawn and drawn[0] == "":
+            drawn = drawn[1:]
+        return drawn
+
     bold = level != "none"
-    extra = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value} if kind == "terminal" else {}
-    return "\n".join(_FIGURE_ANSI[kind](data, _term_literal, styled, **extra))
+    helpers = {"strong": lambda value: f"\x1b[1m{value}\x1b[22m" if bold else value, "paint": paint, "inner": lines,
+               "dim": lambda value: f"\x1b[2m{value}\x1b[22m" if bold else value}
+    return "\n".join(lines(kind, data))
 
 
 def _figure_text_error():
-    return ValueError("figure text requires a grid or one of " + ", ".join(_TEXT_KINDS) + "; ANSI requires one of those")
+    return ValueError("figure text requires a grid or one of " + ", ".join(kind for kind in _TEXT_KINDS if kind != "grid")
+                      + "; ANSI requires one of those")
 
 
 def figure_text(spec, *, color=False):
@@ -5283,13 +5539,8 @@ def _term_env(color, color_depth, env=None, stream=None):
     return "256" if "256color" in env.get("TERM", "") else "16"
 
 
-def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
-                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
-    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
-    _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
-    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
-    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
-    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
+def _check_render_options(target, width, color, color_depth, charset, theme, ambiguous, embed_source, env, stream):
+    """Validate figure_render's target and options without rendering; returns the checked (target, color)."""
     target = _axis_choice(target, FIGURE_TARGETS, "figure target")
     if color is not None:
         color = _axis_choice(color, _RENDER_COLORS, "color")
@@ -5304,12 +5555,24 @@ def figure_render(spec, target="html", *, width=None, color=None, color_depth="a
         raise TypeError("env must be a mapping")
     if target != "ansi" and (color_depth, theme, env, stream) != ("auto", "dark", None, None):
         raise ValueError("color_depth, theme, env and stream apply to the ansi target only")
-    if target == "html":
-        if color not in (None, "auto"):
-            raise ValueError("color applies to the ansi target only")
-        return figure_html(spec)
+    if target == "html" and color not in (None, "auto"):
+        raise ValueError("color applies to the ansi target only")
     if target == "text" and color == "always":
         raise ValueError("the text target has no colour; use the ansi target")
+    return target, color
+
+
+def figure_render(spec, target="html", *, width=None, color=None, color_depth="auto", charset="auto",
+                  theme="dark", ambiguous="narrow", embed_source=False, env=None, stream=None):
+    """Render a figure to one of FIGURE_TARGETS: html is figure_html; text is figure_text; ansi draws the same
+    _FIGURE_ANSI renderers. Without color, ansi is what figure_render always gave: 16-colour SGR (color_depth picks
+    another level), whatever the environment, and a kind with no ansi renderer raises figure_text's error. Only an
+    explicit color="auto" reads NO_COLOR, FORCE_COLOR, TERM and the stream's TTY through _term_env. color="always" skips the
+    environment checks and is 16 colours unless color_depth names another level; color="never" is the plain text. Terminal output passes through _term_clean."""
+    target, color = _check_render_options(target, width, color, color_depth, charset, theme, ambiguous,
+                                          embed_source, env, stream)
+    if target == "html":
+        return figure_html(spec)
     if target == "text" or color == "never":
         return _term_clean(figure_text(spec))
     figure = validate_figure(spec)
@@ -5403,6 +5666,23 @@ def figure_markdown(spec):
 def figure_fence_html(source):
     """Optional callback supplied to markdown's generic fence_renderers."""
     return figure_html(parse_figure_json(source))
+
+
+def figure_fence_renderer(target="html", **options):
+    """A fence_renderers callback (fence body -> str) that renders the ascii-figure JSON fence with figure_render at
+    target, for example figure_fence_renderer("ansi", color="always") for a terminal. The target and options are
+    checked once here, and every call re-checks the body; figure_fence_html stays the HTML callback."""
+    # The defaults are figure_render's own signature defaults, so the check here sees exactly what a call would.
+    settings = {name: parameter.default for name, parameter in inspect.signature(figure_render).parameters.items()
+                if parameter.kind is parameter.KEYWORD_ONLY}
+    for name in options:
+        if name not in settings:
+            raise TypeError(f"figure_fence_renderer() got an unexpected option {name!r}")
+    _check_render_options(target, **{**settings, **options})
+
+    def render(source):
+        return figure_render(parse_figure_json(source), target, **options)
+    return render
 
 
 def _comparison_data(spec):
