@@ -327,3 +327,56 @@ def test_installed_source_console_entry_reuses_canonical_main():
     entry = next(ep for ep in distribution("makimono").entry_points
                  if ep.group == "console_scripts" and ep.name == "makimono-source")
     assert entry.load() is source_main
+
+
+def test_bounded_reading_preserves_exact_prefix_and_full_evidence():
+    items = [
+        {"kind": "metadata", "text": "\t\u3000\n"},
+        {"kind": "post_text", "text": "原文：🧪 e\u0301 100 mm、10 mmではない。"},
+        {"kind": "transcript", "text": "字幕", "start_s": 1, "end_s": 2, "ref": "s1"},
+        {"kind": "transcript", "text": "字幕", "start_s": 2, "end_s": 3, "ref": "s2"},
+        {"kind": "image_text", "text": " \u00a0 "},
+        {"kind": "post_text", "text": "末尾の観測"},
+    ]
+    full = read_media(URL, items=items, max_chars=131072)
+    expected = "[2: post_text]\n原文：🧪 e\u0301 100 mm、10 mmではない。\n\n[3: transcript 1–2s ×2]\n字幕\n\n[5: post_text]\n末尾の観測"
+    assert full["reading_text"] == expected
+    marker = "\n… [truncated; full evidence in records]"
+    for budget in range(1, len(expected) + 2):
+        report = read_media(URL, items=items, max_chars=budget)
+        truncated = budget < len(expected)
+        view = (("…" if budget < len(marker) else expected[:budget - len(marker)] + marker)
+                if truncated else expected)
+        assert report["reading_text"] == view, budget
+        assert report["reading_truncated"] is truncated
+        assert report["records"] == full["records"]
+        assert report["coverage"] == full["coverage"]
+        assert report["metrics"]["references"] == len(items)
+        assert report["metrics"]["reading_utf8_bytes"] == len(view.encode("utf-8"))
+        assert report["status"] == ("partial" if truncated else full["status"])
+
+
+def test_bounded_reading_does_not_build_the_unneeded_suffix():
+    from makimonolib.adapters.media_reading import _reading
+
+    def records():
+        yield {"kind": "post_text", "text": "🧪" * 10000, "references": [{"item": 0}]}
+        pytest.fail("display builder consumed records beyond the bounded prefix")
+
+    view, truncated = _reading(records(), 120)
+    marker = "\n… [truncated; full evidence in records]"
+    full_prefix = "[1: post_text]\n" + "🧪" * 120
+    assert view == full_prefix[:120 - len(marker)] + marker
+    assert truncated is True
+
+
+def test_exact_budget_with_only_blank_suffix_is_not_truncated():
+    items = [
+        {"kind": "post_text", "text": "original"},
+        {"kind": "metadata", "text": "\u3000 \t"},
+    ]
+    expected = "[1: post_text]\noriginal"
+    report = read_media(URL, items=items, max_chars=len(expected))
+    assert report["reading_text"] == expected
+    assert report["reading_truncated"] is False
+    assert report["metrics"]["references"] == 2

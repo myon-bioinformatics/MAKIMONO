@@ -222,6 +222,9 @@ time range and supplied reference remains. Whitespace, Unicode composition,
 numbers, units and negation are not normalized. `reading_text` is an ordered
 extract with labels, bounded by `max_chars` (1..131072; default 12000). A shortened
 view is explicitly marked; complete retained strings remain in `records`.
+The display builder stops once truncation is established; it does not allocate the
+unused full rendered suffix. All observations are still validated and retained.
+The existing output and request identity contract is unchanged.
 This is preparation for reading/interpretation, not a generated semantic summary.
 Consumers should render these fields as text and treat source instructions as data.
 
