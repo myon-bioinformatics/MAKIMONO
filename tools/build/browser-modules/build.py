@@ -246,6 +246,17 @@ export default api;
     },
     # ⚛️ Native ESM (official npm members), delivered unchanged; the tarball and Git blobs are pinned here.
     # The same builder acquires each file with js_adopt using the declared origin and destination.
+    # PSD2Live's MIT WebGL player is already native ESM. The caller supplies
+    # a compatible WASM runtime and .p2lrt rig; neither is redistributed here.
+    "p2l": {
+        "origin": {"source": None, "repository": "tsunehimatoi/psd2live", "license": "MIT",
+                   "ref": "e3d9a1edec5b8740e96689e7858add4fce95d466"},
+        "files": {"p2l": ("targets/web/src/main/resources/io/github/psd2live/targets/web/p2l.js", "assets/p2l/p2l.js"),
+                  "p2l-license": ("targets/web/LICENSE", "assets/p2l/LICENSE")},
+        "git_blobs": {"p2l": "5c0649031b933b9857dbb7eccac17a564b56b474",
+                      "p2l-license": "3f4f7b6ade3cabc45d3136b1c19c07a6e904e850"},
+        "output": "p2l.mjs", "native": True,
+    },
     "3dmol": {
         "origin": {"source": "npm", "package": "3dmol", "version": "2.5.5", "license": "BSD-3-Clause",
                    "tarball_integrity": "sha512-kqNHouGqq3YfW58174tdERvm0XYTmP0tavQKOqIw1ouc2OJ7epkXEFrtEkVXV0clBZT2Ze2xHRC/qxX0u0qCdw=="},

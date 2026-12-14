@@ -665,7 +665,7 @@ commit and blob identities. No generated bundles are committed. Preserve
 upstream license statements and bundled third-party notices; review bundled
 dependency notices before downstream publication.
 
-### Live2D: external generation and WebGL playback (source registration)
+### Live2D: external generation and native WebGL player
 
 [Live2D From Image v1.0](https://github.com/shino369/live2d-from-image/releases/tag/v1.0)
 is a registered **external provider candidate**, not a browser-module build
@@ -689,21 +689,49 @@ that capability to the v1.0 export without testing it.
 | Local image decomposition | [See-through](https://github.com/shitagaki-lab/see-through), optional separate GPU/model environment; model terms must be reviewed independently |
 | Part alignment and build orchestration | Live2D From Image's existing `pnpm fixture`, `pnpm rig register`, `pnpm studio build` and `pnpm l2d` commands; Node 24+, pnpm 12, isolated uv/Python 3.12 |
 | Rigging and Cubism 5 / VTube Studio export | PSD2Live headless MCP, supplied separately; its application and Cubism/PSD export targets are GPL-3.0 |
-| Independent web playback candidate | PSD2Live's MIT `runtime/` and `targets/web`: [runtime contract](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/docs/en/spec/RUNTIME.md), [runtime license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/runtime/LICENSE), [web license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/targets/web/LICENSE). Native `.p2lrt` format with WebAssembly/WebGL; not a claim of direct `.moc3` playback. |
+| Independent web playback | PSD2Live's MIT `runtime/` and `targets/web`: [runtime contract](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/docs/en/spec/RUNTIME.md), [runtime license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/runtime/LICENSE), [web license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/targets/web/LICENSE). Native `.p2lrt` format with WebAssembly/WebGL; not a claim of direct `.moc3` playback. |
 
-Prefer a separately supplied, pinned provider CLI/MCP for generation and an
-independently verified MIT web export for reusable playback if a consumer
-requires it. Do not fold the Python/ML/export toolchain into a single ESM,
-reimplement a rig/player, or add default dependencies. For a future
-JS/WASM adoption, use the existing js_adopt/gh_identity and CCCC acquisition,
-pin the real inputs and third-party notices, record SHA-256 and raw/gzip
-sizes for each output, and use `entry_module()` only for actual exports.
+The MIT web player is already an ES module, so the existing native adoption
+recipe delivers the original bytes as `p2l.mjs` (no Node, npm, transpiler or
+wrapper). It uses the existing js_adopt receipt and independently checks the
+Git blob for the player and its license.
+
+```sh
+python -S tools/build/browser-modules/build.py p2l /tmp/assets --adopt-tool "$ADOPT"
+```
+
+Outputs: `p2l.mjs`, `p2l.LICENSE.txt`, `p2l.build.json` (source identity,
+SHA-256, raw/gzip bytes). The caller must serve a compatible WASM runtime and
+a rights-cleared `.p2lrt` file separately; no model, artwork or WASM is
+redistributed by this recipe. The pinned matching
+[WASM source asset](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/targets/web/src/main/resources/io/github/psd2live/targets/web/p2l_runtime.wasm)
+is Git blob `d36e0bcf4648dd95105223fbd5dceffb86888402`.
+The runtime's [third-party notices](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/THIRD_PARTY_NOTICES.md)
+identify permissively licensed decompression crates. The binary's producers
+section identifies rustc 1.97.1; review the complete Rust standard-library
+and dependency notices before redistributing this binary. It remains a
+temporary local test input, not an emitted asset.
+
+```js
+import { P2LPlayer } from "./p2l.mjs";
+const player = await P2LPlayer.create(canvas, "./p2l_runtime.wasm", "./model.p2lrt");
+player.lookAt(0.5, 0.2);
+player.lipSync(0.8);
+```
+
+Prefer a separately supplied, pinned provider CLI/MCP for generation. Do not
+fold the Python/ML/export toolchain into a single ESM, reimplement a
+rig/player, or add default dependencies. The existing browser test lane
+acquires the pinned WASM in a temporary directory, imports the emitted ESM
+in Chromium at both widths/themes, checks the provider exports and actual
+WASM initialization and rejects a corrupt rig. It does not certify model
+rendering. Keep the WASM out of the published CI artifact.
 PSWB owns UI/Markdown+TOON composition, BrowserTestKit owns browser evidence,
 and the consumer owns its model and publication. A rich-terminal projection
 should retain meaningful model metadata and static/text fallback, not claim
 to render WebGL.
 
-Validation plan (not executed by this registration): run the upstream
+Additional generation/rendering validation (not executed by this change): run the upstream
 geometric fixture and verify `iou == 1` and `rgb_mae == 0` from the actual
 registration output; use the separately supplied PSD2Live exporter for a
 synthetic model, validate its output and missing/corrupt input rejection;
@@ -714,8 +742,8 @@ Use caller-owned artwork only, never send it to Nano Banana or another remote
 provider without specific authorization, and keep camera access opt-in.
 Review [Cubism SDK terms](https://www.live2d.com/en/sdk/license/) separately
 before any Cubism-dependent distribution; do not redistribute proprietary
-Core or demo assets under the MIT label. No generated models, weights,
-runtime assets, executable installation or CI changes are included here.
+Core or demo assets under the MIT label. No generated models, weights, executable installation or new workflows are
+included here. The ESM recipe uses the existing optional browser CI lane.
 
 ### Deliberately not additional runtime registrations
 

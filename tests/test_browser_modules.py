@@ -19,7 +19,7 @@ del _builder
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
-                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion",
+                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -53,7 +53,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
     ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
     ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
-    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"),
+    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"), ("p2l", "add", "MIT"),
     ("temml", "add-npm", "MIT"),
     ("flechette", "add-npm", "BSD-3-Clause"),
     ("numpy-ts", "add-npm", "MIT"),
@@ -649,6 +649,68 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
     (output / "shiki.browser.json").write_text(json.dumps({
         "schema": "makimono-shiki-browser/1", "bundle_sha256": receipt["bundle"]["sha256"],
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def test_p2l_native_module(tmp_path):
+    """Import the real MIT player; the pinned WASM is a temporary test input only."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    tool = Path(tool).resolve()
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    provider = builder["ADOPTED"]["p2l"]
+    adopt, repeat = tmp_path / "adopt", tmp_path / "repeat"
+    output = ROOT / "test-results/browser-modules/p2l"
+    builder["prepare_adopted"]("p2l", adopt, tool)
+    receipt = builder["build_adopted"]("p2l", output, adopt, tool)
+    assert builder["build_adopted"]("p2l", repeat, adopt, tool) == receipt
+    assert {p.name for p in repeat.iterdir()} == {"p2l.mjs", "p2l.LICENSE.txt", "p2l.build.json"}
+    for p in repeat.iterdir():
+        assert p.read_bytes() == (output / p.name).read_bytes()
+    data = (output / "p2l.mjs").read_bytes()
+    assert data == (adopt / provider["files"]["p2l"][1]).read_bytes()
+    assert receipt["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert receipt["module"]["bytes"] == len(data)
+    assert "PSD2Live contributors" in (output / "p2l.LICENSE.txt").read_text(encoding="utf-8")
+
+    # Acquire the separate upstream MIT runtime only for the test, outside
+    # test-results (the CI publication directory). No model/artwork is needed.
+    wasm_path = "targets/web/src/main/resources/io/github/psd2live/targets/web/p2l_runtime.wasm"
+    origin = provider["origin"]
+    CLI.run_command(CLI.Command([sys.executable, "-S", str(tool), "--root", str(adopt),
+                                  "add", origin["repository"], origin["ref"], wasm_path,
+                                  "--name", "p2l-test-runtime", "--dest", "assets/p2l", "--license", "MIT"]),
+                    cwd=adopt, timeout=180, check=True, max_output_bytes=4_000_000)
+    wasm = (adopt / "assets/p2l/p2l_runtime.wasm").read_bytes()
+    assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\\0" + wasm).hexdigest() == (
+        "d36e0bcf4648dd95105223fbd5dceffb86888402")
+    (repeat / "p2l_runtime.wasm").write_bytes(wasm)
+    source = entry_module({"./p2l.mjs": ("P2LPlayer",)}, """
+const response = await fetch('./p2l_runtime.wasm');
+const {instance} = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+let rejected = false;
+try {
+    await P2LPlayer.fromBytes(document.querySelector('canvas'), instance.exports, new Uint8Array([1,2,3,4]));
+} catch (error) {
+    rejected = String(error).includes('The rig could not be loaded:');
+}
+window.receipt = {
+    exports: Object.keys(await import('./p2l.mjs')),
+    api: ['create', 'fromBytes'].every(key => typeof P2LPlayer[key] === 'function'),
+    motion: ['play', 'lookAt', 'lipSync'].every(key => typeof P2LPlayer.prototype[key] === 'function'),
+    noGlobal: typeof window.P2LPlayer === 'undefined',
+    rejected,
+};
+""")
+    cases = observe_module(repeat, ("p2l.mjs", "p2l_runtime.wasm"), source, '<canvas></canvas>')
+    for case in cases:
+        assert case["exports"] == ["P2LPlayer"]
+        assert case["api"] and case["motion"] and case["noGlobal"] and case["rejected"]
+    (output / "browser.json").write_text(json.dumps({
+        "schema": "makimono-p2l-browser/1", "module_sha256": receipt["module"]["sha256"],
+        "test_wasm_sha256": hashlib.sha256(wasm).hexdigest(),
+        "model_rendered": False, "cases": cases,
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def check_design_modules(output, tool):
