@@ -665,6 +665,58 @@ commit and blob identities. No generated bundles are committed. Preserve
 upstream license statements and bundled third-party notices; review bundled
 dependency notices before downstream publication.
 
+### Live2D: external generation and WebGL playback (source registration)
+
+[Live2D From Image v1.0](https://github.com/shino369/live2d-from-image/releases/tag/v1.0)
+is a registered **external provider candidate**, not a browser-module build
+target or an installed agent skill. The reviewed release is commit
+`772d0caf2a6099f7eb4bdd360235d439ffcf4506`:
+[README](https://github.com/shino369/live2d-from-image/blob/772d0caf2a6099f7eb4bdd360235d439ffcf4506/README.md),
+[package scripts](https://github.com/shino369/live2d-from-image/blob/772d0caf2a6099f7eb4bdd360235d439ffcf4506/package.json)
+and [MIT license](https://github.com/shino369/live2d-from-image/blob/772d0caf2a6099f7eb4bdd360235d439ffcf4506/LICENSE).
+The Git release is v1.0; the private package.json version is 0.4.0.
+It accepts an illustration, separated PNGs or layered PSD and delegates
+rigging/export to [PSD2Live](https://github.com/tsunehimatoi/psd2live).
+The provider's [demo](https://shino369.github.io/live2d-from-image/) is a
+reference only; neither E-chan artwork/model nor the full application is
+vendored. The reviewed newer main revision
+[`c830d9782d5fc1b346dd153048fc3366c1dce53b`](https://github.com/shino369/live2d-from-image/tree/c830d9782d5fc1b346dd153048fc3366c1dce53b)
+documents optional camera controls in custom WebGL exports; do not attribute
+that capability to the v1.0 export without testing it.
+
+| Capability | Upstream boundary |
+| --- | --- |
+| Local image decomposition | [See-through](https://github.com/shitagaki-lab/see-through), optional separate GPU/model environment; model terms must be reviewed independently |
+| Part alignment and build orchestration | Live2D From Image's existing `pnpm fixture`, `pnpm rig register`, `pnpm studio build` and `pnpm l2d` commands; Node 24+, pnpm 12, isolated uv/Python 3.12 |
+| Rigging and Cubism 5 / VTube Studio export | PSD2Live headless MCP, supplied separately; its application and Cubism/PSD export targets are GPL-3.0 |
+| Independent web playback candidate | PSD2Live's MIT `runtime/` and `targets/web`: [runtime contract](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/docs/en/spec/RUNTIME.md), [runtime license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/runtime/LICENSE), [web license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/targets/web/LICENSE). Native `.p2lrt` format with WebAssembly/WebGL; not a claim of direct `.moc3` playback. |
+
+Prefer a separately supplied, pinned provider CLI/MCP for generation and an
+independently verified MIT web export for reusable playback if a consumer
+requires it. Do not fold the Python/ML/export toolchain into a single ESM,
+reimplement a rig/player, or add default dependencies. For a future
+JS/WASM adoption, use the existing js_adopt/gh_identity and CCCC acquisition,
+pin the real inputs and third-party notices, record SHA-256 and raw/gzip
+sizes for each output, and use `entry_module()` only for actual exports.
+PSWB owns UI/Markdown+TOON composition, BrowserTestKit owns browser evidence,
+and the consumer owns its model and publication. A rich-terminal projection
+should retain meaningful model metadata and static/text fallback, not claim
+to render WebGL.
+
+Validation plan (not executed by this registration): run the upstream
+geometric fixture and verify `iou == 1` and `rgb_mae == 0` from the actual
+registration output; use the separately supplied PSD2Live exporter for a
+synthetic model, validate its output and missing/corrupt input rejection;
+then exercise a licensed synthetic web model locally with BTK at 320/1280 px
+in both themes, checking parameter changes, blink/motion, initialization
+failure and no unexpected requests. Measure startup and retained asset bytes.
+Use caller-owned artwork only, never send it to Nano Banana or another remote
+provider without specific authorization, and keep camera access opt-in.
+Review [Cubism SDK terms](https://www.live2d.com/en/sdk/license/) separately
+before any Cubism-dependent distribution; do not redistribute proprietary
+Core or demo assets under the MIT label. No generated models, weights,
+runtime assets, executable installation or CI changes are included here.
+
 ### Deliberately not additional runtime registrations
 
 - [GSAP](https://github.com/greensock/GSAP): [non-MIT terms](https://webflow.com/legal/product-terms)
