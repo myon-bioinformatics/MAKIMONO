@@ -690,3 +690,39 @@ BrowserTestKit owns browser evidence, and each consumer owns its scene and
 choice of provider. Use native HTML/SVG/CSS or Web Animations when sufficient;
 these engines are selected only for missing capabilities. No default
 animation, custom renderer, dependency resolver, agent, or workflow is added.
+
+## Registered game and simulation provider candidates
+
+Source: [2026-12-13 X post](https://x.com/goan999999/status/2132098898168811601).
+These are reference registrations for reusable capabilities, **not implemented
+build targets, pinned distributions or tested runtimes**. A consumer must select
+a concrete capability before acquisition. Do not install the full game engines,
+create another registry or copy their algorithms.
+
+| Provider | Upstream license | Reuse boundary and next step |
+| --- | --- | --- |
+| [Effekseer](https://github.com/effekseer/Effekseer) / [EffekseerForWeb](https://github.com/effekseer/EffekseerForWeb) | MIT ([web runtime license](https://github.com/effekseer/EffekseerForWeb/blob/main/LICENSE)) | Particle effects. Prefer the official WebGL/WebGPU JS and matching WASM runtime; inspect its module exports, release and all notices before using the existing adoption recipe. Caller owns effect files, textures, sound and scene. |
+| [Godot Voxel](https://github.com/Zylann/godot_voxel) | [MIT](https://github.com/Zylann/godot_voxel/blob/master/LICENSE.md) | Native Godot voxel terrain and editing. External engine reference only; not a standalone ESM. Reuse an existing provider build or explicit engine export if a concrete consumer needs it. |
+| [Recast Navigation](https://github.com/recastnavigation/recastnavigation) / [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) | Zlib (native), [MIT](https://github.com/isaac-mason/recast-navigation-js/blob/main/LICENSE) (JS port) | Geometry-derived navmesh, spatial queries, pathfinding and crowds. The existing JS/WASM port publishes ESM for browser and Node; assess its core/generator/WASM packages and use the existing build/adopt path, without adopting optional renderer adapters or duplicating ONTO's abstract graph algorithms. |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | MIT ([license](https://github.com/guillaumeblanc/ozz-animation/blob/master/LICENSE.md)) | Renderer-independent skeletal animation sampling and blending; upstream C++17 runtime is tested on WebAssembly. External native/WASM reference until a reusable provider-owned JS entry is identified; do not bundle the offline converter, sample assets or proprietary SDKs. |
+
+EffekseerForWeb and recast-navigation-js are the first browser adoption
+candidates; their matching WASM assets must retain their own identities.
+Godot Voxel and ozz-animation remain external references rather than forced
+single-file JavaScript conversions. Repository-level licenses are not clearance
+of every binary, dependency, texture, model, audio file or sample. Review the
+actual selected release and its complete redistribution notices first.
+
+For a selected consumer, use the existing js_adopt/QueRyu source identity,
+CCCC retention and locked build receipts (SHA-256, raw/gzip bytes); prefer
+provider ESM exports and no extra wrapper or default dependency. Test the
+actual offline import and matching WASM initialization before publication.
+Use small synthetic fixtures for particle lifetime/cleanup, navmesh routes
+and unreachable points, voxel edits, or skeleton sampling/blending as applicable;
+reject missing or incompatible assets and retain actual evidence. Browser
+acceptance belongs in the existing BTK lane at 320/1280 px and both themes.
+PSWB owns UI/Markdown+TOON composition, ONTO owns generic graph algorithms,
+and DRAgoWing owns scientific figures. Preserve semantic data and readable
+terminal fallback; do not claim a WebGL scene renders in a terminal.
+No new runtime, generated assets, page, dependency or workflow is registered
+by this reference-only entry.
