@@ -5,10 +5,12 @@ external inference, arbitrary input files, mock completions or fallback text.
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, os, re, socket, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request
+import argparse, hashlib, json, os, re, tempfile, time
 from contextlib import contextmanager; from datetime import datetime, UTC; from pathlib import Path; from typing import Any, Iterator
 
 from .model_prepare import IntegrityError, verify_model_file
+from . import model_runtime as _runtime
+from .model_runtime import ModelRuntimeError, runtime_version_matches
 from .portable_execution import canonical_request, execute, request_sha256
 from .mock.common import append_jsonl
 
@@ -163,151 +165,35 @@ def verify_model(model_path: Path) -> None:
         raise SummaryBuildError(f"Model {field} does not match the pinned public GGUF.") from exc
 
 
-def runtime_version_matches(output: str, runtime: dict[str, Any]) -> bool:
-    """Check one version line against the recorded build and full revision.
-
-    Current upstream prints a semantic version plus build/commit; historical
-    receipts print the build directly. The semantic label is syntax, not an
-    alternative identity: both forms must match the exact recorded build and
-    every reported commit character, not merely its first seven characters.
-    """
-    if not isinstance(output, str) or not 0 < len(output) <= 4096 or not isinstance(runtime, dict):
-        return False
-    expected_build = runtime.get("version")
-    revision = runtime.get("revision")
-    if (not isinstance(expected_build, str) or re.fullmatch(r"b?[0-9]+", expected_build) is None
-            or not isinstance(revision, str) or re.fullmatch(r"[0-9a-f]{40}", revision) is None):
-        return False
-    lines = [line.strip() for line in output.splitlines() if line.lstrip().startswith("version:")]
-    if len(lines) != 1:
-        return False
-    # The pinned v0.7.0 server prints "version: 0.7.0 (build 11669, commit 620d2225c)".
-    match = re.fullmatch(
-        r"version:[ \t]+[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?"
-        r"(?:\+[0-9A-Za-z][0-9A-Za-z.-]*)?[ \t]+\(build ([0-9]+), commit ([0-9a-f]{7,40})\)", lines[0])
-    return match is not None and match.group(1) == expected_build.removeprefix("b") and revision.startswith(match.group(2))
-
-
 def verify_runtime(binary: Path) -> dict[str, Any]:
     try:
-        result = subprocess.run([str(binary), "--version"], capture_output=True, timeout=15, check=True)
-    except (OSError, subprocess.SubprocessError) as exc:
-        # This command has only --version: no model, source, evidence or prompt
-        # argument has been sent. Expose a bounded stderr diagnostic here, never
-        # server responses/logs from the later inference process.
-        if isinstance(exc, subprocess.CalledProcessError):
-            detail = f"exit code {exc.returncode}"
-        elif isinstance(exc, subprocess.TimeoutExpired):
-            detail = "15-second timeout"
-        else:
-            detail = f"OS error {getattr(exc, 'errno', None)}"  # no exception filename
-        stderr = getattr(exc, "stderr", None)
-        if isinstance(stderr, bytes):
-            stderr = stderr[-8192:].decode("utf-8", errors="replace")
-        if isinstance(stderr, str):
-            tail = stderr[-2048:]
-            tail = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", tail)
-            tail = " ".join("".join(char for char in tail if char.isprintable() or char in "\n\t").split())
-            if tail:
-                detail += f"; pre-inference --version stderr tail: {tail}"
-        raise SummaryBuildError(f"Cannot inspect llama-server --version ({detail}).") from exc
-    version = (result.stdout + result.stderr).decode("utf-8", errors="replace")
-    if not runtime_version_matches(version, RUNTIME):
-        raise SummaryBuildError("llama-server version/revision does not match the pinned runtime.")
-    with binary.open("rb") as handle:
-        binary_sha256 = hashlib.file_digest(handle, "sha256").hexdigest()
-    return {"version_output": version.strip(), "binary_sha256": binary_sha256,
-            "verification": "Owned local process; version/revision checked and executable bytes hashed. The version string alone is not producer authentication."}
+        return _runtime.verify_model_runtime(binary, RUNTIME)
+    except ModelRuntimeError as exc:
+        raise SummaryBuildError(str(exc)) from exc
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise SummaryBuildError("Local model endpoint attempted a redirect; refusing to transmit evidence.")
+class _NoRedirect(_runtime._NoRedirect):
+    error_type = SummaryBuildError
 
 
-class LocalClient:
-    """Only direct 127.0.0.1 HTTP; no proxies, redirects, remote APIs or keys."""
-    def __init__(self, base_url: str):
-        try:
-            parsed = urllib.parse.urlsplit(base_url)
-            port = parsed.port
-        except ValueError as exc:
-            raise SummaryBuildError("Generation requires a valid loopback port.") from exc
-        if (parsed.scheme != "http" or parsed.hostname != "127.0.0.1" or not port
-                or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment):
-            raise SummaryBuildError("Generation requires a direct http://127.0.0.1:PORT endpoint.")
-        self.base_url = base_url
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
-
-    def request(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
-        if path not in {"/health", "/props", "/v1/chat/completions"}:
-            raise SummaryBuildError("Unexpected local model endpoint.")
-        raw = canonical_request(body).encode("utf-8") if body is not None else None
-        req = urllib.request.Request(self.base_url + path, data=raw, headers={"Content-Type": "application/json"})
-        try:
-            with self.opener.open(req, timeout=120 if body is not None else 3) as response:
-                raw_response = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(raw_response) > MAX_RESPONSE_BYTES:
-                raise SummaryBuildError("Local model response exceeds the 256-KiB limit.")
-            value = json.loads(raw_response)
-        except (OSError, ValueError) as exc:
-            # Do not persist server bodies or exception URLs that might echo input.
-            raise SummaryBuildError("Local model HTTP request failed or returned invalid JSON.") from exc
-        if not isinstance(value, dict):
-            raise SummaryBuildError("Local model response must be a JSON object.")
-        return value
+class LocalClient(_runtime.LocalModelClient):
+    """Summary-build adapter over the canonical local model client."""
+    error_type = SummaryBuildError
 
 
 @contextmanager
 def owned_server(binary: Path, model_path: Path) -> Iterator[tuple[LocalClient, dict[str, Any]]]:
-    """Verify local artifacts, launch one bounded CPU server, always reap it."""
-    binary, model_path = binary.resolve(), model_path.resolve()
-    verify_model(model_path)
-    runtime_observed = verify_runtime(binary)
-    with socket.socket() as reservation:
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
-    client = LocalClient(f"http://127.0.0.1:{port}")
-    command = [str(binary), "--model", str(model_path), "--alias", MODEL_ALIAS,
-               "--host", "127.0.0.1", "--port", str(port),
-               "--ctx-size", str(SERVER["context_size"]), "--parallel", str(SERVER["parallel"]),
-               "--threads", str(SERVER["threads"]), "--threads-batch", str(SERVER["threads"]),
-               "--batch-size", str(SERVER["batch_size"]), "--ubatch-size", str(SERVER["batch_size"]),
-               "--n-gpu-layers", str(SERVER["gpu_layers"])]
-    # Do not let launcher environment variables silently replace the recipe.
-    environment = {key: value for key, value in os.environ.items() if not key.startswith("LLAMA_ARG_")}
-    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, env=environment)
+    """Pinned summary recipe over MAKIMONO's canonical owned-server API."""
     try:
-        deadline = time.monotonic() + 180
-        while True:
-            if process.poll() is not None:
-                raise SummaryBuildError("Owned llama-server exited before it became ready.")
-            try:
-                if client.request("/health").get("status") == "ok":
-                    break
-            except SummaryBuildError:
-                pass
-            if time.monotonic() >= deadline:
-                raise SummaryBuildError("Owned llama-server exceeded the 180-second startup deadline.")
-            time.sleep(0.25)
-        props = client.request("/props")
-        params = props.get("default_generation_settings", {}).get("params", {})
-        if (props.get("model_path") != str(model_path) or type(params.get("top_k")) is not int
-                or params["top_k"] != SAMPLER["top_k"]):
-            raise SummaryBuildError("Local server model path/default top_k does not match the verified launch.")
-        if process.poll() is not None:
-            raise SummaryBuildError("Owned llama-server exited before generation.")
-        runtime_observed["observed_default_top_k"] = params["top_k"]
-        yield client, runtime_observed
-    finally:
-        if process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=10)
+        with _runtime.owned_model_server(
+                binary, model_path, model_sha256=MODEL["sha256"],
+                model_size=MODEL["size_bytes"], runtime=RUNTIME,
+                alias=MODEL_ALIAS, server=SERVER,
+                expected_top_k=SAMPLER["top_k"], client_type=LocalClient) as served:
+            yield served
+    except ModelRuntimeError as exc:
+        # Preserve the summary build's historical pin wording.
+        raise SummaryBuildError(str(exc).replace("pinned model file", "pinned public GGUF")) from exc
 
 
 def completion_body(request: dict[str, Any]) -> dict[str, Any]:
