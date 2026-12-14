@@ -130,6 +130,9 @@ def default_registry(*, niconico_adapter=None):
     assets = lambda name: lambda **arguments: freegame3dassets.read(name, arguments, get)
     for name in freegame3dassets.READERS:
         registry.register('freegame3dassets', name, assets(name), network=True)
+    from .adapters import railway_lod
+    registry.register('railway-lod', 'query', railway_lod.query)
+    registry.register('railway-lod', 'graph', railway_lod.graph)
     if niconico_adapter is not None:
         from .adapters.niconico_source import register_niconico
         register_niconico(registry, niconico_adapter)
