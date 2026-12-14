@@ -665,6 +665,86 @@ commit and blob identities. No generated bundles are committed. Preserve
 upstream license statements and bundled third-party notices; review bundled
 dependency notices before downstream publication.
 
+### Live2D: external generation and native WebGL player
+
+[Live2D From Image v1.0](https://github.com/shino369/live2d-from-image/releases/tag/v1.0)
+is a registered **external provider candidate**, not a browser-module build
+target or an installed agent skill. The reviewed release is commit
+`772d0caf2a6099f7eb4bdd360235d439ffcf4506`:
+[README](https://github.com/shino369/live2d-from-image/blob/772d0caf2a6099f7eb4bdd360235d439ffcf4506/README.md),
+[package scripts](https://github.com/shino369/live2d-from-image/blob/772d0caf2a6099f7eb4bdd360235d439ffcf4506/package.json)
+and [MIT license](https://github.com/shino369/live2d-from-image/blob/772d0caf2a6099f7eb4bdd360235d439ffcf4506/LICENSE).
+The Git release is v1.0; the private package.json version is 0.4.0.
+It accepts an illustration, separated PNGs or layered PSD and delegates
+rigging/export to [PSD2Live](https://github.com/tsunehimatoi/psd2live).
+The provider's [demo](https://shino369.github.io/live2d-from-image/) is a
+reference only; neither E-chan artwork/model nor the full application is
+vendored. The reviewed newer main revision
+[`c830d9782d5fc1b346dd153048fc3366c1dce53b`](https://github.com/shino369/live2d-from-image/tree/c830d9782d5fc1b346dd153048fc3366c1dce53b)
+documents optional camera controls in custom WebGL exports; do not attribute
+that capability to the v1.0 export without testing it.
+
+| Capability | Upstream boundary |
+| --- | --- |
+| Local image decomposition | [See-through](https://github.com/shitagaki-lab/see-through), optional separate GPU/model environment; model terms must be reviewed independently |
+| Part alignment and build orchestration | Live2D From Image's existing `pnpm fixture`, `pnpm rig register`, `pnpm studio build` and `pnpm l2d` commands; Node 24+, pnpm 12, isolated uv/Python 3.12 |
+| Rigging and Cubism 5 / VTube Studio export | PSD2Live headless MCP, supplied separately; its application and Cubism/PSD export targets are GPL-3.0 |
+| Independent web playback | PSD2Live's MIT `runtime/` and `targets/web`: [runtime contract](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/docs/en/spec/RUNTIME.md), [runtime license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/runtime/LICENSE), [web license](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/targets/web/LICENSE). Native `.p2lrt` format with WebAssembly/WebGL; not a claim of direct `.moc3` playback. |
+
+The MIT web player is already an ES module, so the existing native adoption
+recipe delivers the original bytes as `p2l.mjs` (no Node, npm, transpiler or
+wrapper). It uses the existing js_adopt receipt and independently checks the
+Git blob for the player and its license.
+
+```sh
+python -S tools/build/browser-modules/build.py p2l /tmp/assets --adopt-tool "$ADOPT"
+```
+
+Outputs: `p2l.mjs`, `p2l.LICENSE.txt`, `p2l.build.json` (source identity,
+SHA-256, raw/gzip bytes). The caller must serve a compatible WASM runtime and
+a rights-cleared `.p2lrt` file separately; no model, artwork or WASM is
+redistributed by this recipe. The pinned matching
+[WASM source asset](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/targets/web/src/main/resources/io/github/psd2live/targets/web/p2l_runtime.wasm)
+is Git blob `d36e0bcf4648dd95105223fbd5dceffb86888402`.
+The runtime's [third-party notices](https://github.com/tsunehimatoi/psd2live/blob/e3d9a1edec5b8740e96689e7858add4fce95d466/THIRD_PARTY_NOTICES.md)
+identify permissively licensed decompression crates. The binary's producers
+section identifies rustc 1.97.1; review the complete Rust standard-library
+and dependency notices before redistributing this binary. It remains a
+temporary local test input, not an emitted asset.
+
+```js
+import { P2LPlayer } from "./p2l.mjs";
+const player = await P2LPlayer.create(canvas, "./p2l_runtime.wasm", "./model.p2lrt");
+player.lookAt(0.5, 0.2);
+player.lipSync(0.8);
+```
+
+Prefer a separately supplied, pinned provider CLI/MCP for generation. Do not
+fold the Python/ML/export toolchain into a single ESM, reimplement a
+rig/player, or add default dependencies. The existing browser test lane
+acquires the pinned WASM in a temporary directory, imports the emitted ESM
+in Chromium at both widths/themes, checks the provider exports and actual
+WASM initialization and rejects a corrupt rig. It does not certify model
+rendering. Keep the WASM out of the published CI artifact.
+PSWB owns UI/Markdown+TOON composition, BrowserTestKit owns browser evidence,
+and the consumer owns its model and publication. A rich-terminal projection
+should retain meaningful model metadata and static/text fallback, not claim
+to render WebGL.
+
+Additional generation/rendering validation (not executed by this change): run the upstream
+geometric fixture and verify `iou == 1` and `rgb_mae == 0` from the actual
+registration output; use the separately supplied PSD2Live exporter for a
+synthetic model, validate its output and missing/corrupt input rejection;
+then exercise a licensed synthetic web model locally with BTK at 320/1280 px
+in both themes, checking parameter changes, blink/motion, initialization
+failure and no unexpected requests. Measure startup and retained asset bytes.
+Use caller-owned artwork only, never send it to Nano Banana or another remote
+provider without specific authorization, and keep camera access opt-in.
+Review [Cubism SDK terms](https://www.live2d.com/en/sdk/license/) separately
+before any Cubism-dependent distribution; do not redistribute proprietary
+Core or demo assets under the MIT label. No generated models, weights, executable installation or new workflows are
+included here. The ESM recipe uses the existing optional browser CI lane.
+
 ### Deliberately not additional runtime registrations
 
 - [GSAP](https://github.com/greensock/GSAP): [non-MIT terms](https://webflow.com/legal/product-terms)
@@ -726,3 +806,61 @@ and DRAgoWing owns scientific figures. Preserve semantic data and readable
 terminal fallback; do not claim a WebGL scene renders in a terminal.
 No new runtime, generated assets, page, dependency or workflow is registered
 by this reference-only entry.
+
+### Recast Navigation: optional closed JS module with an explicit WASM factory
+
+The Recast row above now has an opt-in build recipe in this branch.
+Use version 0.44.0 (upstream documents fixes to WASM allocation cleanup in
+[its changelog](https://github.com/isaac-mason/recast-navigation-js/blob/8a2ece9f8b4947fcb328e17c7ac76c41744021b3/CHANGELOG.md)).
+The exact core, generators and WASM tarball integrities are taken from
+[this pinned package lock](https://github.com/tpeppers/m59-harness/blob/c5407b6fe4ede90b94c96c67543c5723c7dcc3c2/experiments/navmesh/package-lock.json)
+and checked against js_adopt's verified acquisition receipt. No npm package
+is installed into the Python runtime; the existing locked esbuild is reused.
+
+```sh
+python -S tools/build/browser-modules/build.py recast /tmp/assets --adopt-tool "$ADOPT"
+```
+
+This emits `recast.mjs`, `recast.LICENSE.txt` and `recast.build.json`.
+The closed module directly exports the original `init`, `NavMeshQuery`,
+`Crowd`, navmesh import/export and three high-level generators.
+The matching official WASM factory is acquired as a pinned input for the
+temporary test but **not** included in the emitted bundle. The caller supplies
+a compatible rights-cleared local factory; do not publish the native runtime
+until all toolchain/third-party notices are reviewed. In particular,
+[Recast/Detour's Zlib notice](https://github.com/isaac-mason/recastnavigation/blob/599fd0f023181c0a484df2a18cf1d75a3553852e/License.txt)
+and [FastLZ's MIT notice](https://github.com/isaac-mason/recastnavigation/blob/599fd0f023181c0a484df2a18cf1d75a3553852e/RecastDemo/Contrib/fastlz/fastlz.c)
+are distinct from the JS port's MIT license.
+The provider's upstream `init(factory)` is used without an additional wrapper;
+the otherwise implicit WASM import fails explicitly.
+
+```js
+import {init, NavMeshQuery, generateSoloNavMesh} from "./recast.mjs";
+import wasmFactory from "./recast-navigation.wasm-compat.mjs";
+await init(wasmFactory);
+// Caller-supplied indexed geometry, with counter-clockwise winding.
+const {success, navMesh} = generateSoloNavMesh(positions, indices);
+if (success) {
+    const query = new NavMeshQuery(navMesh);
+    try { console.log(query.computePath(start, end)); }
+    finally { query.destroy(); navMesh.destroy(); }
+}
+```
+
+The existing optional browser lane checks the exact generated artifact,
+repeated build, missing factory rejection, real WASM initialization,
+synthetic mesh path and outside-mesh lookup at both viewport sizes/themes.
+No actual result or downstream publication is claimed before that lane runs.
+
+### Additional visual-reference intake
+
+[User-provided X video reference](https://x.com/ut_codex/status/2132332279272006017/video/1):
+the specific post/video could not be retrieved in this intake; do not assert
+its contents or copy its artwork. Keep the link as an unverified reference.
+The author's separately indexed public posts discuss layered/parallax
+scrolling, foreground/background effects and character motion. These are
+independent leads, not an identification of this specific video. Prefer
+native CSS transforms, Web Animations and SVG/Canvas first, then the existing
+optional Motion, Anime.js, Three.js, Effekseer or PSD2Live providers only
+for missing capability. PSWB owns generic HTML assembly and BTK the actual
+browser checks; no new player, page, workflow or asset is introduced here.

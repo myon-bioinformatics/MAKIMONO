@@ -19,7 +19,7 @@ del _builder
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
-                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion",
+                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -53,7 +53,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
     ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
     ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
-    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"),
+    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"), ("p2l", "add", "MIT"),
     ("temml", "add-npm", "MIT"),
     ("flechette", "add-npm", "BSD-3-Clause"),
     ("numpy-ts", "add-npm", "MIT"),
@@ -91,6 +91,83 @@ def test_prepare_adopted_uses_declared_paths_and_canonical_provider(name, comman
             "--dest", target.parent.as_posix(), "--license", license_id,
             *(("--allow-license",) if origin.get("license_reviewed") else ()))   # 🎸 CC-BY 3.0: reviewed, so allowed
         assert call.kwargs == {"cwd": root.resolve(), "timeout": 180, "check": True, "max_output_bytes": 4_000_000}
+
+
+
+def test_recast_adoption_uses_pinned_upstream_members(tmp_path):
+    """Mixed npm origins are not inferred from a local package resolver."""
+    from unittest.mock import patch
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    provider = module["ADOPTED"]["recast"]
+    prepare = module["prepare_adopted"]
+    with patch.object(prepare.__globals__["_cli"], "run_command") as run:
+        prepare("recast", tmp_path / "recast", tmp_path / "adopt.py")
+    expected = [
+        ("core", "dist/index.mjs"), ("core", "LICENSE"),
+        ("generators", "dist/index.mjs"), ("generators", "LICENSE"),
+        ("wasm", "dist/recast-navigation.wasm-compat.js"), ("wasm", "LICENSE"),
+    ]
+    assert run.call_count == len(expected)
+    for call, (package, member) in zip(run.call_args_list, expected, strict=True):
+        argv = call.args[0].argv
+        assert tuple(argv[5:9]) == ("add-npm", "@recast-navigation/" + package, "0.44.0", member)
+        assert "--npm-cache-provider" in argv
+    assert set(provider["exports"]) >= {"init", "NavMeshQuery", "generateSoloNavMesh"}
+    assert provider["notices"] == ("recast-generators-license",)
+    assert "@recast-navigation/wasm" in provider["absent"]
+
+
+def check_recast_browser(output, tool, evidence_dir):
+    """Actual provider WASM in a temporary browser fixture, never in the emitted bundle."""
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    adopt, delivered, repeat = output / "adopt", output / "delivered", output / "repeat"
+    module["prepare_adopted"]("recast", adopt, tool)
+    receipt = module["build_adopted"]("recast", delivered, adopt, tool)
+    module["build_adopted"]("recast", repeat, adopt, tool)
+    assert {path.name for path in delivered.iterdir()} == {"recast.mjs", "recast.LICENSE.txt", "recast.build.json"}
+    for name in ("recast.mjs", "recast.LICENSE.txt", "recast.build.json"):
+        assert (delivered / name).read_bytes() == (repeat / name).read_bytes()
+    assert receipt["bundle"]["sha256"] == hashlib.sha256((delivered / "recast.mjs").read_bytes()).hexdigest()
+    engine = adopt / receipt["sources"]["recast-wasm-fixture"]["destination"]
+    # Serve the native factory only in the temporary local test fixture.
+    shutil.copyfile(engine, delivered / "recast-navigation.wasm-compat.mjs")
+    source = entry_module({
+        "./recast.mjs": ("init", "NavMeshQuery", "generateSoloNavMesh"),
+        "./recast-navigation.wasm-compat.mjs": {"default": "wasmFactory"},
+    }, """
+let missing = false;
+try { await init(); } catch (error) {
+    missing = String(error).includes('caller-supplied WASM factory');
+}
+await init(wasmFactory);
+const geometry = [-10,0,-10, -10,0,10, 10,0,10, 10,0,-10];
+const built = generateSoloNavMesh(geometry, [0,1,2,0,2,3]);
+if (!built.success) throw new Error(built.error);
+const mesh = built.navMesh;
+const query = new NavMeshQuery(mesh);
+try {
+    const route = query.computePath({x:-3,y:0,z:-3}, {x:3,y:0,z:3});
+    const outside = query.findNearestPoly({x:1000,y:0,z:1000}, {halfExtents:{x:1,y:1,z:1}});
+    window.receipt = {missing, success:route.success, path:route.path, outside:outside.nearestRef};
+} finally {
+    query.destroy();
+    mesh.destroy();
+}
+""")
+    cases = observe_module(delivered, ("recast.mjs", "recast-navigation.wasm-compat.mjs"),
+                           source, "<main>Recast</main>")
+    for row in cases:
+        assert row["missing"] and row["success"] and row["outside"] == 0
+        assert len(row["path"]) >= 2
+        assert row["path"][0]["x"] == pytest.approx(-3, abs=0.5)
+        assert row["path"][0]["z"] == pytest.approx(-3, abs=0.5)
+        assert row["path"][-1]["x"] == pytest.approx(3, abs=0.5)
+        assert row["path"][-1]["z"] == pytest.approx(3, abs=0.5)
+    (evidence_dir / "recast-browser.json").write_text(json.dumps({
+        "schema": "makimono-recast-browser/1", "bundle": receipt["bundle"],
+        "engine_fixture_sha256": hashlib.sha256(engine.read_bytes()).hexdigest(),
+        "sources": receipt["sources"], "cases": cases,
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def test_mermaid_iife_conversion_is_exact_and_fails_closed(tmp_path):
@@ -450,6 +527,7 @@ assert.equal(typeof tone.loaded, 'function');
     check_shiki(output)
     check_mermaid_browser(output)
     check_design_modules(output / "design", tool)
+    check_recast_browser(tmp_path / "recast", tool, output)
 
 
 def check_mermaid_browser(output):
@@ -649,6 +727,68 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
     (output / "shiki.browser.json").write_text(json.dumps({
         "schema": "makimono-shiki-browser/1", "bundle_sha256": receipt["bundle"]["sha256"],
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def test_p2l_native_module(tmp_path):
+    """Import the real MIT player; the pinned WASM is a temporary test input only."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    tool = Path(tool).resolve()
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    provider = builder["ADOPTED"]["p2l"]
+    adopt, repeat = tmp_path / "adopt", tmp_path / "repeat"
+    output = ROOT / "test-results/browser-modules/p2l"
+    builder["prepare_adopted"]("p2l", adopt, tool)
+    receipt = builder["build_adopted"]("p2l", output, adopt, tool)
+    assert builder["build_adopted"]("p2l", repeat, adopt, tool) == receipt
+    assert {p.name for p in repeat.iterdir()} == {"p2l.mjs", "p2l.LICENSE.txt", "p2l.build.json"}
+    for p in repeat.iterdir():
+        assert p.read_bytes() == (output / p.name).read_bytes()
+    data = (output / "p2l.mjs").read_bytes()
+    assert data == (adopt / provider["files"]["p2l"][1]).read_bytes()
+    assert receipt["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert receipt["module"]["bytes"] == len(data)
+    assert "PSD2Live contributors" in (output / "p2l.LICENSE.txt").read_text(encoding="utf-8")
+
+    # Acquire the separate upstream MIT runtime only for the test, outside
+    # test-results (the CI publication directory). No model/artwork is needed.
+    wasm_path = "targets/web/src/main/resources/io/github/psd2live/targets/web/p2l_runtime.wasm"
+    origin = provider["origin"]
+    CLI.run_command(CLI.Command([sys.executable, "-S", str(tool), "--root", str(adopt),
+                                  "add", origin["repository"], origin["ref"], wasm_path,
+                                  "--name", "p2l-test-runtime", "--dest", "assets/p2l", "--license", "MIT"]),
+                    cwd=adopt, timeout=180, check=True, max_output_bytes=4_000_000)
+    wasm = (adopt / "assets/p2l/p2l_runtime.wasm").read_bytes()
+    assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\0" + wasm).hexdigest() == (
+        "d36e0bcf4648dd95105223fbd5dceffb86888402")
+    (repeat / "p2l_runtime.wasm").write_bytes(wasm)
+    source = entry_module({"./p2l.mjs": ("P2LPlayer",)}, """
+const response = await fetch('./p2l_runtime.wasm');
+const {instance} = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+let rejected = false;
+try {
+    await P2LPlayer.fromBytes(document.querySelector('canvas'), instance.exports, new Uint8Array([1,2,3,4]));
+} catch (error) {
+    rejected = String(error).includes('The rig could not be loaded:');
+}
+window.receipt = {
+    exports: Object.keys(await import('./p2l.mjs')),
+    api: ['create', 'fromBytes'].every(key => typeof P2LPlayer[key] === 'function'),
+    motion: ['play', 'lookAt', 'lipSync'].every(key => typeof P2LPlayer.prototype[key] === 'function'),
+    noGlobal: typeof window.P2LPlayer === 'undefined',
+    rejected,
+};
+""")
+    cases = observe_module(repeat, ("p2l.mjs", "p2l_runtime.wasm"), source, '<canvas></canvas>')
+    for case in cases:
+        assert case["exports"] == ["P2LPlayer"]
+        assert case["api"] and case["motion"] and case["noGlobal"] and case["rejected"]
+    (output / "browser.json").write_text(json.dumps({
+        "schema": "makimono-p2l-browser/1", "module_sha256": receipt["module"]["sha256"],
+        "test_wasm_sha256": hashlib.sha256(wasm).hexdigest(),
+        "model_rendered": False, "cases": cases,
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def check_design_modules(output, tool):

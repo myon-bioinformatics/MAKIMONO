@@ -23,7 +23,45 @@ _cli = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["load_cli_arg
 # Plotly 4.1.2 is the version declared by DRAgoWing's plotly_min.py.
 # The official release commit and original Git blobs are fixed independently
 # of the js-adopt receipt; no npm Plotly dependency tree is installed.
+# Recast's three exact package integrities come from the pinned downstream
+# lock linked in docs/browser-modules.md. The runtime is a temporary test
+# input; the module calls the provider's existing init(factory) boundary.
+_RECAST_ORIGINS = {
+    "core": {"source": "npm", "package": "@recast-navigation/core", "version": "0.44.0", "license": "MIT",
+             "tarball_integrity": "sha512-N4YO9JBXrGFf3LkrhXmABa7pEwLHvq/gq6o7pLKKu5A4JAp+A5y/9424ps3cVpO1m7ibh3zlXmeewTut9LeXQw=="},
+    "generators": {"source": "npm", "package": "@recast-navigation/generators", "version": "0.44.0", "license": "MIT",
+                   "tarball_integrity": "sha512-i2N/sCfuq7IJcSuMmHuX2Uer6oonr9PzFZTrPpwS/e2t+ZpVLHb3DHFY9evKrL2X8diO7sDUDBOpTfW/4Nwucw=="},
+    "wasm": {"source": "npm", "package": "@recast-navigation/wasm", "version": "0.44.0", "license": "MIT",
+             "tarball_integrity": "sha512-VNv7xv50cFCdsGd2LdQWZqtLcWXB7nyi4Ilq9t5GMn3GEfCmJEbbeZWSXX5Mgdc4yj71QueTv15V7hPDAQ9gaw=="},
+}
+
 ADOPTED = {
+    "recast": {
+        "origin": _RECAST_ORIGINS["core"],
+        "origins": {
+            "recast-generators": _RECAST_ORIGINS["generators"],
+            "recast-generators-license": _RECAST_ORIGINS["generators"],
+            "recast-wasm-fixture": _RECAST_ORIGINS["wasm"],
+            "recast-wasm-license": _RECAST_ORIGINS["wasm"],
+        },
+        "files": {
+            "recast": ("dist/index.mjs", "node_modules/@recast-navigation/core/index.js"),
+            "recast-license": ("LICENSE", "assets/recast/core/LICENSE"),
+            "recast-generators": ("dist/index.mjs", "assets/recast/generators/index.mjs"),
+            "recast-generators-license": ("LICENSE", "assets/recast/generators/LICENSE"),
+            "recast-wasm-fixture": ("dist/recast-navigation.wasm-compat.js", "assets/recast/wasm/recast-navigation.wasm-compat.js"),
+            "recast-wasm-license": ("LICENSE", "assets/recast/wasm/LICENSE"),
+        },
+        "notices": ("recast-generators-license",),
+        "output": "recast.mjs",
+        "exports": ("init", "NavMeshQuery", "Crowd", "exportNavMesh", "importNavMesh",
+                    "generateSoloNavMesh", "generateTiledNavMesh", "generateTileCache"),
+        "absent": {"@recast-navigation/wasm":
+                   "export default async function () { throw new Error('Recast requires a caller-supplied WASM factory'); }"},
+        "entry": """export {init, NavMeshQuery, Crowd, exportNavMesh, importNavMesh} from '@recast-navigation/core';
+export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './assets/recast/generators/index.mjs';
+""",
+    },
     # Design modules are opt-in. Native files retain upstream bytes; the closed
     # Three.js and Motion bundles reuse the existing esbuild, not a new resolver.
     "three": {
@@ -246,6 +284,17 @@ export default api;
     },
     # ⚛️ Native ESM (official npm members), delivered unchanged; the tarball and Git blobs are pinned here.
     # The same builder acquires each file with js_adopt using the declared origin and destination.
+    # PSD2Live's MIT WebGL player is already native ESM. The caller supplies
+    # a compatible WASM runtime and .p2lrt rig; neither is redistributed here.
+    "p2l": {
+        "origin": {"source": None, "repository": "tsunehimatoi/psd2live", "license": "MIT",
+                   "ref": "e3d9a1edec5b8740e96689e7858add4fce95d466"},
+        "files": {"p2l": ("targets/web/src/main/resources/io/github/psd2live/targets/web/p2l.js", "assets/p2l/p2l.js"),
+                  "p2l-license": ("targets/web/LICENSE", "assets/p2l/LICENSE")},
+        "git_blobs": {"p2l": "5c0649031b933b9857dbb7eccac17a564b56b474",
+                      "p2l-license": "3f4f7b6ade3cabc45d3136b1c19c07a6e904e850"},
+        "output": "p2l.mjs", "native": True,
+    },
     "3dmol": {
         "origin": {"source": "npm", "package": "3dmol", "version": "2.5.5", "license": "BSD-3-Clause",
                    "tarball_integrity": "sha512-kqNHouGqq3YfW58174tdERvm0XYTmP0tavQKOqIw1ouc2OJ7epkXEFrtEkVXV0clBZT2Ze2xHRC/qxX0u0qCdw=="},
