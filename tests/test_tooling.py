@@ -406,11 +406,11 @@ def test_python_junit_workflow_keeps_failed_producer_visible():
     assert "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2" in producer
     assert "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0" in producer
     assert "node-version: ${{ matrix.node-version }}" in producer
-    assert "run: uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q --junitxml=reports/pytest.xml" in producer
+    assert "run: uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} --junitxml=reports/pytest.xml" in producer
     assert "continue-on-error" not in producer
     assert "|| true" not in producer
     assert "if: always()" in producer
-    assert "name: junit-python-${{ matrix.python-version }}-node-${{ matrix.node-version }}" in producer
+    assert "name: junit-python-${{ matrix.python-version }}-node-${{ matrix.node-version }}${{ matrix.lane && format('-{0}', matrix.lane) || '' }}\n" in producer
     assert "path: reports/pytest.xml" in producer
     assert "if-no-files-found: error" in producer
     assert "needs: [changes, vendor-locked, test, python-result-parity, actionlint, follow-main]" in collector
@@ -421,7 +421,7 @@ def test_python_junit_workflow_keeps_failed_producer_visible():
     assert "commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}" in collector
     inputs = yaml.safe_load(workflow)["jobs"]["failure-identity"]["with"]
     assert inputs["log-only"] == "${{ github.event_name == 'schedule' }}"
-    assert inputs["expected-reports"] == "${{ github.event_name == 'schedule' && '[]' || '[\"junit-python-3.12.15-node-26.15.0/pytest.xml\", \"junit-python-3.15-node-26.15.0/pytest.xml\"]' }}"
+    assert inputs["expected-reports"] == "${{ github.event_name == 'schedule' && '[]' || '[\"junit-python-3.12.15-node-26.15.0/pytest.xml\", \"junit-python-3.15-node-26.15.0/pytest.xml\", \"junit-python-3.15-node-26.15.0-browser_modules/pytest.xml\"]' }}"
     assert "artifact-pattern: junit-python-*-node-*" in collector
     assert "actions: read" in collector
     assert "pages:" not in collector
@@ -460,7 +460,7 @@ def test_public_resolver_smoke_reuses_supported_python_lanes():
     workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     jobs = yaml.safe_load(workflow)["jobs"]
     assert "public-resolver-compat" not in jobs
-    assert [row["python-version"] for row in jobs["test"]["strategy"]["matrix"]["include"]] == ["3.12.15", "3.15"]
+    assert [row["python-version"] for row in jobs["test"]["strategy"]["matrix"]["include"]] == ["3.12.15", "3.15", "3.15"]
     assert sum(step.get("run") == "python -S scripts/ci_checks.py public-resolver-smoke"
                for step in jobs["test"]["steps"]) == 1
 
