@@ -57,11 +57,11 @@
         "figure_fence_text",
         "figure_markdown"
       ],
-      "commit": "f969a7414d736ce8843a2fa769ebd19f45c18625",
+      "commit": "fb03565f7a0f108662ae7a7398729baab480fa6b",
       "files": [
         {
           "path": "dragowing.py",
-          "blob_sha": "82d2dbb0c060e16679d8203da9699b79b346a05a"
+          "blob_sha": "37f1ce3ed30867463260ddd200cdd91949ed77e8"
         },
         {
           "path": "vendor/tools/stdlib_min/plotly_min.py",
@@ -73,7 +73,7 @@
         },
         {
           "path": "draglib/gif.py",
-          "blob_sha": "39f407aef7bb551eae04a2fc5d2df30f781fa964"
+          "blob_sha": "7c20f9abefe5b89b93c299b8830a6983d1044c5a"
         },
         {
           "path": "vendor/cli_args/cli_args.py",
