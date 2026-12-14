@@ -19,7 +19,7 @@ del _builder
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
-                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l",
+                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -91,6 +91,83 @@ def test_prepare_adopted_uses_declared_paths_and_canonical_provider(name, comman
             "--dest", target.parent.as_posix(), "--license", license_id,
             *(("--allow-license",) if origin.get("license_reviewed") else ()))   # 🎸 CC-BY 3.0: reviewed, so allowed
         assert call.kwargs == {"cwd": root.resolve(), "timeout": 180, "check": True, "max_output_bytes": 4_000_000}
+
+
+
+def test_recast_adoption_uses_pinned_upstream_members(tmp_path):
+    """Mixed npm origins are not inferred from a local package resolver."""
+    from unittest.mock import patch
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    provider = module["ADOPTED"]["recast"]
+    prepare = module["prepare_adopted"]
+    with patch.object(prepare.__globals__["_cli"], "run_command") as run:
+        prepare("recast", tmp_path / "recast", tmp_path / "adopt.py")
+    expected = [
+        ("core", "dist/index.mjs"), ("core", "LICENSE"),
+        ("generators", "dist/index.mjs"), ("generators", "LICENSE"),
+        ("wasm", "dist/recast-navigation.wasm-compat.js"), ("wasm", "LICENSE"),
+    ]
+    assert run.call_count == len(expected)
+    for call, (package, member) in zip(run.call_args_list, expected, strict=True):
+        argv = call.args[0].argv
+        assert tuple(argv[5:9]) == ("add-npm", "@recast-navigation/" + package, "0.44.0", member)
+        assert "--npm-cache-provider" in argv
+    assert set(provider["exports"]) >= {"init", "NavMeshQuery", "generateSoloNavMesh"}
+    assert provider["notices"] == ("recast-generators-license",)
+    assert "@recast-navigation/wasm" in provider["absent"]
+
+
+def check_recast_browser(output, tool, evidence_dir):
+    """Actual provider WASM in a temporary browser fixture, never in the emitted bundle."""
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    adopt, delivered, repeat = output / "adopt", output / "delivered", output / "repeat"
+    module["prepare_adopted"]("recast", adopt, tool)
+    receipt = module["build_adopted"]("recast", delivered, adopt, tool)
+    module["build_adopted"]("recast", repeat, adopt, tool)
+    assert {path.name for path in delivered.iterdir()} == {"recast.mjs", "recast.LICENSE.txt", "recast.build.json"}
+    for name in ("recast.mjs", "recast.LICENSE.txt", "recast.build.json"):
+        assert (delivered / name).read_bytes() == (repeat / name).read_bytes()
+    assert receipt["bundle"]["sha256"] == hashlib.sha256((delivered / "recast.mjs").read_bytes()).hexdigest()
+    engine = adopt / receipt["sources"]["recast-wasm-fixture"]["destination"]
+    # Serve the native factory only in the temporary local test fixture.
+    shutil.copyfile(engine, delivered / "recast-navigation.wasm-compat.mjs")
+    source = entry_module({
+        "./recast.mjs": ("init", "NavMeshQuery", "generateSoloNavMesh"),
+        "./recast-navigation.wasm-compat.mjs": {"default": "wasmFactory"},
+    }, """
+let missing = false;
+try { await init(); } catch (error) {
+    missing = String(error).includes('caller-supplied WASM factory');
+}
+await init(wasmFactory);
+const geometry = [-10,0,-10, -10,0,10, 10,0,10, 10,0,-10];
+const built = generateSoloNavMesh(geometry, [0,1,2,0,2,3]);
+if (!built.success) throw new Error(built.error);
+const mesh = built.navMesh;
+const query = new NavMeshQuery(mesh);
+try {
+    const route = query.computePath({x:-3,y:0,z:-3}, {x:3,y:0,z:3});
+    const outside = query.findNearestPoly({x:1000,y:0,z:1000}, {halfExtents:{x:1,y:1,z:1}});
+    window.receipt = {missing, success:route.success, path:route.path, outside:outside.nearestRef};
+} finally {
+    query.destroy();
+    mesh.destroy();
+}
+""")
+    cases = observe_module(delivered, ("recast.mjs", "recast-navigation.wasm-compat.mjs"),
+                           source, "<main>Recast</main>")
+    for row in cases:
+        assert row["missing"] and row["success"] and row["outside"] == 0
+        assert len(row["path"]) >= 2
+        assert row["path"][0]["x"] == pytest.approx(-3, abs=0.5)
+        assert row["path"][0]["z"] == pytest.approx(-3, abs=0.5)
+        assert row["path"][-1]["x"] == pytest.approx(3, abs=0.5)
+        assert row["path"][-1]["z"] == pytest.approx(3, abs=0.5)
+    (evidence_dir / "recast-browser.json").write_text(json.dumps({
+        "schema": "makimono-recast-browser/1", "bundle": receipt["bundle"],
+        "engine_fixture_sha256": hashlib.sha256(engine.read_bytes()).hexdigest(),
+        "sources": receipt["sources"], "cases": cases,
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def test_mermaid_iife_conversion_is_exact_and_fails_closed(tmp_path):
@@ -450,6 +527,7 @@ assert.equal(typeof tone.loaded, 'function');
     check_shiki(output)
     check_mermaid_browser(output)
     check_design_modules(output / "design", tool)
+    check_recast_browser(tmp_path / "recast", tool, output)
 
 
 def check_mermaid_browser(output):

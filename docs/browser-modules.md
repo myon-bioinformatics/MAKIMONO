@@ -806,3 +806,61 @@ and DRAgoWing owns scientific figures. Preserve semantic data and readable
 terminal fallback; do not claim a WebGL scene renders in a terminal.
 No new runtime, generated assets, page, dependency or workflow is registered
 by this reference-only entry.
+
+### Recast Navigation: optional closed JS module with an explicit WASM factory
+
+The Recast row above now has an opt-in build recipe in this branch.
+Use version 0.44.0 (upstream documents fixes to WASM allocation cleanup in
+[its changelog](https://github.com/isaac-mason/recast-navigation-js/blob/8a2ece9f8b4947fcb328e17c7ac76c41744021b3/CHANGELOG.md)).
+The exact core, generators and WASM tarball integrities are taken from
+[this pinned package lock](https://github.com/tpeppers/m59-harness/blob/c5407b6fe4ede90b94c96c67543c5723c7dcc3c2/experiments/navmesh/package-lock.json)
+and checked against js_adopt's verified acquisition receipt. No npm package
+is installed into the Python runtime; the existing locked esbuild is reused.
+
+```sh
+python -S tools/build/browser-modules/build.py recast /tmp/assets --adopt-tool "$ADOPT"
+```
+
+This emits `recast.mjs`, `recast.LICENSE.txt` and `recast.build.json`.
+The closed module directly exports the original `init`, `NavMeshQuery`,
+`Crowd`, navmesh import/export and three high-level generators.
+The matching official WASM factory is acquired as a pinned input for the
+temporary test but **not** included in the emitted bundle. The caller supplies
+a compatible rights-cleared local factory; do not publish the native runtime
+until all toolchain/third-party notices are reviewed. In particular,
+[Recast/Detour's Zlib notice](https://github.com/isaac-mason/recastnavigation/blob/599fd0f023181c0a484df2a18cf1d75a3553852e/License.txt)
+and [FastLZ's MIT notice](https://github.com/isaac-mason/recastnavigation/blob/599fd0f023181c0a484df2a18cf1d75a3553852e/RecastDemo/Contrib/fastlz/fastlz.c)
+are distinct from the JS port's MIT license.
+The provider's upstream `init(factory)` is used without an additional wrapper;
+the otherwise implicit WASM import fails explicitly.
+
+```js
+import {init, NavMeshQuery, generateSoloNavMesh} from "./recast.mjs";
+import wasmFactory from "./recast-navigation.wasm-compat.mjs";
+await init(wasmFactory);
+// Caller-supplied indexed geometry, with counter-clockwise winding.
+const {success, navMesh} = generateSoloNavMesh(positions, indices);
+if (success) {
+    const query = new NavMeshQuery(navMesh);
+    try { console.log(query.computePath(start, end)); }
+    finally { query.destroy(); navMesh.destroy(); }
+}
+```
+
+The existing optional browser lane checks the exact generated artifact,
+repeated build, missing factory rejection, real WASM initialization,
+synthetic mesh path and outside-mesh lookup at both viewport sizes/themes.
+No actual result or downstream publication is claimed before that lane runs.
+
+### Additional visual-reference intake
+
+[User-provided X video reference](https://x.com/ut_codex/status/2132332279272006017/video/1):
+the specific post/video could not be retrieved in this intake; do not assert
+its contents or copy its artwork. Keep the link as an unverified reference.
+The author's separately indexed public posts discuss layered/parallax
+scrolling, foreground/background effects and character motion. These are
+independent leads, not an identification of this specific video. Prefer
+native CSS transforms, Web Animations and SVG/Canvas first, then the existing
+optional Motion, Anime.js, Three.js, Effekseer or PSD2Live providers only
+for missing capability. PSWB owns generic HTML assembly and BTK the actual
+browser checks; no new player, page, workflow or asset is introduced here.

@@ -23,7 +23,45 @@ _cli = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["load_cli_arg
 # Plotly 4.1.2 is the version declared by DRAgoWing's plotly_min.py.
 # The official release commit and original Git blobs are fixed independently
 # of the js-adopt receipt; no npm Plotly dependency tree is installed.
+# Recast's three exact package integrities come from the pinned downstream
+# lock linked in docs/browser-modules.md. The runtime is a temporary test
+# input; the module calls the provider's existing init(factory) boundary.
+_RECAST_ORIGINS = {
+    "core": {"source": "npm", "package": "@recast-navigation/core", "version": "0.44.0", "license": "MIT",
+             "tarball_integrity": "sha512-N4YO9JBXrGFf3LkrhXmABa7pEwLHvq/gq6o7pLKKu5A4JAp+A5y/9424ps3cVpO1m7ibh3zlXmeewTut9LeXQw=="},
+    "generators": {"source": "npm", "package": "@recast-navigation/generators", "version": "0.44.0", "license": "MIT",
+                   "tarball_integrity": "sha512-i2N/sCfuq7IJcSuMmHuX2Uer6oonr9PzFZTrPpwS/e2t+ZpVLHb3DHFY9evKrL2X8diO7sDUDBOpTfW/4Nwucw=="},
+    "wasm": {"source": "npm", "package": "@recast-navigation/wasm", "version": "0.44.0", "license": "MIT",
+             "tarball_integrity": "sha512-VNv7xv50cFCdsGd2LdQWZqtLcWXB7nyi4Ilq9t5GMn3GEfCmJEbbeZWSXX5Mgdc4yj71QueTv15V7hPDAQ9gaw=="},
+}
+
 ADOPTED = {
+    "recast": {
+        "origin": _RECAST_ORIGINS["core"],
+        "origins": {
+            "recast-generators": _RECAST_ORIGINS["generators"],
+            "recast-generators-license": _RECAST_ORIGINS["generators"],
+            "recast-wasm-fixture": _RECAST_ORIGINS["wasm"],
+            "recast-wasm-license": _RECAST_ORIGINS["wasm"],
+        },
+        "files": {
+            "recast": ("dist/index.mjs", "node_modules/@recast-navigation/core/index.js"),
+            "recast-license": ("LICENSE", "assets/recast/core/LICENSE"),
+            "recast-generators": ("dist/index.mjs", "assets/recast/generators/index.mjs"),
+            "recast-generators-license": ("LICENSE", "assets/recast/generators/LICENSE"),
+            "recast-wasm-fixture": ("dist/recast-navigation.wasm-compat.js", "assets/recast/wasm/recast-navigation.wasm-compat.js"),
+            "recast-wasm-license": ("LICENSE", "assets/recast/wasm/LICENSE"),
+        },
+        "notices": ("recast-generators-license",),
+        "output": "recast.mjs",
+        "exports": ("init", "NavMeshQuery", "Crowd", "exportNavMesh", "importNavMesh",
+                    "generateSoloNavMesh", "generateTiledNavMesh", "generateTileCache"),
+        "absent": {"@recast-navigation/wasm":
+                   "export default async function () { throw new Error('Recast requires a caller-supplied WASM factory'); }"},
+        "entry": """export {init, NavMeshQuery, Crowd, exportNavMesh, importNavMesh} from '@recast-navigation/core';
+export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './assets/recast/generators/index.mjs';
+""",
+    },
     # Design modules are opt-in. Native files retain upstream bytes; the closed
     # Three.js and Motion bundles reuse the existing esbuild, not a new resolver.
     "three": {
