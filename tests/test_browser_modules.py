@@ -682,7 +682,7 @@ def test_p2l_native_module(tmp_path):
                                   "--name", "p2l-test-runtime", "--dest", "assets/p2l", "--license", "MIT"]),
                     cwd=adopt, timeout=180, check=True, max_output_bytes=4_000_000)
     wasm = (adopt / "assets/p2l/p2l_runtime.wasm").read_bytes()
-    assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\\0" + wasm).hexdigest() == (
+    assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\0" + wasm).hexdigest() == (
         "d36e0bcf4648dd95105223fbd5dceffb86888402")
     (repeat / "p2l_runtime.wasm").write_bytes(wasm)
     source = entry_module({"./p2l.mjs": ("P2LPlayer",)}, """
