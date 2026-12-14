@@ -584,4 +584,4 @@ and the boundary with the full pytest suite.
 
 ### Public Python API
 
-Use `import makimono` from the checkout or installed wheel. The public entry is `makimono.py`; implementations and resources live in `makimonolib/`. Import public functions directly, for example `from makimono import call_node, entry_module, prepare_model_file`. Importing the public module does not initialize MCP, launch a process, or access the network. CLI implementation modules use `python -m makimonolib.<module>`; `python -m makimono` starts the MCP server explicitly after installing `.[mcp]`.
+Use `import makimono` from the checkout or installed wheel. The public entry is `makimono.py`; implementations and resources live in `makimonolib/`. Import public functions directly, for example `from makimono import call_node, entry_module, owned_model_server, prepare_model_file`. Importing the public module does not initialize MCP, launch a process, or access the network. CLI implementation modules use `python -m makimonolib.<module>`; `python -m makimono` starts the MCP server explicitly after installing `.[mcp]`.

@@ -27,7 +27,7 @@ Command = _cli_args.Command
 run_command = _cli_args.run_command
 
 ROOT = Path(__file__).resolve().parents[1]
-from makimonolib import portable_summary_build as summary, portable_summary_corpus as corpus
+from makimonolib import model_runtime, portable_summary_build as summary, portable_summary_corpus as corpus
 from makimonolib.portable_execution import canonical_request, execute, request_sha256
 from makimonolib.portable_summary_corpus import SummaryCorpus, make_case, normalize_selection_request, summarize_case_coverage
 
@@ -240,7 +240,7 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
             with self.subTest(url=url), self.assertRaises(summary.SummaryBuildError):
                 summary.LocalClient(url)
         client = summary.LocalClient('http://127.0.0.1:12345')
-        self.assertFalse(any(isinstance(handler, summary.urllib.request.ProxyHandler) and handler.proxies
+        self.assertFalse(any(isinstance(handler, model_runtime.urllib.request.ProxyHandler) and handler.proxies
                              for handler in client.opener.handlers))
         with self.assertRaisesRegex(summary.SummaryBuildError, 'redirect'):
             summary._NoRedirect().redirect_request(None, None, 302, '', {}, 'https://outside.invalid')
@@ -261,11 +261,11 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
             for version in [b'version: 11668 (620d2225)', b'version: 11669 (deadbeef)',
                             b'version: 11669 (620d222deadbeef)', b'anything']:
                 completed = subprocess.CompletedProcess([], 0, version, b'')
-                with patch.object(summary.subprocess, 'run', return_value=completed):
+                with patch.object(model_runtime.subprocess, 'run', return_value=completed):
                     with self.assertRaisesRegex(summary.SummaryBuildError, 'version/revision'):
                         summary.verify_runtime(binary)
             completed = subprocess.CompletedProcess([], 0, b'', b'version: 0.7.0 (build 11669, commit 620d2225c)\nbuilt with test\n')
-            with patch.object(summary.subprocess, 'run', return_value=completed):
+            with patch.object(model_runtime.subprocess, 'run', return_value=completed):
                 observed = summary.verify_runtime(binary)
                 self.assertEqual(observed['binary_sha256'], hashlib.sha256(binary.read_bytes()).hexdigest())
 
@@ -293,7 +293,7 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
             binary = Path(temporary) / 'llama-server'
             binary.write_bytes(b'TEST ONLY: no runtime execution')
             result = subprocess.CompletedProcess([], 0, b'', actual.encode())
-            with patch.object(summary.subprocess, 'run', return_value=result):
+            with patch.object(model_runtime.subprocess, 'run', return_value=result):
                 observed = summary.verify_runtime(binary)
             self.assertEqual(observed['version_output'], actual)
             self.assertEqual(observed['binary_sha256'], hashlib.sha256(binary.read_bytes()).hexdigest())
@@ -303,7 +303,7 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
         failure = subprocess.CalledProcessError(127, [str(binary), '--version'],
             output=b'PRIVATE STDOUT MUST NOT BE REPORTED',
             stderr=b'X' * 6000 + b'\n\x1b[31mllama-server: error while loading shared libraries: libllama-server-impl.so: cannot open shared object file: No such file or directory\x1b[0m\n')
-        with patch.object(summary.subprocess, 'run', side_effect=failure) as run:
+        with patch.object(model_runtime.subprocess, 'run', side_effect=failure) as run:
             with self.assertRaises(summary.SummaryBuildError) as observed:
                 summary.verify_runtime(binary)
         message = str(observed.exception)
@@ -318,7 +318,7 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
         self.assertTrue(run.call_args.kwargs['check'])
         for error, expected in [(OSError(2, 'missing', '/private/not-a-source'), 'OS error 2'),
                                 (subprocess.TimeoutExpired([str(binary), '--version'], 15), '15-second timeout')]:
-            with patch.object(summary.subprocess, 'run', side_effect=error):
+            with patch.object(model_runtime.subprocess, 'run', side_effect=error):
                 with self.assertRaises(summary.SummaryBuildError) as caught:
                     summary.verify_runtime(binary)
             self.assertIn(expected, str(caught.exception))
@@ -536,7 +536,9 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
             self.assertEqual(SummaryCorpus(root / 'cache').check()['results'], self.case_count)
 
     def test_owned_server_cleanup_and_no_environment_recipe_override(self):
-        binary, model = Path('/unit-test/llama-server'), Path('/unit-test/model.gguf')
+        root = Path(tempfile.mkdtemp())
+        binary, model = root / 'llama-server', root / 'model.gguf'
+        binary.touch(); model.touch()
         process = Mock()
         process.poll.return_value = None
         client = Mock()
@@ -546,12 +548,15 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
         socket_context = Mock()
         socket_context.__enter__ = Mock(return_value=reservation)
         socket_context.__exit__ = Mock(return_value=False)
-        with patch.object(summary, 'verify_model'), patch.object(summary, 'verify_runtime', return_value=copy.deepcopy(TEST_RUNTIME)), \
-             patch.object(summary.socket, 'socket', return_value=socket_context), patch.object(summary, 'LocalClient', return_value=client), \
-             patch.object(summary.subprocess, 'Popen', return_value=process) as launch, \
-             patch.dict(summary.os.environ, {'LLAMA_ARG_HOST': '0.0.0.0', 'LLAMA_ARG_MODEL': 'wrong'}):
+        with patch.object(model_runtime, 'verify_model_file'), patch.object(model_runtime, 'verify_model_runtime', return_value=copy.deepcopy(TEST_RUNTIME)), \
+             patch.object(model_runtime.socket, 'socket', return_value=socket_context), \
+             patch.object(model_runtime.subprocess, 'Popen', return_value=process) as launch, \
+             patch.dict(model_runtime.os.environ, {'LLAMA_ARG_HOST': '0.0.0.0', 'LLAMA_ARG_MODEL': 'wrong'}):
             with self.assertRaisesRegex(RuntimeError, 'inside'):
-                with summary.owned_server(binary, model):
+                with model_runtime.owned_model_server(
+                        binary, model, model_sha256='0' * 64, runtime=summary.RUNTIME,
+                        alias=summary.MODEL_ALIAS, server=summary.SERVER, expected_top_k=40,
+                        client_type=lambda url: client):
                     raise RuntimeError('inside')
             self.assertNotIn('LLAMA_ARG_HOST', launch.call_args.kwargs['env'])
             self.assertNotIn('LLAMA_ARG_MODEL', launch.call_args.kwargs['env'])
