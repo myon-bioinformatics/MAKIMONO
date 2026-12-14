@@ -57,11 +57,11 @@
         "figure_fence_text",
         "figure_markdown"
       ],
-      "commit": "1a58d2d97f77529c95c4a5c532ed423ceb592714",
+      "commit": "f969a7414d736ce8843a2fa769ebd19f45c18625",
       "files": [
         {
           "path": "dragowing.py",
-          "blob_sha": "7994bd387c268fc465b68332208d9ed95b72ed94"
+          "blob_sha": "82d2dbb0c060e16679d8203da9699b79b346a05a"
         },
         {
           "path": "vendor/tools/stdlib_min/plotly_min.py",
