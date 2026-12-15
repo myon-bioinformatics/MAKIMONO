@@ -1477,16 +1477,17 @@ window.receipt = {dims: vectors.dims, vectors: vectors.tolist(), version: env.ve
 
 def test_oss_lists_each_upstream_of_the_named_modules_once():
     oss = runpy.run_path(str(BUILDER / "build.py"))["oss"]
-    temml, = oss("temml")
-    assert temml == {"name": "temml", "version": "0.14.0", "license": "MIT",
-                     "href": "https://www.npmjs.com/package/temml/v/0.14.0"}
+    temml, = oss("temml")                                  # 📜 each row links to its GitHub repository
+    assert temml == {"name": "ronkok/Temml", "version": "0.14.0", "license": "MIT", "href": "https://github.com/ronkok/Temml"}
     tone = oss("tone")                                     # 🎼 the package, then the recordings its voices play, once each
-    assert tone[0]["name"] == "tone" and len({row["href"] for row in tone}) == len(tone)
+    assert tone[0]["name"] == "Tonejs/Tone.js" and len({row["href"] for row in tone}) == len(tone)
     assert {"nbrosowsky/tonejs-instruments", "sonic-pi-net/sonic-pi", "karolpiczak/ESC-50"} <= {row["name"] for row in tone}
-    plotly, = oss("plotly")                                # a GitHub origin links to its pinned commit
-    assert plotly["href"].startswith("https://github.com/plotly/plotly.js/tree/") and len(plotly["version"]) == 7
+    plotly, = oss("plotly")                                # a GitHub origin keeps its pinned commit as the version
+    assert plotly["href"] == "https://github.com/plotly/plotly.js" and len(plotly["version"]) == 7
+    recast, = oss("recast")                                # several packages of one repository: one row
+    assert recast["href"] == "https://github.com/isaac-mason/recast-navigation-js"
     every = oss()
     assert {row["href"] for row in oss("temml", "3dmol", "tone")} <= {row["href"] for row in every}
-    assert all(set(row) == {"name", "version", "license", "href"} and row["license"] for row in every)
+    assert all(set(row) == {"name", "version", "license", "href"} and row["href"] == f"https://github.com/{row['name']}" for row in every)
     with pytest.raises(ValueError):
         oss("nothing-here")

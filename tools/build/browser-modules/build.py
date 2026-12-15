@@ -27,11 +27,11 @@ _cli = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["load_cli_arg
 # lock linked in docs/browser-modules.md. The runtime is a temporary test
 # input; the module calls the provider's existing init(factory) boundary.
 _RECAST_ORIGINS = {
-    "core": {"source": "npm", "package": "@recast-navigation/core", "version": "0.44.0", "license": "MIT",
+    "core": {"source": "npm", "package": "@recast-navigation/core", "repository": "isaac-mason/recast-navigation-js", "version": "0.44.0", "license": "MIT",
              "tarball_integrity": "sha512-N4YO9JBXrGFf3LkrhXmABa7pEwLHvq/gq6o7pLKKu5A4JAp+A5y/9424ps3cVpO1m7ibh3zlXmeewTut9LeXQw=="},
-    "generators": {"source": "npm", "package": "@recast-navigation/generators", "version": "0.44.0", "license": "MIT",
+    "generators": {"source": "npm", "package": "@recast-navigation/generators", "repository": "isaac-mason/recast-navigation-js", "version": "0.44.0", "license": "MIT",
                    "tarball_integrity": "sha512-i2N/sCfuq7IJcSuMmHuX2Uer6oonr9PzFZTrPpwS/e2t+ZpVLHb3DHFY9evKrL2X8diO7sDUDBOpTfW/4Nwucw=="},
-    "wasm": {"source": "npm", "package": "@recast-navigation/wasm", "version": "0.44.0", "license": "MIT",
+    "wasm": {"source": "npm", "package": "@recast-navigation/wasm", "repository": "isaac-mason/recast-navigation-js", "version": "0.44.0", "license": "MIT",
              "tarball_integrity": "sha512-VNv7xv50cFCdsGd2LdQWZqtLcWXB7nyi4Ilq9t5GMn3GEfCmJEbbeZWSXX5Mgdc4yj71QueTv15V7hPDAQ9gaw=="},
 }
 
@@ -176,7 +176,7 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
     # Archive integrities independently recorded in Open Design's pnpm-lock.yaml
     # at b7b1fc18b5e15c70f8fc50b183a04c4325bcea8b; no dependency installation.
     "roughjs": {
-        "origin": {"source": "npm", "package": "roughjs", "version": "4.6.6", "license": "MIT",
+        "origin": {"source": "npm", "package": "roughjs", "repository": "pshihn/rough", "version": "4.6.6", "license": "MIT",
                    "tarball_integrity": "sha512-ZUz/69+SYpFN/g/lUlo2FXcIjRkSu3nDarreVdGGndHEBJ6cXPdKguS8JGxwj5HA5xIbVKSmLgr5b3AWxtRfvQ=="},
         "files": {"roughjs": ("bundled/rough.esm.js", "assets/roughjs/rough.esm.js"),
                   "roughjs-license": ("LICENSE", "assets/roughjs/LICENSE")},
@@ -184,7 +184,7 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
         "entry": "export { default } from './assets/roughjs/rough.esm.js';\n",
     },
     "motion": {
-        "origin": {"source": "npm", "package": "motion", "version": "12.40.0", "license": "MIT",
+        "origin": {"source": "npm", "package": "motion", "repository": "motiondivision/motion", "version": "12.40.0", "license": "MIT",
                    "tarball_integrity": "sha512-yjrHUrBFW6kQvjJwRsoiPSAhC5tRwRqNGJWmiJ4CrGnbKp0V88AdzkhBmDoqIsIPfarOe0Uddd37Xq43/gIocA=="},
         "files": {"motion": ("dist/motion.js", "assets/motion/motion.js"),
                   "motion-license": ("LICENSE.md", "assets/motion/LICENSE.md")},
@@ -215,7 +215,7 @@ export const {animate, scroll, inView, stagger} = Motion;
         "output": "paper-motion.mjs", "native": True,
     },
     "exceljs": {
-        "origin": {"source": "npm", "package": "exceljs", "version": "4.4.0", "license": "MIT",
+        "origin": {"source": "npm", "package": "exceljs", "repository": "exceljs/exceljs", "version": "4.4.0", "license": "MIT",
                    "tarball_integrity": "sha512-XctvKaEMaj1Ii9oDOqbW/6e1gXknSY4g/aLCDicOXqBE4M0nRWkUu0PTp++UPNzoFY12BNHMfs/VadKIS6llvg=="},
         "files": {"exceljs": ("dist/exceljs.min.js", "assets/exceljs.min.js"),
                   "exceljs-license": ("LICENSE", "assets/exceljs.LICENSE.txt")},
@@ -266,7 +266,7 @@ export function renderFigure(root, figure, options = {}) {
     # upstream global-export footer with an ESM entry, then use pinned esbuild.
     # npm integrity agrees in nlohmann/json f34c246 and github/gh-aw 99dfcb3.
     "mermaid": {
-        "origin": {"source": "npm", "package": "mermaid", "version": "12.4.1", "license": "MIT",
+        "origin": {"source": "npm", "package": "mermaid", "repository": "mermaid-js/mermaid", "version": "12.4.1", "license": "MIT",
                    "tarball_integrity": "sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg=="},
         "files": {"mermaid": ("dist/mermaid.min.js", "assets/mermaid/mermaid.min.js"),
                   "mermaid-notices": ("THIRD_PARTY_NOTICES", "assets/mermaid/THIRD_PARTY_NOTICES"),
@@ -296,7 +296,7 @@ export default api;
         "output": "p2l.mjs", "native": True,
     },
     "3dmol": {
-        "origin": {"source": "npm", "package": "3dmol", "version": "2.5.5", "license": "BSD-3-Clause",
+        "origin": {"source": "npm", "package": "3dmol", "repository": "3dmol/3Dmol.js", "version": "2.5.5", "license": "BSD-3-Clause",
                    "tarball_integrity": "sha512-kqNHouGqq3YfW58174tdERvm0XYTmP0tavQKOqIw1ouc2OJ7epkXEFrtEkVXV0clBZT2Ze2xHRC/qxX0u0qCdw=="},
         "files": {"3dmol": ("build/3Dmol.es6-min.js", "assets/3dmol.mjs"),
                   "3dmol-license": ("LICENSE", "assets/3dmol.LICENSE.txt")},
@@ -305,7 +305,7 @@ export default api;
         "output": "3dmol.mjs", "native": True,
     },
     "fflate": {
-        "origin": {"source": "npm", "package": "fflate", "version": "0.8.3", "license": "MIT",
+        "origin": {"source": "npm", "package": "fflate", "repository": "101arrowz/fflate", "version": "0.8.3", "license": "MIT",
                    "tarball_integrity": "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="},
         "files": {"fflate": ("esm/browser.js", "assets/fflate.mjs"),
                   "fflate-license": ("LICENSE", "assets/fflate.LICENSE.txt")},
@@ -315,7 +315,7 @@ export default api;
     },
     # Optional audio waveform display; the host still owns playback and the audio source.
     "wavesurfer": {
-        "origin": {"source": "npm", "package": "wavesurfer.js", "version": "8.1.2", "license": "BSD-3-Clause",
+        "origin": {"source": "npm", "package": "wavesurfer.js", "repository": "katspaugh/wavesurfer.js", "version": "8.1.2", "license": "BSD-3-Clause",
                    "tarball_integrity": "sha512-c/hjdqWqoWTleFKJCnS4Ip0k0mvEDnT+mLpn3SGAcMUEn29rWCdYeFiZ5y4w4WCzImPjnU5xiQzKJMKkOBXFgg=="},
         "files": {"wavesurfer": ("dist/wavesurfer.esm.js", "assets/wavesurfer.mjs"),
                   "wavesurfer-license": ("LICENSE", "assets/wavesurfer.LICENSE.txt")},
@@ -325,7 +325,7 @@ export default api;
     },
     # 🧮 LaTeX → MathML (the browser draws MathML itself, so a page built with it ships no math JS).
     "temml": {
-        "origin": {"source": "npm", "package": "temml", "version": "0.14.0", "license": "MIT",
+        "origin": {"source": "npm", "package": "temml", "repository": "ronkok/Temml", "version": "0.14.0", "license": "MIT",
                    "tarball_integrity": "sha512-tz1LW/5IZpThK8c7ZpdTSH/n56eAj+ThirLieErtKxYC3EKCIiB4sKdRUehAgH+fQmvIKqMfP3gqTLBdLpy9zw=="},
         "files": {"temml": ("dist/temml.mjs", "assets/temml.mjs"),
                   "temml-license": ("LICENSE", "assets/temml.LICENSE.txt")},
@@ -335,7 +335,7 @@ export default api;
     },
     # 🏹 Arrow IPC bytes ↔ tables (zero dependencies): how a table crosses Python/Worker/page without becoming JSON.
     "flechette": {
-        "origin": {"source": "npm", "package": "@uwdata/flechette", "version": "2.8.1", "license": "BSD-3-Clause",
+        "origin": {"source": "npm", "package": "@uwdata/flechette", "repository": "uwdata/flechette", "version": "2.8.1", "license": "BSD-3-Clause",
                    "tarball_integrity": "sha512-HhmSXANXwSIGWxZjbom325agKhe0FWNE7pr1JAjtU6UjcXFf8amA48VHCwVgptfyv+ALStZhyCqDrVVvm/nTsw=="},
         "files": {"flechette": ("dist/flechette.mjs", "assets/flechette.mjs"),
                   "flechette-license": ("LICENSE", "assets/flechette.LICENSE.txt")},
@@ -345,7 +345,7 @@ export default api;
     },
     # 🔢 NumPy's API as one ES module (array, zeros, matmul, mean, … ; no Pyodide): numerics for JS-side code.
     "numpy-ts": {
-        "origin": {"source": "npm", "package": "numpy-ts", "version": "1.8.0", "license": "MIT",
+        "origin": {"source": "npm", "package": "numpy-ts", "repository": "dupontcyborg/numpy-ts", "version": "1.8.0", "license": "MIT",
                    "tarball_integrity": "sha512-ZhVAy86NHvUoxYS2Kbl2tOODXTXLafyuZG5TpvgGiv8H67ObS8v78RlQHqG5DBpv3tEWUhcd8kTgqBLnFXKjig=="},
         "files": {"numpy-ts": ("dist/numpy-ts.browser.js", "assets/numpy-ts.mjs"),
                   "numpy-ts-license": ("LICENSE", "assets/numpy-ts.LICENSE.txt")},
@@ -356,7 +356,7 @@ export default api;
     # 🤗 Tokenizers, tensors and pipelines in the page. The module is closed; its ONNX Runtime engine (a 27 MB
     # .wasm) is the onnxruntime-web folder below: the page names where it is served.
     "transformers": {
-        "origin": {"source": "npm", "package": "@huggingface/transformers", "version": "4.3.2", "license": "Apache-2.0",
+        "origin": {"source": "npm", "package": "@huggingface/transformers", "repository": "huggingface/transformers.js", "version": "4.3.2", "license": "Apache-2.0",
                    "tarball_integrity": "sha512-V3+dqf3iWlRYJ9I9GreM3zGQd0lAXnnoPeddmkOQYWAEE4l/+Fi6p7tx/qVUJlKQgLXGim2W76rTOzz+eC0i7g=="},
         "files": {"transformers": ("dist/transformers.min.js", "assets/transformers.mjs"),
                   "transformers-license": ("LICENSE", "assets/transformers.LICENSE.txt")},
@@ -368,7 +368,7 @@ export default api;
     # names (env.backends.onnx.wasm.wasmPaths). The npm tarball carries no license file: that one comes from the
     # release's own commit.
     "onnxruntime-web": {
-        "origin": {"source": "npm", "package": "onnxruntime-web", "version": "1.31.0-dev.20260914-8d85527a0",
+        "origin": {"source": "npm", "package": "onnxruntime-web", "repository": "microsoft/onnxruntime", "version": "1.31.0-dev.20260914-8d85527a0",
                    "license": "MIT",
                    "tarball_integrity": "sha512-Iy7rtadoBgxS/LLvDr3QW38DB1PNXRnr0GJMcL0TAt7c9qjgVQl83UlGCVyeAnK2InpmW8Uc3PL8XIuqtDeF6g=="},
         "origins": {"onnxruntime-web-license": {"source": None, "repository": "microsoft/onnxruntime", "license": "MIT",
@@ -387,7 +387,7 @@ export default api;
     # with a stub, and a result leaves as Arrow IPC bytes (queryIPC) for 🏹 Flechette to read. The engine is the
     # duckdb-eh folder below, built beside this module.
     "duckdb": {
-        "origin": {"source": "npm", "package": "@duckdb/duckdb-wasm", "version": "1.33.1-dev57.0", "license": "MIT",
+        "origin": {"source": "npm", "package": "@duckdb/duckdb-wasm", "repository": "duckdb/duckdb-wasm", "version": "1.33.1-dev57.0", "license": "MIT",
                    "tarball_integrity": "sha512-ndn5l2EHq1PEMvCg8G6lRV0vjhSUcbqdM/niNBTTqH4/PyyUUVKbge0uUyCnj27b9SF/CiqBwDsgKLTqBvaxdw=="},
         "origins": {"duckdb-license": {"source": None, "repository": "duckdb/duckdb-wasm", "license": "MIT",
                                       "ref": "ef8a4f8912b6e7f62bc0cc490145ebd391b79e1f"}},
@@ -422,7 +422,7 @@ export const queryIPC = (connection, sql) => connection.useUnsafe((bindings, id)
 """,
     },
     "duckdb-eh": {
-        "origin": {"source": "npm", "package": "@duckdb/duckdb-wasm", "version": "1.33.1-dev57.0", "license": "MIT",
+        "origin": {"source": "npm", "package": "@duckdb/duckdb-wasm", "repository": "duckdb/duckdb-wasm", "version": "1.33.1-dev57.0", "license": "MIT",
                    "tarball_integrity": "sha512-ndn5l2EHq1PEMvCg8G6lRV0vjhSUcbqdM/niNBTTqH4/PyyUUVKbge0uUyCnj27b9SF/CiqBwDsgKLTqBvaxdw=="},
         "origins": {"duckdb-eh-license": {"source": None, "repository": "duckdb/duckdb-wasm", "license": "MIT",
                                          "ref": "ef8a4f8912b6e7f62bc0cc490145ebd391b79e1f"}},
@@ -763,18 +763,19 @@ def build_tone(out):
 
 
 def oss(*names):
-    """📜 The OSS the named modules are built from (every module's, without names), each once: ``{name, version, license,
-    href}`` in the order met. An npm package links to its release on npmjs.com, a GitHub repository to its pinned commit.
-    🎼 ``tone`` brings the recordings its sampled voices play; 🎨 ``shiki`` and ``tone`` are the locked packages bundled here
-    (their dependencies' notices travel in the module's LICENSE.txt). This is the one list a page's 🚪 reads (PSWB)."""
+    """📜 The OSS the named modules are built from (every module's, without names), each repository once:
+    ``{name, version, license, href}``, ``name`` its GitHub ``owner/repo`` and ``href`` that repository's page — Tone and Shiki
+    from package-lock.json, an adopted module's from its ``origin`` and ``origins`` (an npm origin names its ``repository`` too),
+    Tone's recorded voices from their folders. A page's 🚪 lists them (PySaiyanWeBoo ``add_site_chrome(site={"doors": …})``)."""
     lock = json.loads((HERE / "package-lock.json").read_text(encoding="utf-8"))["packages"]
-    def npm(package, version, license_id):
-        return {"name": package, "version": version, "license": license_id,
-                "href": f"https://www.npmjs.com/package/{package}/v/{version}"}
+
+    def row(repository, version, license_id):
+        return {"name": repository, "version": version, "license": license_id, "href": f"https://github.com/{repository}"}
+
     def rows(name):
         if name in ("tone", "shiki"):
             locked = lock[f"node_modules/{name}"]
-            yield npm(name, locked["version"], locked["license"])
+            yield row({"tone": "Tonejs/Tone.js", "shiki": "shikijs/shiki"}[name], locked["version"], locked["license"])
             for voice in VOICES.values() if name == "tone" else ():
                 if "baseUrl" in voice["options"]:
                     yield from rows(voice["options"]["baseUrl"][2:-1])
@@ -782,13 +783,12 @@ def oss(*names):
         if name not in ADOPTED:
             raise ValueError(f"no module named {name!r}")
         for origin in (ADOPTED[name]["origin"], *ADOPTED[name].get("origins", {}).values()):
-            yield (npm(origin["package"], origin["version"], origin["license"]) if origin["source"] == "npm" else
-                   {"name": origin["repository"], "version": origin["ref"][:7], "license": origin["license"],
-                    "href": f"https://github.com/{origin['repository']}/tree/{origin['ref']}"})
+            yield row(origin["repository"], origin["version"] if origin["source"] == "npm" else origin["ref"][:7], origin["license"])
+
     found = {}
     for name in names or ("tone", "shiki", *ADOPTED):
-        for row in rows(name):
-            found.setdefault(row["href"], row)
+        for found_row in rows(name):
+            found.setdefault(found_row["href"], found_row)
     return list(found.values())
 
 
