@@ -113,7 +113,16 @@ def test_ci_verifies_vendor_lock_without_auto_update_jobs():
     test_job = ci["jobs"]["test"]
     assert vendor_job["permissions"] == test_job["permissions"] == {"contents": "read"}
     assert "continue-on-error" not in vendor_job
-    assert test_job["needs"] == ["changes", "vendor-locked"]
+    # Check independent snapshots in parallel and join both outcomes for evidence.
+    assert vendor_job["needs"] == test_job["needs"] == "changes"
+    assert vendor_job["if"] == test_job["if"] == "needs.changes.outputs.product_changed == 'true'"
+    assert "continue-on-error" not in test_job
+    collector = ci["jobs"]["failure-identity"]
+    assert {"vendor-locked", "test"} <= set(collector["needs"])
+    assert "contains(needs.*.result, 'failure')" in collector["if"]
+    for job, enabled in ((vendor_job, "false"), (test_job, "true")):
+        setup, = [s for s in job["steps"] if s.get("uses", "").startswith("astral-sh/setup-uv@")]
+        assert setup["with"]["enable-cache"] == enabled
 
     # Classify the two acquisitions by their purpose and exact checkout path.
     checkouts = [
