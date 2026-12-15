@@ -457,7 +457,7 @@ done
 
 📜 `oss(*names)` in `build.py` lists, without building, the OSS each named module is made from (every module's when no
 name is given): `{name, version, license, href}`, one row per GitHub repository (`name` its `owner/repo`, `href` its page; an
-npm origin names its `repository`), with 🎼 `tone`'s recordings. It is the list a page's 🚪 shows
+npm release, where it is developed), with 🎼 `tone`'s recordings. It is the list a page's 🚪 shows
 (PySaiyanWeBoo's shared side); the page that delivers the modules names them.
 
 A build step reaches a module's exports from Python by writing a small entry
