@@ -16,11 +16,11 @@
         "extract_section",
         "toon_fence_renderer"
       ],
-      "commit": "12160009a6aa694909c28cc7cdcda999bf337f47",
+      "commit": "cc797e335fd8a5588b73ad0f7b4582015aa708a0",
       "files": [
         {
           "path": "markdown.py",
-          "blob_sha": "b68450f37c74e77c4ef7681cf2275d2179dbbd3f"
+          "blob_sha": "42858978dd5a2cd56611b91b7fcb94fc983b897d"
         }
       ]
     },
@@ -38,11 +38,11 @@
         "figure_fence_renderer",
         "figure_render"
       ],
-      "commit": "2d48e82c811c032a1031f3bf0d193b3cb9b16d7a",
+      "commit": "2c002b681b367362f257b4000689aa0d2d608e67",
       "files": [
         {
           "path": "ascii_artist.py",
-          "blob_sha": "cac80300af0541a3e57e23b504dc2e15afd7f734"
+          "blob_sha": "4576a8129ca8f775f149d73cfafcca52b0ba0053"
         }
       ]
     },
