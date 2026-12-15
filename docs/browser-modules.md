@@ -456,7 +456,8 @@ done
 | 🤗 `transformers.mjs` | [Transformers.js 4.3.2](https://github.com/huggingface/transformers.js) (Apache-2.0) | 588 KB (171 KB) | tokenizers, tensors, pipelines |
 
 📜 `oss(*names)` in `build.py` lists, without building, the OSS each named module is made from (every module's when no
-name is given): `{name, version, license, href}`, once each, with 🎼 `tone`'s recordings. It is the list a page's 🚪 shows
+name is given): `{name, version, license, href}`, one row per GitHub repository (`name` its `owner/repo`, `href` its page; an
+npm release, where it is developed), with 🎼 `tone`'s recordings. It is the list a page's 🚪 shows
 (PySaiyanWeBoo's shared side); the page that delivers the modules names them.
 
 A build step reaches a module's exports from Python by writing a small entry

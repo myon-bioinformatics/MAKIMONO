@@ -763,18 +763,29 @@ def build_tone(out):
 
 
 def oss(*names):
-    """📜 The OSS the named modules are built from (every module's, without names), each once: ``{name, version, license,
-    href}`` in the order met. An npm package links to its release on npmjs.com, a GitHub repository to its pinned commit.
-    🎼 ``tone`` brings the recordings its sampled voices play; 🎨 ``shiki`` and ``tone`` are the locked packages bundled here
-    (their dependencies' notices travel in the module's LICENSE.txt). This is the one list a page's 🚪 reads (PSWB)."""
+    """📜 The OSS the named modules are built from (every module's, without names), each repository once:
+    ``{name, version, license, href}``, ``name`` its GitHub ``owner/repo`` and ``href`` that repository's page — Tone and Shiki
+    from package-lock.json, an adopted module's from its ``origin`` and ``origins`` (an npm release's from where it is developed),
+    Tone's recorded voices from their folders. A page's 🚪 lists them (PySaiyanWeBoo ``add_site_chrome(site={"doors": …})``)."""
     lock = json.loads((HERE / "package-lock.json").read_text(encoding="utf-8"))["packages"]
-    def npm(package, version, license_id):
-        return {"name": package, "version": version, "license": license_id,
-                "href": f"https://www.npmjs.com/package/{package}/v/{version}"}
+
+    # 🐙 where each npm release is developed: its registry metadata's GitHub repository
+    github = {"tone": "Tonejs/Tone.js", "shiki": "shikijs/shiki", "roughjs": "pshihn/rough", "motion": "motiondivision/motion",
+              "exceljs": "exceljs/exceljs", "mermaid": "mermaid-js/mermaid", "3dmol": "3dmol/3Dmol.js",
+              "fflate": "101arrowz/fflate", "wavesurfer.js": "katspaugh/wavesurfer.js", "temml": "ronkok/Temml",
+              "@uwdata/flechette": "uwdata/flechette", "numpy-ts": "dupontcyborg/numpy-ts",
+              "@huggingface/transformers": "huggingface/transformers.js", "onnxruntime-web": "microsoft/onnxruntime",
+              "@duckdb/duckdb-wasm": "duckdb/duckdb-wasm", **dict.fromkeys(
+                  ("@recast-navigation/core", "@recast-navigation/generators", "@recast-navigation/wasm"),
+                  "isaac-mason/recast-navigation-js")}
+
+    def row(repository, version, license_id):
+        return {"name": repository, "version": version, "license": license_id, "href": f"https://github.com/{repository}"}
+
     def rows(name):
         if name in ("tone", "shiki"):
             locked = lock[f"node_modules/{name}"]
-            yield npm(name, locked["version"], locked["license"])
+            yield row(github[name], locked["version"], locked["license"])
             for voice in VOICES.values() if name == "tone" else ():
                 if "baseUrl" in voice["options"]:
                     yield from rows(voice["options"]["baseUrl"][2:-1])
@@ -782,13 +793,13 @@ def oss(*names):
         if name not in ADOPTED:
             raise ValueError(f"no module named {name!r}")
         for origin in (ADOPTED[name]["origin"], *ADOPTED[name].get("origins", {}).values()):
-            yield (npm(origin["package"], origin["version"], origin["license"]) if origin["source"] == "npm" else
-                   {"name": origin["repository"], "version": origin["ref"][:7], "license": origin["license"],
-                    "href": f"https://github.com/{origin['repository']}/tree/{origin['ref']}"})
+            yield (row(github[origin["package"]], origin["version"], origin["license"]) if origin["source"] == "npm" else
+                   row(origin["repository"], origin["ref"][:7], origin["license"]))
+
     found = {}
     for name in names or ("tone", "shiki", *ADOPTED):
-        for row in rows(name):
-            found.setdefault(row["href"], row)
+        for found_row in rows(name):
+            found.setdefault(found_row["href"], found_row)
     return list(found.values())
 
 
