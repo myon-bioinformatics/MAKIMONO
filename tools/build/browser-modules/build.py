@@ -762,6 +762,36 @@ def build_tone(out):
     return _write_report(out / "tone-studio.build.json", report)
 
 
+def oss(*names):
+    """📜 The OSS the named modules are built from (every module's, without names), each once: ``{name, version, license,
+    href}`` in the order met. An npm package links to its release on npmjs.com, a GitHub repository to its pinned commit.
+    🎼 ``tone`` brings the recordings its sampled voices play; 🎨 ``shiki`` and ``tone`` are the locked packages bundled here
+    (their dependencies' notices travel in the module's LICENSE.txt). This is the one list a page's 🚪 reads (PSWB)."""
+    lock = json.loads((HERE / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+    def npm(package, version, license_id):
+        return {"name": package, "version": version, "license": license_id,
+                "href": f"https://www.npmjs.com/package/{package}/v/{version}"}
+    def rows(name):
+        if name in ("tone", "shiki"):
+            locked = lock[f"node_modules/{name}"]
+            yield npm(name, locked["version"], locked["license"])
+            for voice in VOICES.values() if name == "tone" else ():
+                if "baseUrl" in voice["options"]:
+                    yield from rows(voice["options"]["baseUrl"][2:-1])
+            return
+        if name not in ADOPTED:
+            raise ValueError(f"no module named {name!r}")
+        for origin in (ADOPTED[name]["origin"], *ADOPTED[name].get("origins", {}).values()):
+            yield (npm(origin["package"], origin["version"], origin["license"]) if origin["source"] == "npm" else
+                   {"name": origin["repository"], "version": origin["ref"][:7], "license": origin["license"],
+                    "href": f"https://github.com/{origin['repository']}/tree/{origin['ref']}"})
+    found = {}
+    for name in names or ("tone", "shiki", *ADOPTED):
+        for row in rows(name):
+            found.setdefault(row["href"], row)
+    return list(found.values())
+
+
 def file_origin(provider, key):
     """Where one declared file comes from: the provider's origin, unless that file names its own (``origins``)."""
     return provider.get("origins", {}).get(key, provider["origin"])

@@ -455,6 +455,10 @@ done
 | 🔢 `numpy-ts.mjs` | [numpy-ts 1.8.0](https://github.com/dupontcyborg/numpy-ts) (MIT) | 2.95 MB (680 KB) | NumPy's API in JavaScript |
 | 🤗 `transformers.mjs` | [Transformers.js 4.3.2](https://github.com/huggingface/transformers.js) (Apache-2.0) | 588 KB (171 KB) | tokenizers, tensors, pipelines |
 
+📜 `oss(*names)` in `build.py` lists, without building, the OSS each named module is made from (every module's when no
+name is given): `{name, version, license, href}`, once each, with 🎼 `tone`'s recordings. It is the list a page's 🚪 shows
+(PySaiyanWeBoo's shared side); the page that delivers the modules names them.
+
 A build step reaches a module's exports from Python by writing a small entry
 beside it and calling that entry in Node. Nothing new is needed for this:
 `entry_module` writes the entry and `call_node` calls it.
