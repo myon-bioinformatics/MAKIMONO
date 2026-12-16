@@ -12,7 +12,7 @@ installation, independent downloader, player, spreadsheet engine, molecular rend
 """
 from __future__ import annotations
 
-import argparse, gzip, hashlib, json, os, re, runpy, sys, tempfile
+import argparse, gzip, hashlib, json, math, os, re, runpy, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -89,6 +89,7 @@ ADOPTED = {
     # The matching WASM is acquired separately by an explicit caller or test;
     # never publish either asset in MAKIMONO's CI artifacts.
     "sculta": {
+        "runtime_assets": "official matching WASM",
         "origin": {"source": None, "repository": "wrong-nebula/sculta", "license": "GPL-3.0-or-later",
                    "license_reviewed": True, "ref": "72f85d57e766fcaab7cf7d23e638c77cd653566a"},
         "files": {"sculta": ("lib/edge.mjs", "assets/sculta/edge.mjs"),
@@ -98,6 +99,7 @@ ADOPTED = {
         "output": "sculta.mjs", "native": True,
     },
     "recast": {
+        "runtime_assets": "caller-supplied matching WASM factory",
         "origin": _RECAST_ORIGINS["core"],
         "origins": {
             "recast-generators": _RECAST_ORIGINS["generators"],
@@ -125,6 +127,7 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
     },
     # The Rust CLI consumes JSON jobs. Only its pinned input vocabulary enters this local ESM.
     "formframe": {
+        "external_execution": "FormFrame CLI; ESM only prepares jobs",
         "origin": {"source": None, "repository": "sungkue/FormFrame",
                    "ref": "79a8b1108d0880d8cb296d3855a23aa9a25502d5",
                    "license": "AGPL-3.0-or-later", "license_reviewed": True},
@@ -270,6 +273,7 @@ export const {animate, scroll, inView, stagger} = Motion;
     },
     # Public sampler and text encoder only. The caller supplies the runtime and model assets.
     "pixelsprite": {
+        "runtime_assets": "ONNX Runtime Web, verified weights and tokenizer for inference",
         "origin": {"source": None, "repository": "umanets/pixelsprite", "license": "Apache-2.0",
                    "ref": "9be92c73597f53d85d7f6f5019266c4f0d14bd50"},
         "files": {"pixelsprite": ("docs/demo/engine.js", "assets/pixelsprite/engine.js"),
@@ -450,6 +454,7 @@ export default api;
     # PSD2Live's MIT WebGL player is already native ESM. The caller supplies
     # a compatible WASM runtime and .p2lrt rig; neither is redistributed here.
     "p2l": {
+        "runtime_assets": "matching WASM and model",
         "origin": {"source": None, "repository": "tsunehimatoi/psd2live", "license": "MIT",
                    "ref": "e3d9a1edec5b8740e96689e7858add4fce95d466"},
         "files": {"p2l": ("targets/web/src/main/resources/io/github/psd2live/targets/web/p2l.js", "assets/p2l/p2l.js"),
@@ -519,6 +524,7 @@ export default api;
     # 🤗 Tokenizers, tensors and pipelines in the page. The module is closed; its ONNX Runtime engine (a 27 MB
     # .wasm) is the onnxruntime-web folder below: the page names where it is served.
     "transformers": {
+        "runtime_assets": "ONNX Runtime Web engine and model for inference",
         "origin": {"source": "npm", "package": "@huggingface/transformers", "version": "4.3.2", "license": "Apache-2.0",
                    "tarball_integrity": "sha512-V3+dqf3iWlRYJ9I9GreM3zGQd0lAXnnoPeddmkOQYWAEE4l/+Fi6p7tx/qVUJlKQgLXGim2W76rTOzz+eC0i7g=="},
         "files": {"transformers": ("dist/transformers.min.js", "assets/transformers.mjs"),
@@ -550,6 +556,7 @@ export default api;
     # with a stub, and a result leaves as Arrow IPC bytes (queryIPC) for 🏹 Flechette to read. The engine is the
     # duckdb-eh folder below, built beside this module.
     "duckdb": {
+        "runtime_assets": "duckdb-eh engine folder",
         "origin": {"source": "npm", "package": "@duckdb/duckdb-wasm", "version": "1.33.1-dev57.0", "license": "MIT",
                    "tarball_integrity": "sha512-ndn5l2EHq1PEMvCg8G6lRV0vjhSUcbqdM/niNBTTqH4/PyyUUVKbge0uUyCnj27b9SF/CiqBwDsgKLTqBvaxdw=="},
         "origins": {"duckdb-license": {"source": None, "repository": "duckdb/duckdb-wasm", "license": "MIT",
@@ -1095,13 +1102,114 @@ def build_adopted(name, out, adopt_root, adopt_tool):
     return _write_report(out / f"{name}.build.json", report)
 
 
+def _receipt_cost(name, out):
+    """Read the existing build receipt as reported bytes, without building or fetching."""
+    stem = "tone-studio" if name == "tone" else name
+    path = Path(out) / f"{stem}.build.json"
+    if not path.is_file():
+        return None
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    schema = "pswb-audio-build/1" if name == "tone" else f"makimono-{name}-build/1"
+    if not isinstance(receipt, dict) or receipt.get("schema") != schema:
+        raise ValueError("build receipt schema mismatch")
+    if name in ADOPTED and ADOPTED[name].get("folder"):
+        rows = list(receipt["files"].values())
+    else:
+        field = "subset" if name == "tone" else ("module" if ADOPTED.get(name, {}).get("native") else "bundle")
+        rows = [receipt[field]]
+    if not rows:
+        raise ValueError("empty build receipt")
+    for row in rows:
+        if (not isinstance(row, dict) or type(row.get("bytes")) is not int or row["bytes"] < 0
+                or not isinstance(row.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"])):
+            raise ValueError("invalid build receipt byte count or SHA-256")
+        if "gzip_bytes" in row and (type(row["gzip_bytes"]) is not int or row["gzip_bytes"] < 0):
+            raise ValueError("invalid build receipt gzip byte count")
+    return {
+        "receipt": path.name,
+        "raw_bytes": sum(row["bytes"] for row in rows),
+        "gzip_bytes": sum(row["gzip_bytes"] for row in rows) if all("gzip_bytes" in row for row in rows) else None,
+    }
+
+
+def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joules=None, estimate_basis=None):
+    """Evaluate declared budgets; a reported bundle size is not a runtime energy measurement."""
+    if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
+        raise ValueError("max_bytes must be a nonnegative integer")
+    for value in (max_joules, estimated_joules):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))
+                                  or not math.isfinite(value) or value < 0):
+            raise ValueError("joules must be finite and nonnegative")
+    if (estimated_joules is None) != (estimate_basis is None) or (
+        estimate_basis is not None and (not isinstance(estimate_basis, str) or not estimate_basis.strip())
+    ):
+        raise ValueError("estimated_joules requires a nonempty estimate_basis, and vice versa")
+    provider = ADOPTED.get(name)
+    if provider is None and name not in ("tone", "shiki"):
+        route, note = "no-esm-recipe", "No registered browser-module recipe"
+    elif provider and provider.get("folder"):
+        route, note = "asset-only", "Separate asset folder, not a standalone ESM"
+    elif provider and provider.get("external_execution"):
+        route, note = "esm-job-only", provider["external_execution"]
+    elif provider and provider.get("runtime_assets"):
+        route, note = "esm-plus-assets", provider["runtime_assets"]
+    else:
+        route, note = "esm", "Optional recordings not included" if name == "tone" else None
+    size = _receipt_cost(name, out) if route != "no-esm-recipe" else None
+    reasons = []
+    if route in ("no-esm-recipe", "asset-only"):
+        decision = "no-standalone-esm"
+    else:
+        if route != "esm":
+            reasons.append("additional-runtime-or-assets")
+        if max_bytes is None:
+            reasons.append("byte-budget-unspecified")
+        if size is None:
+            reasons.append("receipt-unavailable")
+        elif max_bytes is not None and size["raw_bytes"] > max_bytes:
+            reasons.append("byte-budget-exceeded")
+        if max_joules is None:
+            reasons.append("energy-budget-unspecified")
+        if estimated_joules is None:
+            reasons.append("energy-estimate-unavailable")
+        elif max_joules is not None and estimated_joules > max_joules:
+            reasons.append("energy-budget-exceeded")
+        decision = "review" if reasons else "within-budget"
+    return {
+        "tool": name, "route": route, "note": note, "decision": decision, "reasons": reasons,
+        "artifact": size, "estimated_joules": estimated_joules, "estimate_basis": estimate_basis,
+        "budget": {"raw_bytes": max_bytes, "joules": max_joules},
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tool", choices=("tone", "shiki", *ADOPTED))
+    parser.add_argument("tool", help="browser-module recipe: " + ", ".join(("tone", "shiki", *ADOPTED))
+                        + "; unknown names accepted only with --plan")
     parser.add_argument("out", type=Path)
     parser.add_argument("--adopt-root", type=Path)
     parser.add_argument("--adopt-tool", type=Path)
+    parser.add_argument("--plan", action="store_true", help="inspect summoning cost without acquisition or execution")
+    parser.add_argument("--max-bytes", type=int, help="raw artifact byte budget for --plan")
+    parser.add_argument("--max-joules", type=float, help="estimated energy budget for --plan")
+    parser.add_argument("--estimated-joules", type=float, help="caller-supplied estimate, not derived from bytes")
+    parser.add_argument("--estimate-basis", help="estimate source, hardware, workload and measurement scope")
     args = parser.parse_args(argv)
+    budgets = (args.max_bytes, args.max_joules, args.estimated_joules, args.estimate_basis)
+    if args.plan:
+        if args.adopt_root is not None or args.adopt_tool is not None:
+            parser.error("--plan does not acquire or use an adoption workspace")
+        try:
+            result = summoning_plan(args.tool, args.out, max_bytes=args.max_bytes, max_joules=args.max_joules,
+                                    estimated_joules=args.estimated_joules, estimate_basis=args.estimate_basis)
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, separators=(",", ":")))
+        return
+    if any(value is not None for value in budgets):
+        parser.error("cost estimates and budgets require --plan")
+    if args.tool not in ("tone", "shiki", *ADOPTED):
+        parser.error(f"unknown browser-module recipe: {args.tool}")
     if args.tool in ADOPTED:
         if args.adopt_tool is None:
             parser.error(f"{args.tool} requires --adopt-tool")

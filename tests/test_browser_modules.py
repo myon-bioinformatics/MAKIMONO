@@ -17,6 +17,84 @@ STAMPS = {folder: row[2] for folder, row in _builder["RECORDED"].items()}
 del _builder
 
 
+def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    plan = module["summoning_plan"]
+    out = tmp_path / "not-built"
+    kwargs = {"max_bytes": 200, "max_joules": 10, "estimated_joules": 10,
+              "estimate_basis": "hypothetical 20 W for 0.5 s, warm CPU"}
+    missing = plan("three", out, **kwargs)
+    assert missing["decision"] == "review" and missing["artifact"] is None
+    assert not out.exists()
+    assert plan("instantmesh", out)["decision"] == "no-standalone-esm"
+    assert plan("../unknown", out)["route"] == "no-esm-recipe"
+    assert plan("onnxruntime-web", out)["route"] == "asset-only"
+    assert plan("sculta", out)["route"] == "esm-plus-assets"
+    assert plan("formframe", out)["route"] == "esm-job-only"
+    out.mkdir()
+    receipt = out / "three.build.json"
+    record = {"schema": "makimono-three-build/1",
+              "bundle": {"bytes": 200, "gzip_bytes": 70, "sha256": "a" * 64},
+              "original": {"bytes": 9000, "gzip_bytes": 1000, "sha256": "b" * 64}}
+    receipt.write_text(json.dumps(record))
+    within = plan("three", out, **kwargs)
+    assert within["decision"] == "within-budget"
+    assert within["artifact"] == {"receipt": receipt.name, "raw_bytes": 200, "gzip_bytes": 70}
+    assert "energy-estimate-unavailable" in plan("three", out, max_bytes=200, max_joules=10)["reasons"]
+    over = plan("three", out, **{**kwargs, "max_bytes": 199, "max_joules": 9})
+    assert over["decision"] == "review"
+    assert set(over["reasons"]) == {"byte-budget-exceeded", "energy-budget-exceeded"}
+    assert plan("three", out, **{**kwargs, "max_joules": None})["decision"] == "review"
+    for bad in ({"estimated_joules": float("nan"), "estimate_basis": "x"},
+                {"estimated_joules": -1, "estimate_basis": "x"}, {"estimated_joules": 1},
+                {"max_joules": float("inf")}, {"max_bytes": -1}):
+        with pytest.raises(ValueError):
+            plan("three", out, **bad)
+    for bad in ({"schema": "wrong"}, {"bundle": {**record["bundle"], "bytes": -1}},
+                {"bundle": {**record["bundle"], "sha256": "bad"}}):
+        receipt.write_text(json.dumps({**record, **bad}))
+        with pytest.raises(ValueError):
+            plan("three", out)
+    assert list(out.iterdir()) == [receipt]
+
+
+def test_summoning_plan_receipt_variants(tmp_path):
+    plan = runpy.run_path(str(BUILDER / "build.py"))["summoning_plan"]
+    row = {"bytes": 300, "gzip_bytes": 100, "sha256": "a" * 64}
+    for name, stem, schema, key in (
+        ("tone", "tone-studio", "pswb-audio-build/1", "subset"),
+        ("shiki", "shiki", "makimono-shiki-build/1", "bundle"),
+        ("sculta", "sculta", "makimono-sculta-build/1", "module"),
+    ):
+        (tmp_path / f"{stem}.build.json").write_text(json.dumps({"schema": schema, key: row}))
+        result = plan(name, tmp_path, max_bytes=300, max_joules=1, estimated_joules=1, estimate_basis="scenario")
+        assert result["artifact"]["raw_bytes"] == 300
+        assert result["decision"] == ("review" if name == "sculta" else "within-budget")
+    (tmp_path / "duckdb-eh.build.json").write_text(json.dumps({
+        "schema": "makimono-duckdb-eh-build/1",
+        "files": {"worker": row, "wasm": {"bytes": 200, "sha256": "b" * 64}},
+    }))
+    result = plan("duckdb-eh", tmp_path)
+    assert result["decision"] == "no-standalone-esm"
+    assert result["artifact"]["raw_bytes"] == 500 and result["artifact"]["gzip_bytes"] is None
+
+
+def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
+    main = runpy.run_path(str(BUILDER / "build.py"))["main"]
+    missing = tmp_path / "missing"
+    main(["instantmesh", str(missing), "--plan"])
+    assert json.loads(capsys.readouterr().out)["route"] == "no-esm-recipe"
+    assert not missing.exists()
+    for args in (["three", str(missing), "--max-joules", "5"],
+                 ["three", str(missing), "--plan", "--adopt-tool", "missing"],
+                 ["three", str(missing), "--plan", "--estimated-joules", "nan", "--estimate-basis", "x"],
+                 ["instantmesh", str(missing)]):
+        with pytest.raises(SystemExit) as exc:
+            main(args)
+        assert exc.value.code == 2
+    assert not missing.exists()
+
+
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
