@@ -541,7 +541,8 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
         binary.touch(); model.touch()
         process = Mock()
         process.poll.return_value = None
-        client = Mock()
+        client = model_runtime.LocalModelClient('http://127.0.0.1:12345')
+        client.request = Mock()
         client.request.side_effect = [{'status': 'ok'}, {'model_path': str(model), 'default_generation_settings': {'params': {'top_k': 40}}}]
         reservation = Mock()
         reservation.getsockname.return_value = ('127.0.0.1', 12345)
@@ -563,6 +564,7 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
             args = launch.call_args.args[0]
             self.assertEqual(args[args.index('--host') + 1], '127.0.0.1')
             self.assertEqual(args[args.index('--model') + 1], str(model))
+            self.assertEqual([c.args[0] for c in client.request.call_args_list], ['/health', '/props'])
             process.terminate.assert_called_once()
             process.wait.assert_called_once_with(timeout=10)
 
