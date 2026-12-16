@@ -146,3 +146,11 @@ def test_local_readiness_budget_and_ownership(monkeypatch):
         client.wait_ready(timeout=0.125)
     assert probes == [0.125]
     assert clock[0] == 0.375
+
+    # A healthy reply may be returned just as the owned child exits.
+    # An already-running, unowned endpoint must retain its existing contract.
+    monkeypatch.setattr(client, "request", lambda *a, **kw: {"status": "ok"})
+    with pytest.raises(runtime.ModelRuntimeError, match="exited"):
+        client.wait_ready(timeout=1, process=SimpleNamespace(poll=iter((None, 1)).__next__))
+    client.wait_ready(timeout=1, process=SimpleNamespace(poll=iter((None, None)).__next__))
+    client.wait_ready(timeout=1)

@@ -134,6 +134,8 @@ class LocalModelClient:
             except self.error_type:
                 healthy = False
             if healthy and time.monotonic() < deadline:
+                if process is not None and process.poll() is not None:
+                    raise self.error_type("Owned llama-server exited before it became ready.")
                 return
             time.sleep(max(0, min(0.25, deadline - time.monotonic())))
         raise self.error_type(f"Local llama-server exceeded the {timeout:g}-second startup deadline.")
