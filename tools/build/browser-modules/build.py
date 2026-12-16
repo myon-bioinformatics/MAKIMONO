@@ -7,7 +7,7 @@ delivered byte for byte, without Node. 🎨 Shiki is bundled from the same npm l
 The sampled voices' recordings (🎸 🎹 🎻 …) are delivered as folders of files beside the Tone module, for its Sampler voices.
 🦆 DuckDB-Wasm is its main-thread module bundled closed (duckdb) plus its engine folder (duckdb-eh: Worker and .wasm);
 🤗 ONNX Runtime's engine for Transformers.js is the onnxruntime-web folder.
-Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite or aseprite. No runtime
+Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite, aseprite or formframe. No runtime
 installation, independent downloader, player, spreadsheet engine, molecular renderer or Pages UI lives here.
 """
 from __future__ import annotations
@@ -18,6 +18,55 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 _cli = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["load_cli_args"]()
+
+
+def _formframe_entry(original):
+    """Project the provider's job inputs only. FormFrame owns validation and rendering."""
+    schema = json.loads(original.read_bytes())
+    operations = {}
+    for ref in schema["oneOf"]:
+        definition = schema["$defs"][ref["$ref"].removeprefix("#/$defs/")]
+        properties = definition["properties"]
+        name = properties["op"]["const"]
+        if name in operations or definition["additionalProperties"] is not False:
+            raise ValueError("unexpected FormFrame operation definition")
+        operations[name] = {"fields": [key for key in properties if key != "op"],
+                            "required": [key for key in definition["required"] if key != "op"]}
+    return "export const operations = " + json.dumps(operations) + """;
+for (const spec of Object.values(operations)) {
+    Object.freeze(spec.fields);
+    Object.freeze(spec.required);
+    Object.freeze(spec);
+}
+Object.freeze(operations);
+
+const record = value => value !== null && typeof value === "object" &&
+    [null, Object.prototype].includes(Object.getPrototypeOf(value));
+export function jobJSON(op, fields = {}) {
+    if (typeof op !== "string" || !Object.hasOwn(operations, op))
+        throw new TypeError("Unknown FormFrame operation");
+    if (!record(fields))
+        throw new TypeError("Expected FormFrame job fields");
+    const spec = operations[op];
+    const job = {op};
+    for (const key of Object.keys(fields)) {
+        if (!spec.fields.includes(key)) throw new TypeError("Unknown field for " + op + ": " + key);
+        job[key] = fields[key];
+    }
+    for (const key of spec.required)
+        if (!Object.hasOwn(job, key)) throw new TypeError("Missing field for " + op + ": " + key);
+    return JSON.stringify(job, function (key, value) {
+        const raw = this[key];
+        if (["undefined", "function", "symbol"].includes(typeof value) ||
+            (raw !== null && typeof raw === "object" && (raw !== value || (!Array.isArray(raw) && !record(raw)))) ||
+            (typeof value === "number" && (!Number.isFinite(value) ||
+                (Number.isInteger(value) && !Number.isSafeInteger(value)))))
+            throw new TypeError("Invalid JSON value for " + key);
+        return value;
+    });
+}
+"""
+
 
 # Exact ExcelJS npm identity comes from Ironmate's existing package-lock.
 # Plotly 4.1.2 is the version declared by DRAgoWing's plotly_min.py.
@@ -61,6 +110,19 @@ ADOPTED = {
         "entry": """export {init, NavMeshQuery, Crowd, exportNavMesh, importNavMesh} from '@recast-navigation/core';
 export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './assets/recast/generators/index.mjs';
 """,
+    },
+    # The Rust CLI consumes JSON jobs. Only its pinned input vocabulary enters this local ESM.
+    "formframe": {
+        "origin": {"source": None, "repository": "sungkue/FormFrame",
+                   "ref": "79a8b1108d0880d8cb296d3855a23aa9a25502d5",
+                   "license": "AGPL-3.0-or-later", "license_reviewed": True},
+        "files": {"formframe": ("job.schema.json", "assets/formframe/job.schema.json"),
+                  "formframe-license": ("LICENSE", "assets/formframe/LICENSE")},
+        "git_blobs": {"formframe": "8109f11d130b19b909a3c3bc934f53c7c551f6df",
+                      "formframe-license": "be3f7b28e564e7dd05eaf59d64adba1a4065ac0e"},
+        "output": "formframe.mjs",
+        "exports": ("operations", "jobJSON"),
+        "entry": _formframe_entry,
     },
     # Design modules are opt-in. Native files retain upstream bytes; the closed
     # Three.js and Motion bundles reuse the existing esbuild, not a new resolver.
@@ -955,11 +1017,13 @@ def verify_original_blobs(name, root, sources):
 
 
 def adopted_entry(provider, original):
-    """Use the declared entry; for a pinned closed IIFE, replace its exact global export.
+    """Use a static entry, project a verified source or replace a pinned IIFE's exact global export.
 
     Fail closed if the upstream build footer changes. Do not evaluate source,
     replace arbitrary occurrences, or add a Mermaid parser.
     """
+    if callable(provider["entry"]):
+        return provider["entry"](original)
     if "iife_footer" not in provider:
         return provider["entry"]
     source, sep, tail = original.read_text(encoding="utf-8").rpartition(provider["iife_footer"])

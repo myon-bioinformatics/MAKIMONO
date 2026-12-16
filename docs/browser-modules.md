@@ -712,6 +712,62 @@ For PSWB's indexed grid reserve transparent entry zero and shift indices
 by one. The browser tests compare RGBA bytes with PSWB at two widths and
 two themes, using fixed indices and local PNG data without model downloads.
 
+## FormFrame jobs from JavaScript
+
+Build `formframe` to prepare jobs in a browser, Worker or Node. The builder
+reads the [FormFrame input schema](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/job.schema.json)
+at a fixed commit. It extracts the top-level fields of all 42 operations.
+FormFrame handles model creation, rendering and full validation locally.
+
+Set `ADOPT` to the parent checkout's `tools/js_adopt.py`. The existing
+[build tools](#build) produce one self-contained module, its license and
+a receipt with the source identities, SHA-256 and raw and gzip sizes.
+
+```sh
+npm ci --prefix tools/build/browser-modules --ignore-scripts
+python -S tools/build/browser-modules/build.py formframe /tmp/formframe --adopt-tool "$ADOPT"
+```
+
+For a model and a still, save these strings as UTF-8 files in the same
+directory. Relative paths are resolved from the job file.
+
+```js
+import {operations, jobJSON} from "./formframe.mjs";
+
+const model = jobJSON("make-model", {
+    output: "cube.glb", script: "cube = box(1, 1, 1)"
+});
+const still = jobJSON("shot", {
+    model: "cube.glb", output: "still.png", frame: 0, width: 96, height: 96
+});
+```
+
+`operations.shot.fields` lists accepted keys and `operations.inspect.required`
+lists the unconditional requirements for inspection. Both exclude `op`,
+which `jobJSON` supplies. Pass plain JSON data. Unknown operations, unexpected
+top-level keys, missing unconditional fields, nonfinite numbers and unsafe
+integers raise errors. FormFrame checks field types, conditional requirements,
+nested parameters, paths and resources. Use a trusted job and fresh outputs
+with the [matching CLI](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/docs/GUIDE.md#run-a-job).
+
+```sh
+formframe submit --dry-run --json model.json
+formframe submit --json model.json
+formframe submit --dry-run --json still.json
+formframe submit --json still.json
+```
+
+For a PNG sequence, omit `frame`, set `format` to `"png_seq"`, choose a
+directory for `output` and set an inclusive `start_frame` and `end_frame`.
+Importing the ESM starts no process and makes no network request. The host
+chooses when to save and submit a job. No Rust binary, FFmpeg or player is
+bundled. The optional browser test records only observations in CI.
+
+The recipe retains the upstream [AGPL-3.0-or-later license](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/LICENSE)
+in `formframe.LICENSE.txt`. Keep this build opt-in and review the
+[provider's terms](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/LICENSE-COMMERCIAL.md)
+before distributing generated assets or offering a hosted service.
+
 ## Optional sketch, 3D and motion modules
 
 The following registrations are independent choices, not default Python/HTML

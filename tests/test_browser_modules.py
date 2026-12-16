@@ -18,7 +18,7 @@ del _builder
 
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
-                                  "pixelsprite", "aseprite",
+                                  "pixelsprite", "aseprite", "formframe",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast",
                                   *RECORDINGS, *STAMPS])
@@ -49,6 +49,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
+    ("formframe", "add", "AGPL-3.0-or-later"),
     ("mermaid", "add-npm", "MIT"),
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
@@ -528,6 +529,7 @@ assert.equal(typeof tone.loaded, 'function');
     check_plotly_browser(output)
     check_shiki(output)
     check_mermaid_browser(output)
+    check_formframe_browser(tmp_path / "formframe", tool, output)
     check_design_modules(output / "design", tool)
     check_recast_browser(tmp_path / "recast", tool, output)
     check_pixel_art(tmp_path / "pixels", tool, output / "pixel-art")
@@ -866,6 +868,59 @@ window.receipt = {
         "schema": "makimono-p2l-browser/1", "module_sha256": receipt["module"]["sha256"],
         "test_wasm_sha256": hashlib.sha256(wasm).hexdigest(),
         "model_rendered": False, "cases": cases,
+    }, indent=2) + "\n", encoding="utf-8")
+
+
+def check_formframe_browser(root, tool, evidence_dir):
+    """Exercise the local job interface. Only observations go into the CI artifact."""
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    adopt, output, repeat = root / "adopt", root / "output", root / "repeat"
+    builder["prepare_adopted"]("formframe", adopt, tool)
+    receipt = builder["build_adopted"]("formframe", output, adopt, tool)
+    assert builder["build_adopted"]("formframe", repeat, adopt, tool) == receipt
+    assert {p.name for p in output.iterdir()} == {"formframe.mjs", "formframe.LICENSE.txt", "formframe.build.json"}
+    for path in output.iterdir():
+        assert path.read_bytes() == (repeat / path.name).read_bytes()
+    module = output / "formframe.mjs"
+    assert receipt["bundle"]["sha256"] == hashlib.sha256(module.read_bytes()).hexdigest()
+    assert (output / "formframe.LICENSE.txt").read_bytes() == (adopt / "assets/formframe/LICENSE").read_bytes()
+    schema = json.loads((adopt / "assets/formframe/job.schema.json").read_bytes())
+    model = {"output": "立方体.glb", "script": "cube = box(1, 1, 1)"}
+    still = {"model": model["output"], "frame": 0, "width": 96, "height": 96, "output": "静止画.png"}
+    sequence = {"model": model["output"], "output": "frames", "format": "png_seq", "width": 96, "height": 96,
+                "start_frame": 0, "end_frame": 2, "fps": 24,
+                "camera": {"target": [0, 0, 0], "distance": 3, "fov_deg": 45,
+                           "orbit_arc": {"yaw_start_deg": 0, "yaw_end_deg": 90, "pitch_deg": 10,
+                                         "start_frame": 0, "end_frame": 2}}}
+    jobs = [["make-model", model], ["shot", still], ["shot", sequence]]
+    expected = [{"op": op, **fields} for op, fields in jobs]
+    for args, job in zip(jobs, expected, strict=True):
+        assert json.loads(call_node(module, "jobJSON", args)) == job
+    source = entry_module({"./formframe.mjs": ("operations", "jobJSON")}, """
+const failures = [
+    ["constructor"], ["__proto__"], ["unknown"], ["shot", null], ["shot", []],
+    ["inspect", {}], ["shot", {op:"inspect"}], ["shot", {modle:"cube.glb"}],
+    ["shot", {camera:{distance:NaN}}], ["inspect", {model:undefined}],
+    ["shot", {camera:new Map()}], ["shot", {frame:2**53}],
+];
+window.receipt = {
+    jobs: input.map(args => JSON.parse(jobJSON(...args))),
+    operations: Object.keys(operations),
+    immutable: Object.isFrozen(operations) && Object.isFrozen(operations.shot.fields),
+    required: operations.inspect.required,
+    rejected: failures.every(args => {
+        try { jobJSON(...args); return false; } catch (error) { return error instanceof TypeError; }
+    }),
+};
+""", data=jobs)
+    cases = observe_module(output, module.name, source, "<main>FormFrame</main>")
+    for case in cases:
+        assert case["operations"] == [ref["$ref"].removeprefix("#/$defs/op_") for ref in schema["oneOf"]]
+        assert len(case["operations"]) == 42 and case["required"] == ["model"]
+        assert case["jobs"] == expected and case["immutable"] and case["rejected"]
+    (evidence_dir / "formframe-browser.json").write_text(json.dumps({
+        "schema": "makimono-formframe-browser/1", "bundle": receipt["bundle"],
+        "sources": receipt["sources"], "cases": cases,
     }, indent=2) + "\n", encoding="utf-8")
 
 
