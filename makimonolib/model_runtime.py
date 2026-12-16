@@ -13,6 +13,7 @@ terminated, and server bodies/logs are never persisted in errors.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import socket
@@ -120,7 +121,25 @@ class LocalModelClient:
         redirect.error_type = self.error_type
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), redirect)
 
-    def request(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    def wait_ready(self, *, timeout: float, process: subprocess.Popen | None = None) -> None:
+        """Wait for a healthy loopback server without taking ownership of it."""
+        if type(timeout) not in (float, int) or not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("A positive finite startup timeout is required.")
+        deadline = time.monotonic() + timeout
+        while (remaining := deadline - time.monotonic()) > 0:
+            if process is not None and process.poll() is not None:
+                raise self.error_type("Owned llama-server exited before it became ready.")
+            try:
+                healthy = self.request("/health", timeout=min(3, remaining)).get("status") == "ok"
+            except self.error_type:
+                healthy = False
+            if healthy and time.monotonic() < deadline:
+                return
+            time.sleep(max(0, min(0.25, deadline - time.monotonic())))
+        raise self.error_type(f"Local llama-server exceeded the {timeout:g}-second startup deadline.")
+
+    def request(self, path: str, body: dict[str, Any] | None = None, *,
+                timeout: float | None = None) -> dict[str, Any]:
         if path not in _ENDPOINTS:
             raise self.error_type("Unexpected local model endpoint.")
         raw = (json.dumps(body, sort_keys=True, separators=(",", ":"),
@@ -128,7 +147,8 @@ class LocalModelClient:
                if body is not None else None)
         req = urllib.request.Request(self.base_url + path, data=raw, headers={"Content-Type": "application/json"})
         try:
-            with self.opener.open(req, timeout=120 if body is not None else 3) as response:
+            limit = 120 if body is not None else 3
+            with self.opener.open(req, timeout=limit if timeout is None else min(limit, timeout)) as response:
                 raw_response = response.read(MAX_RESPONSE_BYTES + 1)
             if len(raw_response) > MAX_RESPONSE_BYTES:
                 raise self.error_type("Local model response exceeds the 256-KiB limit.")
@@ -179,19 +199,7 @@ def owned_model_server(binary: Path, model_path: Path, *, model_sha256: str,
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, env=environment)
     try:
-        deadline = time.monotonic() + startup_timeout
-        while True:
-            if process.poll() is not None:
-                raise ModelRuntimeError("Owned llama-server exited before it became ready.")
-            try:
-                if client.request("/health").get("status") == "ok":
-                    break
-            except ModelRuntimeError:
-                pass
-            if time.monotonic() >= deadline:
-                raise ModelRuntimeError(
-                    f"Owned llama-server exceeded the {startup_timeout:g}-second startup deadline.")
-            time.sleep(0.25)
+        client.wait_ready(timeout=startup_timeout, process=process)
         props = client.request("/props")
         params = props.get("default_generation_settings", {}).get("params", {})
         if props.get("model_path") != str(model_path):
