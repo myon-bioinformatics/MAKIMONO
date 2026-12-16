@@ -9,6 +9,19 @@ description = "Cross-runtime capability integration. Summon the tools you need."
 requires-python = ">=3.12"
 dependencies = []
 
+
+# Source-checkout entry points for OLNM; does not install or package this repository.
+[project.entry-points."olnm.checkout"]
+makimono-budget-compression = "makimonolib.budget_compression:main"
+makimono-chat-ui = "makimonolib.chat_ui:main"
+makimono-frontends = "makimonolib.frontends:main"
+makimono-trace-probe = "makimonolib.trace_probe:main"
+makimono-stub-front = "makimonolib.stub_front:main"
+makimono-docker-logs = "makimonolib.docker_logs:main"
+makimono-jsonl-log-archive = "makimonolib.jsonl_log_archive:main"
+makimono-portable-execution = "makimonolib.portable_execution:main"
+makimono-source = "makimonolib.source_access:main"
+
 [project.scripts]
 makimono-budget-compression = "makimonolib.budget_compression:main"
 makimono-chat-ui = "makimonolib.chat_ui:main"

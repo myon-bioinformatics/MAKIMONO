@@ -151,7 +151,11 @@ assert article["canonical_title"] == "Installed wheel fixture" and "Fixture body
 assert len(requests) == 1 and requests[0].startswith("https://en.wikipedia.org/")
 assert "export function pythonRoom" in makimono.python_room_source()
 assert makimono.invoke_json("math", "dist", '{"args":[[0,0],[3,4]]}') == "5.0"
-frontends, = (ep for ep in distribution.entry_points if ep.name == "makimono-frontends")
+frontends, = (ep for ep in distribution.entry_points
+              if ep.group == "console_scripts" and ep.name == "makimono-frontends")
+checkout, = (ep for ep in distribution.entry_points
+             if ep.group == "olnm.checkout" and ep.name == "makimono-frontends")
+assert checkout.value == frontends.value
 assert frontends.load()(["--help"]) == 0
 assert not any(name.split(".", 1)[0] in {"fastmcp", "mcp", "pydantic"}
                for name in sys.modules)
