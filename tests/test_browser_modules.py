@@ -20,7 +20,7 @@ del _builder
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
-                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast",
+                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "sculta",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -56,7 +56,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
     ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
     ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
-    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"), ("p2l", "add", "MIT"),
+    ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"), ("p2l", "add", "MIT"), ("sculta", "add", "GPL-3.0-or-later"),
     ("temml", "add-npm", "MIT"),
     ("flechette", "add-npm", "BSD-3-Clause"),
     ("numpy-ts", "add-npm", "MIT"),
@@ -807,6 +807,78 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
     (output / "shiki.browser.json").write_text(json.dumps({
         "schema": "makimono-shiki-browser/1", "bundle_sha256": receipt["bundle"]["sha256"],
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def test_sculta_native_module(tmp_path):
+    """Use the native GPL source locally; only the observation is a CI artifact."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    tool = Path(tool).resolve()
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    provider = builder["ADOPTED"]["sculta"]
+    adopt, local, repeat = tmp_path / "adopt", tmp_path / "local", tmp_path / "repeat"
+    builder["prepare_adopted"]("sculta", adopt, tool)
+    receipt = builder["build_adopted"]("sculta", local, adopt, tool)
+    assert builder["build_adopted"]("sculta", repeat, adopt, tool) == receipt
+    assert {p.name for p in local.iterdir()} == {"sculta.mjs", "sculta.LICENSE.txt", "sculta.build.json"}
+    for path in local.iterdir():
+        assert path.read_bytes() == (repeat / path.name).read_bytes()
+    data = (local / "sculta.mjs").read_bytes()
+    assert data == (adopt / provider["files"]["sculta"][1]).read_bytes()
+    assert receipt["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert b"GNU GENERAL PUBLIC LICENSE" in (local / "sculta.LICENSE.txt").read_bytes()
+    origin = provider["origin"]
+    # The matching GPL runtime stays in the temporary workspace, never in
+    # test-results. The receipt separately identifies the exact test binary.
+    CLI.run_command(CLI.Command([sys.executable, "-S", str(tool), "--root", str(adopt),
+                                  "add", origin["repository"], origin["ref"], "wasm/sculta.wasm",
+                                  "--name", "sculta-test-wasm", "--dest", "assets/sculta",
+                                  "--license", origin["license"], "--allow-license"]),
+                    cwd=adopt, timeout=180, check=True, max_output_bytes=4_000_000)
+    wasm = (adopt / "assets/sculta/sculta.wasm").read_bytes()
+    assert hashlib.sha1(b"blob " + str(len(wasm)).encode("ascii") + b"\0" + wasm).hexdigest() == (
+        "48c3e1498bf185e954d1af8a9bd56edf15ae418a")
+    (local / "sculta.wasm").write_bytes(wasm)
+    source = entry_module({"./sculta.mjs": ("loadSculta", "renderPng", "drawSvg")}, r"""
+const code = 'part = box(2, 3, 4)';
+const wasm = await WebAssembly.compileStreaming(fetch('./sculta.wasm'));
+const engine = await loadSculta(wasm);
+const session = engine.createSession();
+let geometry, glb, invalid = false;
+try {
+    const obs = session.eval(code, {strict: true});
+    geometry = {ok: obs.ok, approximate: obs.boolean_approximate, ...session.invariants('part')};
+    const bytes = session.exportBytes('glb');
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    glb = view.getUint32(0, true) === 0x46546c67 && view.getUint32(4, true) === 2 &&
+          view.getUint32(8, true) === bytes.length;
+    try {
+        invalid = session.eval('part = unknown_function(1)', {strict: true}).ok === false;
+    } catch (_) { invalid = true; }
+} finally { session.free(); }
+let corrupt = false;
+try { await loadSculta(new Uint8Array([0, 1, 2])); } catch (_) { corrupt = true; }
+const png = await renderPng(code, 128, {wasm, strict: true});
+const svg = await drawSvg(code, {wasm, strict: true});
+window.receipt = {geometry, glb, invalid, corrupt, imports: WebAssembly.Module.imports(wasm).length,
+    png: [137,80,78,71,13,10,26,10].every((value, i) => png[i] === value),
+    svg: /<svg\b/.test(svg), noGlobal: typeof window.ScultaEngine === 'undefined'};
+""")
+    cases = observe_module(local, ("sculta.mjs", "sculta.wasm"), source, '<div></div>')
+    for case in cases:
+        facts = case["geometry"]
+        assert facts["ok"] and not facts["approximate"]
+        assert facts["watertight"] and facts["non_manifold_edges"] == 0
+        assert facts["size"] == [2, 3, 4] and facts["volume"] == 24 and facts["surface_area"] == 52
+        assert case["imports"] == 0
+        assert all(case[key] for key in ("glb", "png", "svg", "invalid", "corrupt", "noGlobal"))
+    output = ROOT / "test-results/browser-modules/sculta"
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "browser.json").write_text(json.dumps({
+        "schema": "makimono-sculta-browser/1", "module_sha256": receipt["module"]["sha256"],
+        "test_wasm_sha256": hashlib.sha256(wasm).hexdigest(), "cases": cases,
+    }, indent=2) + "\n", encoding="utf-8")
 
 
 def test_p2l_native_module(tmp_path):
@@ -1620,6 +1692,9 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
     assert plotly["href"] == "https://github.com/plotly/plotly.js" and len(plotly["version"]) == 7
     recast, = oss("recast")                                # several packages of one repository: one row
     assert recast["href"] == "https://github.com/isaac-mason/recast-navigation-js"
+    sculta, = oss("sculta")
+    assert sculta == {"name": "wrong-nebula/sculta", "version": "72f85d5", "license": "GPL-3.0-or-later",
+                      "href": "https://github.com/wrong-nebula/sculta"}
     every = oss()
     assert {row["href"] for row in oss("temml", "3dmol", "tone")} <= {row["href"] for row in every}
     assert all(set(row) == {"name", "version", "license", "href"} and row["href"] == f"https://github.com/{row['name']}" for row in every)
