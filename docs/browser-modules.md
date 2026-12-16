@@ -8,6 +8,81 @@ The exact ExcelJS npm release is the one in
 [Ironmate's existing lock](https://github.com/myon-bioinformatics/Ironmate/blob/83e3466785ea9408de9ffa755b8183341b092abc/package-lock.json).
 Ironmate's native OOXML implementation and Node ExcelJS oracle remain there.
 
+## Summoning cost: inspect before acquisition
+
+The summoning cost (口寄せの術コスト) is a **decision aid**, not a new energy unit
+or automatic install policy. Prefer a native browser API or an already available
+provider satisfying the same capability. A small module does not make a heavy
+model lightweight. Inspect the existing recipe and build receipt **without
+acquiring, building, importing or running the provider**:
+
+```sh
+python -S tools/build/browser-modules/build.py three /tmp/assets --plan
+python -S tools/build/browser-modules/build.py sculta /tmp/assets --plan
+python -S tools/build/browser-modules/build.py instantmesh /tmp/assets --plan
+# Example budget and hypothetical warm-operation estimate, not a measured Three.js result:
+python -S tools/build/browser-modules/build.py three /tmp/assets --plan \
+  --max-bytes 2000000 --max-joules 10 --estimated-joules 5 \
+  --estimate-basis "scenario: incremental 20 W for 0.25 s, warm CPU, one operation"
+```
+
+| Route | Meaning | Typical cases |
+| --- | --- | --- |
+| `esm` | Module recipe available; assess the actual workload | Three.js core, Shiki, fflate, Aseprite Canvas helper |
+| `esm-plus-assets` | A module alone does not provide the entire capability | Sculta, Recast, PSD2Live playback, DuckDB, Transformers, PixelSprite inference |
+| `esm-job-only` | ESM prepares a job; actual execution is external | FormFrame |
+| `asset-only` | Separate asset folder; not a standalone ESM | ONNX Runtime Web engine, DuckDB engine, sampled audio |
+| `no-esm-recipe` | No recipe registered in this builder (not proof of impossibility upstream) | InstantMesh, Make-It-Animatable, Blender |
+
+The JSON `decision` is `within-budget` (both caller-provided limits satisfied by
+reported module bytes and the caller-supplied energy estimate), `review`
+(missing/over-budget evidence or extra runtime/assets), or `no-standalone-esm`.
+It is advisory, not permission to execute, redistribute or upload.
+Raw/gzip bytes come from the existing `*.build.json` in the explicitly
+provided directory; a missing receipt is `null`, not zero. A receipt reports a
+previous build, not proof of current file integrity, startup time or memory.
+Module bytes exclude companion assets and caller data; folder raw bytes sum
+reported files and gzip is unavailable unless every file reports it. Compare the
+complete selected artifact closure, including optional samples when used.
+Do not add a second catalog or repeat acquisition just to compute this view.
+
+Keep these observation dimensions distinct:
+
+- **Acquisition**: cold download/installation and retained raw/compressed bytes;
+  warm local cache is a separate case (QueRyu/js_adopt, CCCC).
+- **Initialization**: import, Worker/WASM startup, model load, peak RAM/VRAM.
+- **Operation**: workload/input size, CPU and wall seconds, peak RAM/VRAM,
+  quality, and optional energy for that scope. Use yourself for available
+  environment/resource observations, BTK for browser evidence, SakAnalytics
+  for comparison and Aoi for integrated evidence. Do not add an observer or
+  energy calculator to MAKIMONO.
+- **Energy**: measured joules require a documented physical measurement
+  boundary; an estimate must state power/time basis, hardware, workload and
+  scope (cold/warm, one operation or a session).
+  [NagoyAction's existing CI estimator](https://github.com/myon-bioinformatics/NagoyAction/blob/386c10d7c9d1100d7fec6cf7bcacb27abb635001/README.md)
+  is for the specified CI runner/time basis only, not a GPU or local PC
+  measurement. Pass an externally established estimate and its basis to
+  `--estimated-joules` and `--estimate-basis`. Unknown joules remain null.
+  Never convert bytes directly to joules, add overlapping CPU/wall estimates
+  or use an estimate to claim hardware fit.
+
+For scale intuition these **hypothetical** incremental-power scenarios are
+arithmetic examples using power × duration, not provider benchmarks or default
+thresholds:
+
+| Scenario | Assumed incremental power | Assumed duration | Estimated energy |
+| --- | ---: | ---: | ---: |
+| Small already-loaded operation | 20 W | 0.05–0.5 s | 1–10 J |
+| Initialization/conversion | 50 W | 1–10 s | 50–500 J |
+| Local GPU inference | 150 W | 10–60 s | 1,500–9,000 J |
+
+A 333.2 MB compressed Windows bpy 4.3.0 download
+([PyPI file metadata](https://pypi.org/project/bpy/4.3.0/#files)) and a small
+ESM have very different acquisition costs, but execution joules cannot be
+inferred from their byte counts. Choose budgets for the consuming environment;
+record representative workload observations before assigning provider-specific
+energy estimates. No global arbitrary weights or fake measured values.
+
 ## Pyodide room composition
 
 `makimono.python_room_source()` is the canonical source of the browser

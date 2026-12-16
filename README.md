@@ -92,6 +92,7 @@ Generated modules and related assets can be emitted at build time and restored
 from a verified cache when the existing contract permits it. The declared
 source/build inputs and the expected output bytes are distinct evidence. No general package resolver or synchronization system is implemented here.
 The first optional asset recipes are [Tone.js and ExcelJS browser ES modules](docs/browser-modules.md); the existing player and independent Office oracle remain with their providers.
+[Summoning cost / 口寄せの術コスト](docs/browser-modules.md#summoning-cost-inspect-before-acquisition) inspects recipes, existing build receipt bytes and caller-supplied energy estimates against explicit budgets without fetching or executing providers.
 🧮 Temml, 🏹 Flechette, 🔢 numpy-ts, 🤗 Transformers.js (with its ONNX Runtime engine), 🦆 DuckDB-Wasm and 🎨 Shiki are delivered by the same builder; the guide says what each lane does and does not show.
 [Pixel art in the browser](docs/browser-modules.md#pixel-art-in-the-browser) covers Canvas drawing with Aseprite palettes and sprite sheets, plus optional PixelSprite generation.
 [FormFrame jobs from JavaScript](docs/browser-modules.md#formframe-jobs-from-javascript) prepares JSON for a separately installed 3D modeling and rendering CLI.
