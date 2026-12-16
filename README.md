@@ -95,6 +95,7 @@ The first optional asset recipes are [Tone.js and ExcelJS browser ES modules](do
 🧮 Temml, 🏹 Flechette, 🔢 numpy-ts, 🤗 Transformers.js (with its ONNX Runtime engine), 🦆 DuckDB-Wasm and 🎨 Shiki are delivered by the same builder; the guide says what each lane does and does not show.
 [Pixel art in the browser](docs/browser-modules.md#pixel-art-in-the-browser) covers Canvas drawing with Aseprite palettes and sprite sheets, plus optional PixelSprite generation.
 [FormFrame jobs from JavaScript](docs/browser-modules.md#formframe-jobs-from-javascript) prepares JSON for a separately installed 3D modeling and rendering CLI.
+[Image-to-mesh and humanoid rigging](docs/browser-modules.md#image-to-mesh-and-automatic-humanoid-rigging-external-providers) registers InstantMesh and Make-It-Animatable as separately installed external inference providers, not browser engines.
 Python can also [call a trusted local ES-module function through Node](docs/node-esm.md), using the locked CLI provider rather than another launcher.
 The same guide covers [Pyodide room composition](docs/browser-modules.md#pyodide-room-composition):
 PSWB assembles the UI and shared Worker transport with the canonical MAKIMONO

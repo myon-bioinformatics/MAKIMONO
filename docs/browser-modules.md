@@ -796,6 +796,93 @@ commit and blob identities. No generated bundles are committed. Preserve
 upstream license statements and bundled third-party notices; review bundled
 dependency notices before downstream publication.
 
+## Image-to-mesh and automatic humanoid rigging (external providers)
+
+[InstantMesh](https://github.com/TencentARC/InstantMesh) and
+[Make-It-Animatable](https://github.com/jasongzy/Make-It-Animatable) are
+registered **optional external providers**, not built-in Python dependencies,
+browser ESM build targets, or an installed MCP server. Reuse their original
+inference and export code from separately managed environments. No model
+weights, training data, examples, CUDA/Blender binaries or generated assets
+are included in MAKIMONO.
+
+| Provider | Reviewed source revision | Capability / original interface | Code license |
+| --- | --- | --- | --- |
+| InstantMesh | [08822c52](https://github.com/TencentARC/InstantMesh/tree/08822c52fdc399b93ea00e4fa9e596344ed52ccc) | Single image to textured or vertex-colored OBJ; [run.py](https://github.com/TencentARC/InstantMesh/blob/08822c52fdc399b93ea00e4fa9e596344ed52ccc/run.py) CLI | [Apache-2.0](https://github.com/TencentARC/InstantMesh/blob/08822c52fdc399b93ea00e4fa9e596344ed52ccc/LICENSE) |
+| Make-It-Animatable (v1) | [edbe5b8d](https://github.com/jasongzy/Make-It-Animatable/tree/edbe5b8ddda1cc4b45e54b8ccf383a264591de29) | Original humanoid rigging demo; `python app.py` | [MIT](https://github.com/jasongzy/Make-It-Animatable/blob/edbe5b8ddda1cc4b45e54b8ccf383a264591de29/LICENSE) |
+| Make-It-Animatable v2 | [10d2f2a0](https://github.com/jasongzy/Make-It-Animatable/tree/10d2f2a05452f44c9e757745e4311090810d0d55) | Mesh-only joint, skin-weight and pose prediction with Blender export; [app_v2.py](https://github.com/jasongzy/Make-It-Animatable/blob/10d2f2a05452f44c9e757745e4311090810d0d55/app_v2.py) local demo | [MIT](https://github.com/jasongzy/Make-It-Animatable/blob/10d2f2a05452f44c9e757745e4311090810d0d55/LICENSE) |
+
+For a caller-owned character sketch, prefer a clean view of the complete
+humanoid, with limbs visible and separated, and use the v2 mesh route as the
+initial handoff candidate:
+
+1. In the separately installed and pinned InstantMesh checkout, follow its
+   [environment and model instructions](https://github.com/TencentARC/InstantMesh/blob/08822c52fdc399b93ea00e4fa9e596344ed52ccc/README.md).
+   Its documented baseline uses Python 3.10+, PyTorch 2.1+ and CUDA 12.1+;
+   the reviewed CLI explicitly selects CUDA. Generate the mesh in a fresh
+   output directory using its native command:
+
+   ```sh
+   python run.py configs/instant-mesh-large.yaml /path/to/character.png --output_path /path/to/generated --export_texmap
+   ```
+
+   Expect `/path/to/generated/instant-mesh-large/meshes/character.obj` and
+   its referenced material/texture files. Keep these together. Without
+   `--export_texmap`, the provider instead writes vertex colors; do not
+   assume that all subsequent tools preserve either type of color.
+
+2. In a separate Make-It-Animatable v2 checkout at the revision above
+   (including its pinned submodules), follow the
+   [installation and weight instructions](https://github.com/jasongzy/Make-It-Animatable/blob/10d2f2a05452f44c9e757745e4311090810d0d55/README.md).
+   Its [requirements](https://github.com/jasongzy/Make-It-Animatable/blob/10d2f2a05452f44c9e757745e4311090810d0d55/requirements.txt)
+   specify Python 3.11 in the setup notes, PyTorch 2.8, CUDA 12.9 wheels
+   and Blender's `bpy`. Do not merge this environment with InstantMesh
+   or MAKIMONO. Start the mesh-only demo with `python app_v2.py`.
+   Keep the service private (the reviewed demo binds all interfaces).
+   Give it a local mesh; the source loads via trimesh and rejects
+   missing input and meshes without faces. Choose an appropriate rest pose,
+   run inference, inspect joints/weights, then use its Blender export.
+   The reviewed mesh output is FBX (potentially zipped for download);
+   the demo uses FBX2glTF for a GLB preview. Do not treat a preview as
+   proof that the exported skin, materials, transforms or motions survive.
+
+3. Use a rights-cleared local Blender/glTF export when a browser needs GLB.
+   The existing [Three.js recipe](#optional-sketch-3d-and-motion-modules)
+   supplies the WebGL core, not the GLTFLoader/FBXLoader add-ons. Select the
+   official matching loader only when a concrete consumer needs it; do not
+   introduce a parser, custom skinning player or a second engine. PSWB
+   handles placement and rich Markdown + TOON, and CCCC handles verified
+   bytes. DRAgoWing may visualize quantitative geometry/rig observations;
+   BTK owns actual browser evidence. A terminal fallback is metadata or a
+   still image, not interactive 3D.
+
+The source licenses above are distinct from the weight licenses: the
+[InstantMesh model card](https://huggingface.co/TencentARC/InstantMesh)
+and [Make-It-Animatable model card](https://huggingface.co/jasongzy/Make-It-Animatable)
+label their repositories Apache-2.0. Review the selected weight revisions,
+all dependency and backbone terms (including Zero123++, Hunyuan3D 2.1),
+Mixamo assets and export tooling separately. MAKIMONO must not automatically download or redistribute any of these assets.
+InstantMesh may download missing weights at inference time; provision reviewed,
+matching local weights before an offline run. Provider demos are optional remote
+services; never upload caller artwork without explicit permission.
+
+Before calling the handoff implemented, record exact source and model
+identities via the existing QueRyu/CCCC provenance path. Run a small
+rights-cleared humanoid sketch through both real providers, preserving
+OBJ material files, and check nonempty finite mesh vertices/faces,
+positive dimensions, coordinate/scale agreement, an acyclic joint hierarchy,
+finite nonnegative skin weights normalized per influenced vertex (with a
+declared tolerance), a deformed frame and material/texture retention.
+Reject missing or corrupt images, empty/unsupported meshes and failed
+exports; keep model-load, inference, conversion and export durations,
+peak VRAM and the actual artifacts distinct. For a browser consumer,
+test a local exported model, animation and failed asset load with BTK at
+320/1280 px in both themes. The existing optional browser modules and
+standard-library Python runtime remain unchanged. No such GPU or browser
+handoff has been executed for this registration: the advertised generation
+times, suitability for every humanoid or a particular GPU, and zero-cost
+hosted execution are not guarantees.
+
 ### Live2D: external generation and native WebGL player
 
 [Live2D From Image v1.0](https://github.com/shino369/live2d-from-image/releases/tag/v1.0)
