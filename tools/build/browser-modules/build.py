@@ -89,7 +89,7 @@ ADOPTED = {
     # installed dependencies, samples, model weights or external execution.
     "mediabunny": {
         "origin": {"source": "npm", "package": "mediabunny", "version": "1.65.2",
-                   "license": "MPL-2.0", "license_reviewed": True,
+                   "license": "MPL-2.0",
                    "tarball_integrity": "sha512-goZpibvo/5hkc/56WVNm93Ini+o7K4y8aXA20c/BN1B+m3L5aHQa8MTvO+S1APg/YI8kMILtrX6QCqUtxLW7bA=="},
         "files": {"mediabunny": ("dist/bundles/mediabunny.min.mjs", "assets/mediabunny/mediabunny.min.mjs"),
                   "mediabunny-license": ("LICENSE", "assets/mediabunny/LICENSE")},
