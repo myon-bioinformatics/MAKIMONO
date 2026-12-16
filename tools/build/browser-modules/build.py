@@ -36,6 +36,18 @@ _RECAST_ORIGINS = {
 }
 
 ADOPTED = {
+    # Sculta's original GPL source is a standalone browser/Worker module.
+    # The matching WASM is acquired separately by an explicit caller or test;
+    # never publish either asset in MAKIMONO's CI artifacts.
+    "sculta": {
+        "origin": {"source": None, "repository": "wrong-nebula/sculta", "license": "GPL-3.0-or-later",
+                   "license_reviewed": True, "ref": "72f85d57e766fcaab7cf7d23e638c77cd653566a"},
+        "files": {"sculta": ("lib/edge.mjs", "assets/sculta/edge.mjs"),
+                  "sculta-license": ("LICENSE", "assets/sculta/LICENSE")},
+        "git_blobs": {"sculta": "8954955b60d37eeaae7a0f0d356192aa1d051f5a",
+                      "sculta-license": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"},
+        "output": "sculta.mjs", "native": True,
+    },
     "recast": {
         "origin": _RECAST_ORIGINS["core"],
         "origins": {

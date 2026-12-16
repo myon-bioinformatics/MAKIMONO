@@ -857,6 +857,88 @@ repeated build, missing factory rejection, real WASM initialization,
 synthetic mesh path and outside-mesh lookup at both viewport sizes/themes.
 No actual result or downstream publication is claimed before that lane runs.
 
+## Sculta: optional native ESM for headless 3D geometry
+
+[Sculta v0.4.7](https://github.com/wrong-nebula/sculta/releases/tag/v0.4.7)
+(`sculta-3d@0.4.7`) is registered at the release commit
+[`72f85d57e766fcaab7cf7d23e638c77cd653566a`](https://github.com/wrong-nebula/sculta/tree/72f85d57e766fcaab7cf7d23e638c77cd653566a),
+not the development branch. Its Rust engine owns constructive solid geometry,
+named parts, strict geometric invariants, mesh export, software PNG rendering
+and SVG engineering drawings. The
+[provider's embedding guide](https://github.com/wrong-nebula/sculta/blob/72f85d57e766fcaab7cf7d23e638c77cd653566a/docs/how-to/embed-wasm-js.md)
+documents its own ESM, sessions and matching WASM runtime.
+
+```sh
+python -S tools/build/browser-modules/build.py sculta /tmp/sculta-local --adopt-tool "$ADOPT"
+```
+
+The existing native adoption path emits `sculta.mjs` (unchanged upstream
+`lib/edge.mjs`), `sculta.LICENSE.txt` and `sculta.build.json` with source
+identity, byte counts, gzip size and SHA-256. No npm install, esbuild,
+wrapper, or default Python/JS dependency is needed. The GPL-3.0-or-later
+[source license](https://github.com/wrong-nebula/sculta/blob/72f85d57e766fcaab7cf7d23e638c77cd653566a/LICENSE)
+is retained and the reviewed opt-in is recorded in js_adopt. This local
+source-only recipe is not a license change for MAKIMONO or clearance to
+redistribute a combined application. Do not auto-vendor or publish the
+module or binary with MAKIMONO's MIT assets; review the downstream
+distribution and corresponding-source obligations separately.
+
+The caller must supply the matching official
+[`wasm/sculta.wasm`](https://github.com/wrong-nebula/sculta/blob/72f85d57e766fcaab7cf7d23e638c77cd653566a/wasm/sculta.wasm)
+from the same revision (or independently verified matching package).
+The recipe does not embed or emit it. The pinned Git blobs and independently
+observed local byte identities are:
+
+| Input | Git blob | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `lib/edge.mjs` | `8954955b60d37eeaae7a0f0d356192aa1d051f5a` | 22,298 | `92266aa9367e2fc7bfa6eef76a8d174ca5236ca58e003b20ac47a6992d2325ec` |
+| `wasm/sculta.wasm` | `48c3e1498bf185e954d1af8a9bd56edf15ae418a` | 1,897,134 | `76df81ba667b6898eddcbcb01b4a6c48aeb30330da7efc617ee4e3070bde3282` |
+
+These are the actual files inspected, not the README's approximate WASM
+footprint or an npm tarball size. Use local, version-matched assets and
+an explicit WASM source in browser/Worker callers:
+
+```js
+import {loadSculta} from "./sculta.mjs";
+const engine = await loadSculta(fetch("./sculta.wasm"));
+const session = engine.createSession();
+try {
+    session.eval("part = box(2, 3, 4)", {strict: true});
+    const geometry = session.invariants("part");
+    const glb = session.exportBytes("glb");
+} finally {
+    session.free();
+}
+```
+
+For Node/Deno/CLI/MCP, prefer the separately supplied official package or
+native release instead of rebuilding the Rust engine or wrapping its
+existing process interface. The package's Node entry loads its own WASM,
+and the external MCP exposes `eval`, `inspect`, `tx`, and `export`;
+no new MAKIMONO tool registration or automatic installation is required.
+Use strict mode, report provider errors, and do not export approximate
+Boolean results as exact geometry.
+
+DRAgoWing can consume geometry observations (bounding box, volume, area,
+topology and units) for figures; a separately selected Three.js module
+can display GLB models. PSWB assembles Markdown+TOON, HTML, and asset
+placement; Ironmate and CCCC retain their existing document and byte
+responsibilities. No 3D engine, parser, terminal WebGL renderer, model,
+page, or workflow is duplicated. The terminal fallback is the semantic
+geometry facts or the PNG/SVG reference, not a claim of live 3D rendering.
+
+The existing optional browser lane acquires both GPL assets into its
+temporary workspace, verifies the source identity, tests a real
+2×3×4 box (volume 24, surface area 52, watertight, no non-manifold edges),
+GLB/PNG/SVG output, corrupt WASM and invalid script rejection, and checks
+320/1280 px in both themes. Only its JSON observation (not the GPL assets)
+is written beneath `test-results/browser-modules/sculta/`.
+A local Node 24.24 smoke run against the pinned original bytes independently
+confirmed these geometry/export and negative-input results. A verified local
+js_adopt receipt also produced byte-identical repeated native builds
+(22,298 bytes; 5,633 gzip bytes). Local Chromium was unavailable; the actual
+browser CI, native CLI, and MCP interoperability are separate acceptance checks.
+
 ### Additional visual-reference intake
 
 [User-provided X video reference](https://x.com/ut_codex/status/2132332279272006017/video/1):
