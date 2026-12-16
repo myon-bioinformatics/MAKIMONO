@@ -31,6 +31,11 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
     assert plan("sculta", out)["route"] == "esm-plus-assets"
     assert plan("formframe", out)["route"] == "esm-job-only"
+    for name in ("mediabunny", "tone-midi", "osmd", "gifenc"):
+        media = plan(name, out, max_bytes=2_000_000, max_joules=10)
+        assert media["route"] == "esm" and media["artifact"] is None
+        assert set(media["reasons"]) == {"receipt-unavailable", "energy-estimate-unavailable"}
+    assert not out.exists()
     out.mkdir()
     receipt = out / "three.build.json"
     record = {"schema": "makimono-three-build/1",
@@ -97,6 +102,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe",
+                                  "mediabunny", "tone-midi", "osmd", "gifenc",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "sculta",
                                   *RECORDINGS, *STAMPS])
@@ -124,6 +130,10 @@ def test_adopted_receipt_contract(name, tmp_path):
 
 
 @pytest.mark.parametrize("name,command,license_id", [
+    ("mediabunny", "add-npm", "MPL-2.0"),
+    ("tone-midi", "add-npm", "MIT"),
+    ("osmd", "add-npm", "BSD-3-Clause"),
+    ("gifenc", "add", "MIT"),
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
@@ -609,6 +619,7 @@ assert.equal(typeof tone.loaded, 'function');
     check_mermaid_browser(output)
     check_formframe_browser(tmp_path / "formframe", tool, output)
     check_design_modules(output / "design", tool)
+    check_media_modules(tmp_path / "media", output / "media", tool)
     check_recast_browser(tmp_path / "recast", tool, output)
     check_pixel_art(tmp_path / "pixels", tool, output / "pixel-art")
 
@@ -1074,6 +1085,186 @@ window.receipt = {
     }, indent=2) + "\n", encoding="utf-8")
 
 
+def check_media_modules(tmp, evidence, tool):
+    """Exercise only small local media, with actual delivered modules and the existing browser lane."""
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    names = ("mediabunny", "tone-midi", "osmd", "gifenc")
+    output = tmp / "built"
+    evidence.mkdir(parents=True, exist_ok=True)
+    costs = {}
+    for name in names:
+        root = tmp / name
+        builder["prepare_adopted"](name, root, tool)
+        receipt = builder["build_adopted"](name, output, root, tool)
+        assert builder["build_adopted"](name, tmp / "repeat", root, tool) == receipt
+        provider = builder["ADOPTED"][name]
+        metrics = receipt["module" if provider.get("native") else "bundle"]
+        data = (output / provider["output"]).read_bytes()
+        assert metrics["bytes"] == len(data) and metrics["sha256"] == hashlib.sha256(data).hexdigest()
+        assert (output / f"{name}.LICENSE.txt").stat().st_size > 0
+        if provider.get("native"):
+            assert data == (root / provider["files"][name][1]).read_bytes()
+        plan = builder["summoning_plan"]
+        costs[name] = plan(name, output, max_bytes=2_000_000, max_joules=10)
+        assert costs[name]["route"] == "esm" and costs[name]["decision"] == "review"
+        assert costs[name]["artifact"]["raw_bytes"] == len(data)
+        assert costs[name]["estimated_joules"] is None
+        assert "energy-estimate-unavailable" in costs[name]["reasons"]
+        assert "byte-budget-exceeded" in plan(name, output, max_bytes=len(data)-1)["reasons"]
+        assert plan(name, output, max_bytes=len(data), max_joules=10,
+                    estimated_joules=1, estimate_basis="hypothetical test scenario: 2 W * 0.5 s")["decision"] == "within-budget"
+        # Keep evidence, not redistributable provider binaries (MPL source and bundled notices need review).
+        shutil.copyfile(output / f"{name}.build.json", evidence / f"{name}.build.json")
+    xml = """<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0"><work><work-title>Studio fixture</work-title></work>
+<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+<part id="P1"><measure number="1"><attributes><divisions>1</divisions>
+<key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>
+<clef><sign>G</sign><line>2</line></clef></attributes>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>
+<note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><type>half</type></note>
+</measure></part></score-partwise>"""
+    source = entry_module({name: "./" + builder["ADOPTED"][name]["output"] for name in names}, """
+const import_ms = {}, operation_ms = {};
+const timedImport = async name => {
+    const started = performance.now();
+    const value = await load(name);
+    import_ms[name] = performance.now() - started;
+    return value;
+};
+const refuse = async f => { try { await f(); return false; } catch { return true; } };
+const {Midi} = await timedImport("tone-midi");
+let started = performance.now();
+const midi = new Midi();
+midi.header.setTempo(120);
+const track = midi.addTrack();
+track.name = "Studio";
+track.addNote({midi:60, ticks:0, durationTicks:240, velocity:0.5});
+track.addNote({midi:67, ticks:240, durationTicks:480, velocity:1});
+const midiBytes = midi.toArray();
+const restored = new Midi(midiBytes);
+const midiResult = {name: restored.tracks[0].name, tempo: restored.header.tempos[0].bpm,
+    notes: restored.tracks[0].notes.map(n => [n.midi, n.ticks, n.durationTicks, n.velocity]),
+    bytes: midiBytes.length, bad: await refuse(() => new Midi(Uint8Array.of(0,1)))};
+operation_ms["tone-midi"] = performance.now() - started;
+
+const {OpenSheetMusicDisplay} = await timedImport("osmd");
+started = performance.now();
+const root = document.getElementById("score");
+const score = new OpenSheetMusicDisplay(root, {backend:"svg", autoResize:false, drawTitle:true});
+await score.load(input.xml);
+score.render();
+const osmdResult = {svg:root.querySelectorAll("svg").length,
+    paths:root.querySelectorAll("svg path").length,
+    title:root.textContent.includes("Studio fixture")};
+osmdResult.bad = await refuse(() => score.load(new DOMParser().parseFromString("<bad/>", "application/xml")));
+operation_ms.osmd = performance.now() - started;
+
+const {GIFEncoder, quantize, applyPalette} = await timedImport("gifenc");
+started = performance.now();
+const encoder = GIFEncoder();
+for (const color of [[255,0,0,255], [0,0,255,255]]) {
+    const rgba = new Uint8Array([...color,...color,...color,...color]);
+    const palette = quantize(rgba, 2);
+    encoder.writeFrame(applyPalette(rgba,palette),2,2,{palette,delay:100,repeat:0});
+}
+encoder.finish();
+const gifBytes = encoder.bytes();
+const decoder = new ImageDecoder({type:"image/gif", data:gifBytes});
+await decoder.tracks.ready;
+const frames = decoder.tracks.selectedTrack.frameCount;
+const canvas = document.createElement("canvas");
+canvas.width = canvas.height = 2;
+const ctx = canvas.getContext("2d");
+const pixels = [], durations = [];
+for (let i=0;i<frames;i++) {
+    const {image} = await decoder.decode({frameIndex:i});
+    ctx.drawImage(image,0,0);
+    pixels.push([...ctx.getImageData(0,0,1,1).data]);
+    durations.push(image.duration);
+    image.close();
+}
+decoder.close();
+const gifResult = {header:new TextDecoder().decode(gifBytes.subarray(0,6)),
+    trailer:gifBytes.at(-1), bytes:gifBytes.length, frames, pixels, durations};
+operation_ms.gifenc = performance.now() - started;
+
+const {Output, BufferTarget, WavOutputFormat, WebMOutputFormat, AudioBufferSource,
+       CanvasSource, Input, BufferSource, WAVE, WEBM, canEncodeVideo} = await timedImport("mediabunny");
+started = performance.now();
+const audioTarget = new BufferTarget();
+const wav = new Output({format:new WavOutputFormat(),target:audioTarget});
+const audio = new AudioBufferSource({codec:"pcm-s16"});
+wav.addAudioTrack(audio);
+const buffer = new AudioBuffer({length:800,numberOfChannels:1,sampleRate:8000});
+buffer.getChannelData(0).fill(0.25);
+await wav.start();
+await audio.add(buffer);
+audio.close();
+await wav.finalize();
+const audioInput = new Input({formats:[WAVE],source:new BufferSource(audioTarget.buffer)});
+const wavResult = {bytes:audioTarget.buffer.byteLength, duration:await audioInput.computeDuration(),
+    audio:!!(await audioInput.getPrimaryAudioTrack())};
+audioInput.dispose();
+const badInput = new Input({formats:[WAVE],source:new BufferSource(new Uint8Array(64))});
+wavResult.bad = await refuse(() => badInput.getFormat());
+badInput.dispose();
+operation_ms["mediabunny-wav"] = performance.now() - started;
+
+started = performance.now();
+const supported = await canEncodeVideo("vp8",{width:32,height:32,bitrate:100000});
+let videoResult = {supported};
+if (supported) {
+    const videoTarget = new BufferTarget();
+    const webm = new Output({format:new WebMOutputFormat(),target:videoTarget});
+    canvas.width = canvas.height = 32;
+    const video = new CanvasSource(canvas,{codec:"vp8",bitrate:100000});
+    webm.addVideoTrack(video);
+    await webm.start();
+    ctx.fillStyle = "red"; ctx.fillRect(0,0,32,32); await video.add(0,0.1);
+    ctx.fillStyle = "blue"; ctx.fillRect(0,0,32,32); await video.add(0.1,0.1);
+    video.close();
+    await webm.finalize();
+    const videoInput = new Input({formats:[WEBM],source:new BufferSource(videoTarget.buffer)});
+    videoResult = {supported, bytes:videoTarget.buffer.byteLength,
+        video:!!(await videoInput.getPrimaryVideoTrack()), duration:await videoInput.computeDuration()};
+    videoInput.dispose();
+}
+operation_ms["mediabunny-webm"] = performance.now() - started;
+window.receipt = {secure:window.isSecureContext, import_ms, operation_ms, midi:midiResult,
+    osmd:osmdResult, gif:gifResult, wav:wavResult, webm:videoResult};
+""", data={"xml": xml})
+    cases = observe_module(output, tuple(builder["ADOPTED"][name]["output"] for name in names), source,
+                           '<main><div id="score" style="width:280px"></div></main>', secure=True)
+    for row in cases:
+        assert row["secure"]
+        assert set(row["import_ms"]) == set(names)
+        assert all(ms >= 0 for ms in (*row["import_ms"].values(), *row["operation_ms"].values()))
+        midi = row["midi"]
+        assert midi["name"] == "Studio" and midi["tempo"] == pytest.approx(120)
+        assert [n[:3] for n in midi["notes"]] == [[60, 0, 240], [67, 240, 480]]
+        assert [n[3] for n in midi["notes"]] == pytest.approx([0.5, 1], abs=1/127)
+        assert midi["bytes"] > 0 and midi["bad"]
+        assert row["osmd"]["svg"] > 0 and row["osmd"]["paths"] > 0
+        assert row["osmd"]["title"] and row["osmd"]["bad"]
+        gif = row["gif"]
+        assert (gif["header"], gif["trailer"], gif["frames"]) == ("GIF89a", 59, 2)
+        assert gif["pixels"] == [[255, 0, 0, 255], [0, 0, 255, 255]]
+        assert gif["durations"] == [100_000, 100_000]
+        assert row["wav"]["audio"] and row["wav"]["bytes"] > 1600 and row["wav"]["bad"]
+        assert row["wav"]["duration"] == pytest.approx(0.1, abs=0.001)
+        # Unsupported native codecs remain explicit; never report an unexecuted conversion as success.
+        if row["webm"]["supported"]:
+            assert row["webm"]["video"] and row["webm"]["bytes"] > 0
+            assert row["webm"]["duration"] == pytest.approx(0.2, abs=0.02)
+    (evidence / "media.browser.json").write_text(json.dumps({
+        "schema": "makimono-media-browser/1", "costs": costs, "cases": cases,
+        "scope": "routed local assets, per-page import and bounded operation wall milliseconds",
+        "ram_bytes": None, "vram_bytes": None, "joules": None, "acquisition_ms": None,
+    }, indent=2) + "\n", encoding="utf-8")
+
+
 def check_design_modules(output, tool):
     """Use the existing optional browser lane; build only once and compose native exports."""
     names = ("three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion")
@@ -1163,7 +1354,7 @@ window.receipt = {
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def observe_module(output, module, source, markup, css="", *, software_gl=False, absent=None):
+def observe_module(output, module, source, markup, css="", *, software_gl=False, absent=None, secure=False):
     """Observe the exact delivered module in the existing Chromium test lane.
 
     ``absent`` names a folder (below the page) the host does not serve: requests there are answered 404 and listed
@@ -1171,7 +1362,7 @@ def observe_module(output, module, source, markup, css="", *, software_gl=False,
     from playwright.sync_api import sync_playwright
     import pysaiyanweboo as ui
 
-    origin = "http://module-fixture.test"
+    origin = "https://module-fixture.test" if secure else "http://module-fixture.test"
     names = (module,) if isinstance(module, str) else module
     bundles = {origin + "/nested/" + name: (output / name).read_bytes() for name in names}
     args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
@@ -1773,6 +1964,8 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
     sculta, = oss("sculta")
     assert sculta == {"name": "wrong-nebula/sculta", "version": "72f85d5", "license": "GPL-3.0-or-later",
                       "href": "https://github.com/wrong-nebula/sculta"}
+    assert [row["name"] for row in oss("mediabunny", "tone-midi", "osmd", "gifenc")] == [
+        "Vanilagy/mediabunny", "Tonejs/Midi", "opensheetmusicdisplay/opensheetmusicdisplay", "mattdesl/gifenc"]
     every = oss()
     assert {row["href"] for row in oss("temml", "3dmol", "tone")} <= {row["href"] for row in every}
     assert all(set(row) == {"name", "version", "license", "href"} and row["href"] == f"https://github.com/{row['name']}" for row in every)

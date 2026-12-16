@@ -918,6 +918,71 @@ commit and blob identities. No generated bundles are committed. Preserve
 upstream license statements and bundled third-party notices; review bundled
 dependency notices before downstream publication.
 
+## Lightweight media studios (optional ESMs)
+
+Prefer the browser's existing APIs (Canvas, Web Audio, MediaRecorder,
+WebCodecs, Blob) when they meet the requested output. The following are
+individual, on-demand recipes, not a combined studio runtime. They do not
+require a Python package, Node at runtime, an inference model or a separately
+installed codec. Native browser codec availability still varies; test the
+required codec on the actual browser and secure context before enabling export.
+
+| Recipe | Pinned source | Output and scope |
+| --- | --- | --- |
+| `mediabunny` | [Mediabunny 1.65.2](https://github.com/Vanilagy/mediabunny/tree/v1.65.2), MPL-2.0 | `mediabunny.mjs`, unchanged upstream ESM; container/audio/video I/O, browser codecs and PCM, no optional codec extensions |
+| `tone-midi` | [Tonejs/Midi](https://github.com/Tonejs/Midi), npm 2.0.28, MIT | `tone-midi.mjs`, `Midi` for Standard MIDI file read/write; no synthesizer |
+| `osmd` | [OpenSheetMusicDisplay 2.3.1](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/tree/2.3.1), BSD-3-Clause | `osmd.mjs`, `OpenSheetMusicDisplay` for MusicXML notation as SVG; load only when needed |
+| `gifenc` | [gifenc 1.0.3](https://github.com/mattdesl/gifenc/tree/15e2c3e65ed03c977b42fec48de59b05ee9b9f54), MIT | `gifenc.mjs`, unchanged upstream ESM, palette quantization and GIF frame encoding from Canvas pixels |
+
+Adopt with the existing js_adopt tool and its CCCC cache; npm releases
+have exact tarball pins in the recipe, Git files have pinned blob SHAs.
+The two UMD distributions are wrapped by the existing pinned esbuild, not
+loaded with a script tag or resolved with an additional npm install.
+
+```sh
+# Use an existing canonical QueRyu js_adopt checkout.
+# Native ESMs need no npm ci. For tone-midi and osmd only:
+npm ci --prefix tools/build/browser-modules --ignore-scripts
+for name in mediabunny tone-midi osmd gifenc; do
+  python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan
+  python -S tools/build/browser-modules/build.py "$name" /tmp/assets --adopt-tool "$JS_ADOPT"
+  python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan --max-bytes 2000000 --max-joules 10
+done
+```
+
+The byte/J limits above are example budgets, not defaults. The emitted
+`*.build.json` supplies delivered raw/gzip bytes and SHA-256, not the
+cold npm archive transfer or RAM/VRAM. An energy estimate without a
+hardware and workload basis stays null. The existing Chromium lane
+records cold per-page module imports and small local operations: MIDI
+round trip, MusicXML/SVG, two GIF frames with browser-decoded pixels and
+delays, PCM WAV and (when available) VP8 WebM. The cost receipts and
+`media.browser.json` use that lane; network acquisition, memory, physical
+joules and the RTX 2070 SUPER/M1 devices remain unmeasured. A codec not
+available is recorded as such, not a passed encode. Do not extrapolate a
+tiny fixture to long/HD video. For scale, one 1920×1080 RGBA frame
+is 8,294,400 bytes before encoding; do not retain every frame at once.
+
+The canonical production roles stay separate:
+
+- PSWB composes existing studio UI, previews, input/output and lazy calls
+  (no new page). [SSIS note-plan calculations](https://github.com/myon-bioinformatics/SciSeqInfSuites/blob/d3ea3b8b31e291b16fbfb7d41443926fa25e106c/ssislib/signal.py)
+  and the existing Tone playback remain the music computation and sound.
+- [Ironmate MusicXML](https://github.com/myon-bioinformatics/Ironmate/blob/6beac7b30aa6f20ca0962ddbf903d5cf2aec04a5/ironlib/music_xml.py)
+  owns score serialization; OSMD supplies only browser notation rendering.
+- [DRAgoWing GIF](https://github.com/myon-bioinformatics/DRAgoWing/blob/afab3a643109ac9e127a0000ad46c384523cc1b0/draglib/gif.py)
+  retains the existing Python renderer; gifenc serves the browser-only
+  Canvas-to-GIF path. Use native Canvas for static images and existing
+  animation modules for frames. Mediabunny provides file packaging, not
+  a new timeline, rendering engine or playback UI.
+
+CI retains only media observation and build receipts, not the provider
+binaries. For local use the builder emits the upstream license beside each
+module. Before downstream redistribution, review bundled dependency notices
+(e.g. MIDI and OSMD dependencies) and preserve the applicable source access
+and license notices, including Mediabunny's MPL-covered source. A recipe
+registration or successful browser case is not redistribution clearance.
+
 ## Image-to-mesh and automatic humanoid rigging (external providers)
 
 [InstantMesh](https://github.com/TencentARC/InstantMesh) and

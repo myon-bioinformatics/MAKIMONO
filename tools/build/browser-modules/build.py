@@ -85,6 +85,41 @@ _RECAST_ORIGINS = {
 }
 
 ADOPTED = {
+    # Media studios: local, opt-in browser distributions; no codec plugins,
+    # installed dependencies, samples, model weights or external execution.
+    "mediabunny": {
+        "origin": {"source": "npm", "package": "mediabunny", "version": "1.65.2",
+                   "license": "MPL-2.0", "license_reviewed": True,
+                   "tarball_integrity": "sha512-goZpibvo/5hkc/56WVNm93Ini+o7K4y8aXA20c/BN1B+m3L5aHQa8MTvO+S1APg/YI8kMILtrX6QCqUtxLW7bA=="},
+        "files": {"mediabunny": ("dist/bundles/mediabunny.min.mjs", "assets/mediabunny/mediabunny.min.mjs"),
+                  "mediabunny-license": ("LICENSE", "assets/mediabunny/LICENSE")},
+        "output": "mediabunny.mjs", "native": True,
+    },
+    "tone-midi": {
+        "origin": {"source": "npm", "package": "@tonejs/midi", "version": "2.0.28", "license": "MIT",
+                   "tarball_integrity": "sha512-RII6YpInPsOZ5t3Si/20QKpNqB1lZ2OCFJSOzJxz38YdY/3zqDr3uaml4JuCWkdixuPqP1/TBnXzhQ39csyoVg=="},
+        "files": {"tone-midi": ("build/Midi.js", "assets/tone-midi/Midi.js"),
+                  "tone-midi-license": ("LICENSE.md", "assets/tone-midi/LICENSE.md")},
+        "output": "tone-midi.mjs", "exports": ("Midi",),
+        "entry": "import midi from './assets/tone-midi/Midi.js';\nexport const {Midi} = midi;\n",
+    },
+    "osmd": {
+        "origin": {"source": "npm", "package": "opensheetmusicdisplay", "version": "2.3.1", "license": "BSD-3-Clause",
+                   "tarball_integrity": "sha512-0mvP1KzFFi3/oYdOmsHqGbvFRxWiThkC9TAeGJPFWPHxD4HbfPXXqoDy+jCQr/dBNGnFKxeYeYwD3Cipgyz+Sg=="},
+        "files": {"osmd": ("build/opensheetmusicdisplay.min.js", "assets/osmd/opensheetmusicdisplay.min.js"),
+                  "osmd-license": ("LICENSE", "assets/osmd/LICENSE")},
+        "output": "osmd.mjs", "exports": ("OpenSheetMusicDisplay",),
+        "entry": "import osmd from './assets/osmd/opensheetmusicdisplay.min.js';\nexport const {OpenSheetMusicDisplay} = osmd;\n",
+    },
+    "gifenc": {
+        "origin": {"source": None, "repository": "mattdesl/gifenc", "license": "MIT",
+                   "ref": "15e2c3e65ed03c977b42fec48de59b05ee9b9f54"},
+        "files": {"gifenc": ("dist/gifenc.esm.js", "assets/gifenc/gifenc.esm.js"),
+                   "gifenc-license": ("LICENSE.md", "assets/gifenc/LICENSE.md")},
+        "git_blobs": {"gifenc": "355398b71912ee5b88ea663d4ae567b89ccefcac",
+                     "gifenc-license": "a8eef15abe12c7b14f8a6e940f1a3e8bba1c4091"},
+        "output": "gifenc.mjs", "native": True,
+    },
     # Sculta's original GPL source is a standalone browser/Worker module.
     # The matching WASM is acquired separately by an explicit caller or test;
     # never publish either asset in MAKIMONO's CI artifacts.
@@ -941,6 +976,8 @@ def oss(*names):
 
     # 🐙 where each npm release is developed: its registry metadata's GitHub repository
     github = {"tone": "Tonejs/Tone.js", "shiki": "shikijs/shiki", "roughjs": "pshihn/rough", "motion": "motiondivision/motion",
+              "mediabunny": "Vanilagy/mediabunny", "@tonejs/midi": "Tonejs/Midi",
+              "opensheetmusicdisplay": "opensheetmusicdisplay/opensheetmusicdisplay",
               "exceljs": "exceljs/exceljs", "mermaid": "mermaid-js/mermaid", "3dmol": "3dmol/3Dmol.js",
               "fflate": "101arrowz/fflate", "wavesurfer.js": "katspaugh/wavesurfer.js", "temml": "ronkok/Temml",
               "@uwdata/flechette": "uwdata/flechette", "numpy-ts": "dupontcyborg/numpy-ts",
@@ -1086,7 +1123,7 @@ def build_adopted(name, out, adopt_root, adopt_tool):
                   "sha256": hashlib.sha256(data).hexdigest()}
         return _write_report(out / f"{name}.build.json", {
             "schema": f"makimono-{name}-build/1", "native": True, "module": module,
-            "sources": sources, "git_blobs": provider["git_blobs"]})
+            "sources": sources, **({"git_blobs": provider["git_blobs"]} if "git_blobs" in provider else {})})
     original_path = adopt_root / sources[name]["destination"]
     _bundle(adopted_entry(provider, original_path), target, cwd=adopt_root,
             exports=provider["exports"], absent=provider.get("absent"))
