@@ -83,6 +83,53 @@ inferred from their byte counts. Choose budgets for the consuming environment;
 record representative workload observations before assigning provider-specific
 energy estimates. No global arbitrary weights or fake measured values.
 
+### Near-zero marginal reuse: OLNM and existing local providers
+
+[OneLaunchNumerousModules (OLNM)](https://github.com/myon-bioinformatics/OneLaunchNumerousModules)
+is a distinct **local standard-library Python route**, not a heavy external
+engine. Its canonical [single file](https://github.com/myon-bioinformatics/OneLaunchNumerousModules/blob/82fe9f1f67bc6a724fe6a66c7c86d797477e9763/olnm.py)
+requires no additional runtime Python packages
+([project metadata](https://github.com/myon-bioinformatics/OneLaunchNumerousModules/blob/82fe9f1f67bc6a724fe6a66c7c86d797477e9763/pyproject.toml)).
+If the verified file and Python are already present, incremental acquisition,
+install and dependency cost for its own local operations is effectively zero;
+a new process and its work still consume time and energy.
+
+A local copy of that exact Git blob (`fce07d69bdcf967bb83c9e13d1f43ee083dad748`)
+was checked on 2026-12-16. It is 191,287 UTF-8 bytes (59,340 gzip bytes, Python
+gzip default level, mtime=0); SHA-256
+`6fbcada92eab8eb48ab063d42badebf1d27a814eef98890c5f019b09be10ce5b`.
+Linux x86-64, Python 3.12.16, isolated temporary HOME/OLNM_HOME/DIAL_FILE,
+`python -I -S -B`, 20 samples per command after one warm-up, rotating case
+order; fresh Python process per sample, local warm file cache, stdout/stderr
+captured. All returned zero, calculator returned 42 and HOME remained empty.
+
+| Local invocation | Median wall ms | Median child CPU ms |
+| --- | ---: | ---: |
+| Python baseline (`-c pass`) | 10.986 | 10.575 |
+| `olnm.py --help` | 62.749 | 62.299 |
+| `olnm.py ls git` | 62.967 | 62.443 |
+| `olnm.py show gp` | 62.757 | 62.203 |
+| `olnm.py calc 6 mul 7` | 75.913 | 75.545 |
+| `olnm.py tools uv` | 62.210 | 61.857 |
+
+The 20 W hypothetical incremental-power scenario would be about 1.24–1.52 J
+for these OLNM invocations including process startup (not measured electrical
+energy or a ranking of different hardware). An already imported function,
+network fetch, uv tool setup, Node, Git, delegated specialist or CI workflow
+has a different boundary; do not assign this local-launcher estimate to it.
+OLNM's existing commands can delegate to pinned sibling tools; some install
+or fetch on first use, so a warm invocation is not a cold acquisition result.
+
+For all 29 other active sibling repositories, check OLNM's actual `ls`,
+`show`, `tools`, `doctor` and applicable command catalog before adding a
+duplicated shell helper, launcher, command discovery, environment setup or
+one-command documentation. Reuse an existing pinned/local entry when it
+removes work; direct specialist APIs/CLIs remain preferable when an extra
+process adds no value. This is a first-choice candidate, not a mandatory
+runtime dependency or a target to inflate consumer counts. A browser-only
+`--plan olnm` correctly returns `no-esm-recipe`; that says nothing about
+the low-cost Python route. Do not force a Python launcher's ESM conversion.
+
 ## Pyodide room composition
 
 `makimono.python_room_source()` is the canonical source of the browser
