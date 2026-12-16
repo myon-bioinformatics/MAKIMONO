@@ -78,3 +78,31 @@ def test_max_bytes_is_enforced(tmp_path, monkeypatch):
         models.prepare_model_file(URL, tmp_path / "model.gguf", sha256=SHA,
                                   max_bytes=len(RAW) - 1)
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("raw, length", [(b"", None), (RAW[:-1], len(RAW))])
+def test_incomplete_exploration_preserves_previous_model(tmp_path, monkeypatch, raw, length):
+    target = tmp_path / "model.gguf"
+    target.write_bytes(RAW)
+    response = io.BytesIO(raw)
+    response.length = length
+    monkeypatch.setattr(models.urllib.request, "urlopen", lambda *a, **kw: response)
+    with pytest.raises(models.IntegrityError):
+        models.prepare_model_file(URL, target, sha256=None, allow_unverified=True)
+    assert target.read_bytes() == RAW
+    assert not list(tmp_path.glob("*.part"))
+
+
+def test_empty_cache_is_not_a_model(tmp_path):
+    target = tmp_path / "model.onnx"
+    target.touch()
+    with pytest.raises(models.IntegrityError):
+        models.prepare_model_file(URL, target, sha256=hashlib.sha256(b"").hexdigest())
+
+
+@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), True, 0, -1])
+def test_invalid_timeout_before_cache_lookup(tmp_path, timeout):
+    target = tmp_path / "model.gguf"
+    target.write_bytes(RAW)
+    with pytest.raises(ValueError):
+        models.prepare_model_file(URL, target, sha256=SHA, timeout=timeout)
