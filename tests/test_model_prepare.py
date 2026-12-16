@@ -31,6 +31,11 @@ def test_verified_download_and_cache_hit(tmp_path, monkeypatch):
     assert calls == [1]
     assert list(tmp_path.iterdir()) == [target]
     assert models.verify_stream is _cacherecycle.verify_stream
+    assert models.verify_model_file(target, sha256=SHA, max_bytes=len(RAW)) == {
+        "bytes": len(RAW), "sha256": SHA,
+    }
+    with pytest.raises(models.IntegrityError):
+        models.verify_model_file(target, sha256=SHA, max_bytes=len(RAW) - 1)
 
 
 @pytest.mark.parametrize("raw", [RAW[:-1], RAW + b"!", b"x" * len(RAW)])
@@ -93,11 +98,28 @@ def test_incomplete_exploration_preserves_previous_model(tmp_path, monkeypatch, 
     assert not list(tmp_path.glob("*.part"))
 
 
-def test_empty_cache_is_not_a_model(tmp_path):
+def test_empty_cache_is_not_a_model(tmp_path, monkeypatch):
+    from makimonolib import model_runtime
+
     target = tmp_path / "model.onnx"
     target.touch()
-    with pytest.raises(models.IntegrityError):
-        models.prepare_model_file(URL, target, sha256=hashlib.sha256(b"").hexdigest())
+    empty_sha = hashlib.sha256(b"").hexdigest()
+    with pytest.raises(models.IntegrityError, match="empty model size"):
+        models.prepare_model_file(URL, target, sha256=empty_sha)
+    with pytest.raises(models.IntegrityError, match="empty model size"):
+        models.verify_model_file(target, sha256=empty_sha, size=0)
+
+    def no_launch(*args, **kwargs):
+        pytest.fail("empty model must be rejected before inspecting or launching a runtime")
+
+    monkeypatch.setattr(model_runtime, "verify_model_runtime", no_launch)
+    monkeypatch.setattr(model_runtime.subprocess, "Popen", no_launch)
+    with pytest.raises(model_runtime.ModelRuntimeError, match="Model size"):
+        with model_runtime.owned_model_server(
+            tmp_path / "runtime", target, model_sha256=empty_sha, model_size=0,
+            runtime={}, alias="fixture", server={},
+        ):
+            pytest.fail("empty model reached the server context")
 
 
 @pytest.mark.parametrize("timeout", [float("nan"), float("inf"), True, 0, -1])
