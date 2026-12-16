@@ -7,7 +7,7 @@ delivered byte for byte, without Node. 🎨 Shiki is bundled from the same npm l
 The sampled voices' recordings (🎸 🎹 🎻 …) are delivered as folders of files beside the Tone module, for its Sampler voices.
 🦆 DuckDB-Wasm is its main-thread module bundled closed (duckdb) plus its engine folder (duckdb-eh: Worker and .wasm);
 🤗 ONNX Runtime's engine for Transformers.js is the onnxruntime-web folder.
-Run npm ci --ignore-scripts in this directory before building Tone, Shiki, ExcelJS or Plotly. No runtime
+Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite or aseprite. No runtime
 installation, independent downloader, player, spreadsheet engine, molecular renderer or Pages UI lives here.
 """
 from __future__ import annotations
@@ -192,6 +192,95 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
         "entry": """import Motion from './assets/motion/motion.js';
 export default Motion;
 export const {animate, scroll, inView, stagger} = Motion;
+""",
+    },
+    # Public sampler and text encoder only. The caller supplies the runtime and model assets.
+    "pixelsprite": {
+        "origin": {"source": None, "repository": "umanets/pixelsprite", "license": "Apache-2.0",
+                   "ref": "9be92c73597f53d85d7f6f5019266c4f0d14bd50"},
+        "files": {"pixelsprite": ("docs/demo/engine.js", "assets/pixelsprite/engine.js"),
+                  "pixelsprite-text": ("docs/demo/text.js", "assets/pixelsprite/text.js"),
+                  "pixelsprite-license": ("LICENSE", "assets/pixelsprite/LICENSE"),
+                  "pixelsprite-notice": ("NOTICE", "assets/pixelsprite/NOTICE")},
+        "git_blobs": {"pixelsprite": "d633f64d8a8955768fdbc88e64cb0307832063a3",
+                      "pixelsprite-text": "4a9c7c9bfc65c1c8ba89c9a37d95a40143d21a8d",
+                      "pixelsprite-license": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+                      "pixelsprite-notice": "0e773d6734f191ee77e0b198aae2facaf4c1a12e"},
+        "notices": ("pixelsprite-notice",),
+        "output": "pixelsprite.mjs",
+        "exports": ("HF_REPO", "modelFiles", "DATA_NAME", "halfToFloat", "loadModel", "makeRng", "guided",
+                    "guidedMix", "Strategy", "edgeFlags", "pieces", "rejected", "SpriteModel",
+                    "ENCODER", "encoderFiles", "loadTextEncoder"),
+        "entry": """export * from './assets/pixelsprite/engine.js';
+export * from './assets/pixelsprite/text.js';
+""",
+    },
+    # asugan v0.1.0 provides palette data and the draw_rows convention. Canvas owns painting.
+    "aseprite": {
+        "origin": {"source": None, "repository": "asugan/aseprite-mcp-rust", "license": "MIT",
+                   "ref": "03f9e7403713cfe4226aa4cdc88c1ebceb277964"},
+        "files": {"aseprite": ("src/presets.json", "assets/aseprite/presets.json"),
+                  "aseprite-license": ("LICENSE", "assets/aseprite/LICENSE")},
+        "git_blobs": {"aseprite": "9a787f0db12195417ccca166d393011f0261e4f7",
+                      "aseprite-license": "924b981a903f9fb212b3bd9ff694b8c6813c3ca3"},
+        "output": "aseprite.mjs",
+        "exports": ("presets", "drawRows", "drawFrame"),
+        "entry": """export {default as presets} from './assets/aseprite/presets.json';
+
+// Flat draw_rows input. Validate before painting so bad rows cannot leave a partial edit.
+export function drawRows(ctx, {rows, legend, x = 0, y = 0}) {
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || !Array.isArray(rows) || !rows.length ||
+        !legend || typeof legend !== 'object' || Array.isArray(legend)) throw TypeError('invalid rows or legend');
+    const ink = new Map();
+    for (const [key, value] of Object.entries(legend)) {
+        if ([...key].length !== 1) throw TypeError('invalid legend key');
+        if (value == null || value === '') continue;
+        if (typeof value !== 'string' || !/^#?(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value))
+            throw TypeError('invalid hex colour');
+        ink.set(key, value.startsWith('#') ? value : '#' + value);
+    }
+    let width, hasInk = false;
+    for (const row of rows) {
+        if (typeof row !== 'string') throw TypeError('invalid row');
+        let count = 0;
+        for (const key of row) {
+            if (++count * rows.length > 1000000) throw RangeError('too many pixels');
+            hasInk ||= ink.has(key);
+        }
+        width ??= count;
+        if (!count || count !== width) throw RangeError('invalid row dimensions');
+    }
+    if (!hasInk) throw RangeError('nothing to draw');
+    ctx.save();
+    try {
+        for (const [j, row] of rows.entries()) {
+            let px = x;
+            for (const key of row) {
+                if (ink.has(key)) {
+                    ctx.clearRect(px, y + j, 1, 1);
+                    ctx.fillStyle = ink.get(key);
+                    ctx.fillRect(px, y + j, 1, 1);
+                }
+                px++;
+            }
+        }
+    } finally { ctx.restore(); }
+}
+
+// One Aseprite JSON frame and a decoded sheet. The host chooses the frame and timing.
+export function drawFrame(ctx, sheet, {frame, rotated, trimmed, spriteSourceSize}, x = 0, y = 0, scale = 1) {
+    const {x: sx, y: sy, w, h} = frame;
+    const dx = trimmed ? spriteSourceSize.x : 0, dy = trimmed ? spriteSourceSize.y : 0;
+    if (rotated || ![x, y, sx, sy, w, h, dx, dy, scale].every(Number.isSafeInteger) ||
+        Math.min(sx, sy, dx, dy) < 0 || Math.min(w, h, scale) < 1 ||
+        sx + w > (sheet.naturalWidth ?? sheet.width) || sy + h > (sheet.naturalHeight ?? sheet.height))
+        throw RangeError('invalid or rotated frame');
+    ctx.save();
+    try {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sheet, sx, sy, w, h, x + dx * scale, y + dy * scale, w * scale, h * scale);
+    } finally { ctx.restore(); }
+}
 """,
     },
     # Papercraft's independent primitives, not its agent skill, game harness,

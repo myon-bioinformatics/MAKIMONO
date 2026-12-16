@@ -18,6 +18,7 @@ del _builder
 
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
+                                  "pixelsprite", "aseprite",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast",
                                   *RECORDINGS, *STAMPS])
@@ -47,6 +48,7 @@ def test_adopted_receipt_contract(name, tmp_path):
 @pytest.mark.parametrize("name,command,license_id", [
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
+    ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
     ("mermaid", "add-npm", "MIT"),
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
@@ -528,6 +530,82 @@ assert.equal(typeof tone.loaded, 'function');
     check_mermaid_browser(output)
     check_design_modules(output / "design", tool)
     check_recast_browser(tmp_path / "recast", tool, output)
+    check_pixel_art(tmp_path / "pixels", tool, output / "pixel-art")
+
+
+def check_pixel_art(tmp, tool, output):
+    """Use upstream colour data and the real sampler helpers without downloading model weights."""
+    import pysaiyanweboo as ui
+
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    bundles = {}
+    for name in ("aseprite", "pixelsprite"):
+        root = tmp / name
+        builder["prepare_adopted"](name, root, tool)
+        receipt = builder["build_adopted"](name, output, root, tool)
+        assert builder["build_adopted"](name, tmp / "repeat", root, tool) == receipt
+        for suffix in (".mjs", ".build.json", ".LICENSE.txt"):
+            assert (output / (name + suffix)).read_bytes() == (tmp / "repeat" / (name + suffix)).read_bytes()
+        bundles[name] = receipt["bundle"]
+        assert bundles[name]["sha256"] == hashlib.sha256((output / (name + ".mjs")).read_bytes()).hexdigest()
+    assert "CC BY-NC 4.0" in (output / "pixelsprite.LICENSE.txt").read_text(encoding="utf-8")
+    assert "Çağatay Erkin Eren" in (output / "aseprite.LICENSE.txt").read_text(encoding="utf-8")
+    source = entry_module({
+        "./aseprite.mjs": ("presets", "drawRows", "drawFrame"),
+        "./pixelsprite.mjs": ("SpriteModel", "edgeFlags", "rejected", "modelFiles", "encoderFiles"),
+    }, """
+const sheet = document.createElement('canvas');
+sheet.width = 4; sheet.height = 2;
+const src = sheet.getContext('2d'), dst = document.querySelector('canvas').getContext('2d');
+const bytes = ctx => Array.from(ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data);
+const legend = {'猫':presets.pico8[8], '🟦':presets.pico8[12], '-':'#0000'};
+src.fillStyle = '#fff'; src.fillRect(0, 0, 4, 2);
+drawRows(src, {x:1, rows:['猫.-', '🟦猫-'], legend});
+const before = bytes(src);
+const frame = {frame:{x:1, y:0, w:3, h:2}, trimmed:true, spriteSourceSize:{x:1, y:0}};
+const png = await createImageBitmap(await new Promise(resolve => sheet.toBlob(resolve)));
+drawFrame(dst, png, frame, 0, 0, 2);
+let failures = 0;
+for (const [bad, reason] of [
+    [() => drawRows(src, {rows:['猫', '猫猫'], legend}), 'row dimensions'],
+    [() => drawRows(src, {rows:['猫x'], legend:{...legend, x:'red'}}), 'hex colour'],
+    [() => drawFrame(dst, png, {...frame, rotated:true}), 'invalid or rotated frame'],
+    [() => drawFrame(dst, png, {frame:{x:2, y:0, w:3, h:1}}), 'invalid or rotated frame'],
+    [() => SpriteModel.prototype.generate({size:23}), 'size must be'],
+]) {
+    try { await bad(); } catch (e) {
+        if (!e.message.includes(reason)) throw e;
+        failures++;
+    }
+}
+png.close();
+// Palette indices from the sampler: -1 is transparent. Use the provider's own RGBA conversion.
+const indices = Int16Array.of(0, 1, -1, 2, 0, -1);
+const palette = Uint8Array.of(255,0,77, 255,255,255, 41,173,255);
+const rgba = SpriteModel.prototype.rgba.call({palette}, indices);
+const isolated = new Int16Array(16 * 16).fill(-1);
+const empty = rejected(isolated, 16);
+isolated.set([0, 1, 2]); isolated[255] = 0;
+window.receipt = {failures, unchanged:bytes(src).every((v,i) => v === before[i]),
+    restored:dst.imageSmoothingEnabled && src.fillStyle === '#ffffff',
+    palettes:Object.keys(presets).length, pixels:bytes(dst), rgba:[...rgba], empty,
+    detached:rejected(isolated, 16), edges:[...edgeFlags(new Uint8Array(9).fill(1), 3)],
+    files:[modelFiles('m').weights, encoderFiles('t').tokenizer]};
+""")
+    cases = observe_module(output, ("aseprite.mjs", "pixelsprite.mjs"), source, '<canvas width="8" height="4"></canvas>')
+    grid = {"schema": ui.PIXEL_GRID_SCHEMA, "width": 3, "height": 2,
+            "colors": ["#00000000", "#ff004dff", "#ffffffff", "#29adffff"], "pixels": [[1, 2, 0], [3, 1, 0]]}
+    padded = {**grid, "width": 4, "pixels": [[0, *row] for row in grid["pixels"]]}
+    for case in cases:
+        assert case["failures"] == 5 and case["unchanged"] and case["restored"]
+        assert case["palettes"] == 8 and bytes(case["pixels"]) == ui.pixel_grid_rgba(padded, 2)
+        assert bytes(case["rgba"]) == ui.pixel_grid_rgba(grid)
+        assert case["empty"] == "empty" and case["detached"] == "detached_1_2px"
+        assert case["edges"] == [1, 1, 1, 1, 0, 1, 1, 1, 1]
+        assert case["files"] == ["m/onnx/decoder.f16", "t/tokenizer.json"]
+    (output / "browser.json").write_text(json.dumps({
+        "schema": "makimono-pixel-art-browser/1", "bundles": bundles, "model_loaded": False,
+        "cases": cases}, indent=2) + "\n", encoding="utf-8")
 
 
 def check_mermaid_browser(output):
@@ -1479,6 +1557,7 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
     oss = runpy.run_path(str(BUILDER / "build.py"))["oss"]
     temml, = oss("temml")                                  # 📜 each row links to its GitHub repository
     assert temml == {"name": "ronkok/Temml", "version": "0.14.0", "license": "MIT", "href": "https://github.com/ronkok/Temml"}
+    assert [row["name"] for row in oss("pixelsprite", "aseprite")] == ["umanets/pixelsprite", "asugan/aseprite-mcp-rust"]
     tone = oss("tone")                                     # 🎼 the package, then the recordings its voices play, once each
     assert tone[0]["name"] == "Tonejs/Tone.js" and len({row["href"] for row in tone}) == len(tone)
     assert {"nbrosowsky/tonejs-instruments", "sonic-pi-net/sonic-pi", "karolpiczak/ESC-50"} <= {row["name"] for row in tone}
