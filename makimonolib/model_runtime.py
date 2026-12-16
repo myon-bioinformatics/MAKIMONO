@@ -8,7 +8,10 @@ prompts and quality metrics on their side; they do not reimplement
 startup, health checks or process cleanup.
 
 LocalModelClient can also be vendored as model_runtime.py alone.
-For owned_model_server include sibling model_prepare.py and _cacherecycle.py.
+For owned_model_server, distribute the real makimonolib package initializer
+and the same-named model_runtime.py, model_prepare.py and _cacherecycle.py
+siblings. Import the modules as package members; do not rename the runtime
+to __init__.py or construct a synthetic package. CCCC remains the verifier.
 Stdlib only. The server is bound to 127.0.0.1, only the owned process is
 terminated, and server bodies/logs are never persisted in errors.
 """
