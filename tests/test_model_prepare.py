@@ -109,8 +109,15 @@ def test_invalid_timeout_before_cache_lookup(tmp_path, timeout):
 
 
 def test_local_readiness_budget_and_ownership(monkeypatch):
+    from importlib.util import module_from_spec, spec_from_file_location
+    from pathlib import Path
     from types import SimpleNamespace
-    from makimonolib import model_runtime as runtime
+
+    # Exercise the client as a standalone vendor file without package siblings.
+    spec = spec_from_file_location("model_runtime", Path(models.__file__).with_name("model_runtime.py"))
+    assert spec and spec.loader
+    runtime = module_from_spec(spec)
+    spec.loader.exec_module(runtime)
 
     client = runtime.LocalModelClient("http://127.0.0.1:8080")
     clock = [0.0]
