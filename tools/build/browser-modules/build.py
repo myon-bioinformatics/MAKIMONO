@@ -7,7 +7,7 @@ delivered byte for byte, without Node. 🎨 Shiki is bundled from the same npm l
 The sampled voices' recordings (🎸 🎹 🎻 …) are delivered as folders of files beside the Tone module, for its Sampler voices.
 🦆 DuckDB-Wasm is its main-thread module bundled closed (duckdb) plus its engine folder (duckdb-eh: Worker and .wasm);
 🤗 ONNX Runtime's engine for Transformers.js is the onnxruntime-web folder.
-Run npm ci --ignore-scripts in this directory before building Tone, Shiki, ExcelJS or Plotly. No runtime
+Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite, aseprite or formframe. No runtime
 installation, independent downloader, player, spreadsheet engine, molecular renderer or Pages UI lives here.
 """
 from __future__ import annotations
@@ -18,6 +18,55 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 _cli = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["load_cli_args"]()
+
+
+def _formframe_entry(original):
+    """Project the provider's job inputs only. FormFrame owns validation and rendering."""
+    schema = json.loads(original.read_bytes())
+    operations = {}
+    for ref in schema["oneOf"]:
+        definition = schema["$defs"][ref["$ref"].removeprefix("#/$defs/")]
+        properties = definition["properties"]
+        name = properties["op"]["const"]
+        if name in operations or definition["additionalProperties"] is not False:
+            raise ValueError("unexpected FormFrame operation definition")
+        operations[name] = {"fields": [key for key in properties if key != "op"],
+                            "required": [key for key in definition["required"] if key != "op"]}
+    return "export const operations = " + json.dumps(operations) + """;
+for (const spec of Object.values(operations)) {
+    Object.freeze(spec.fields);
+    Object.freeze(spec.required);
+    Object.freeze(spec);
+}
+Object.freeze(operations);
+
+const record = value => value !== null && typeof value === "object" &&
+    [null, Object.prototype].includes(Object.getPrototypeOf(value));
+export function jobJSON(op, fields = {}) {
+    if (typeof op !== "string" || !Object.hasOwn(operations, op))
+        throw new TypeError("Unknown FormFrame operation");
+    if (!record(fields))
+        throw new TypeError("Expected FormFrame job fields");
+    const spec = operations[op];
+    const job = {op};
+    for (const key of Object.keys(fields)) {
+        if (!spec.fields.includes(key)) throw new TypeError("Unknown field for " + op + ": " + key);
+        job[key] = fields[key];
+    }
+    for (const key of spec.required)
+        if (!Object.hasOwn(job, key)) throw new TypeError("Missing field for " + op + ": " + key);
+    return JSON.stringify(job, function (key, value) {
+        const raw = this[key];
+        if (["undefined", "function", "symbol"].includes(typeof value) ||
+            (raw !== null && typeof raw === "object" && (raw !== value || (!Array.isArray(raw) && !record(raw)))) ||
+            (typeof value === "number" && (!Number.isFinite(value) ||
+                (Number.isInteger(value) && !Number.isSafeInteger(value)))))
+            throw new TypeError("Invalid JSON value for " + key);
+        return value;
+    });
+}
+"""
+
 
 # Exact ExcelJS npm identity comes from Ironmate's existing package-lock.
 # Plotly 4.1.2 is the version declared by DRAgoWing's plotly_min.py.
@@ -73,6 +122,19 @@ ADOPTED = {
         "entry": """export {init, NavMeshQuery, Crowd, exportNavMesh, importNavMesh} from '@recast-navigation/core';
 export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './assets/recast/generators/index.mjs';
 """,
+    },
+    # The Rust CLI consumes JSON jobs. Only its pinned input vocabulary enters this local ESM.
+    "formframe": {
+        "origin": {"source": None, "repository": "sungkue/FormFrame",
+                   "ref": "79a8b1108d0880d8cb296d3855a23aa9a25502d5",
+                   "license": "AGPL-3.0-or-later", "license_reviewed": True},
+        "files": {"formframe": ("job.schema.json", "assets/formframe/job.schema.json"),
+                  "formframe-license": ("LICENSE", "assets/formframe/LICENSE")},
+        "git_blobs": {"formframe": "8109f11d130b19b909a3c3bc934f53c7c551f6df",
+                      "formframe-license": "be3f7b28e564e7dd05eaf59d64adba1a4065ac0e"},
+        "output": "formframe.mjs",
+        "exports": ("operations", "jobJSON"),
+        "entry": _formframe_entry,
     },
     # Design modules are opt-in. Native files retain upstream bytes; the closed
     # Three.js and Motion bundles reuse the existing esbuild, not a new resolver.
@@ -204,6 +266,95 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
         "entry": """import Motion from './assets/motion/motion.js';
 export default Motion;
 export const {animate, scroll, inView, stagger} = Motion;
+""",
+    },
+    # Public sampler and text encoder only. The caller supplies the runtime and model assets.
+    "pixelsprite": {
+        "origin": {"source": None, "repository": "umanets/pixelsprite", "license": "Apache-2.0",
+                   "ref": "9be92c73597f53d85d7f6f5019266c4f0d14bd50"},
+        "files": {"pixelsprite": ("docs/demo/engine.js", "assets/pixelsprite/engine.js"),
+                  "pixelsprite-text": ("docs/demo/text.js", "assets/pixelsprite/text.js"),
+                  "pixelsprite-license": ("LICENSE", "assets/pixelsprite/LICENSE"),
+                  "pixelsprite-notice": ("NOTICE", "assets/pixelsprite/NOTICE")},
+        "git_blobs": {"pixelsprite": "d633f64d8a8955768fdbc88e64cb0307832063a3",
+                      "pixelsprite-text": "4a9c7c9bfc65c1c8ba89c9a37d95a40143d21a8d",
+                      "pixelsprite-license": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+                      "pixelsprite-notice": "0e773d6734f191ee77e0b198aae2facaf4c1a12e"},
+        "notices": ("pixelsprite-notice",),
+        "output": "pixelsprite.mjs",
+        "exports": ("HF_REPO", "modelFiles", "DATA_NAME", "halfToFloat", "loadModel", "makeRng", "guided",
+                    "guidedMix", "Strategy", "edgeFlags", "pieces", "rejected", "SpriteModel",
+                    "ENCODER", "encoderFiles", "loadTextEncoder"),
+        "entry": """export * from './assets/pixelsprite/engine.js';
+export * from './assets/pixelsprite/text.js';
+""",
+    },
+    # asugan v0.1.0 provides palette data and the draw_rows convention. Canvas owns painting.
+    "aseprite": {
+        "origin": {"source": None, "repository": "asugan/aseprite-mcp-rust", "license": "MIT",
+                   "ref": "03f9e7403713cfe4226aa4cdc88c1ebceb277964"},
+        "files": {"aseprite": ("src/presets.json", "assets/aseprite/presets.json"),
+                  "aseprite-license": ("LICENSE", "assets/aseprite/LICENSE")},
+        "git_blobs": {"aseprite": "9a787f0db12195417ccca166d393011f0261e4f7",
+                      "aseprite-license": "924b981a903f9fb212b3bd9ff694b8c6813c3ca3"},
+        "output": "aseprite.mjs",
+        "exports": ("presets", "drawRows", "drawFrame"),
+        "entry": """export {default as presets} from './assets/aseprite/presets.json';
+
+// Flat draw_rows input. Validate before painting so bad rows cannot leave a partial edit.
+export function drawRows(ctx, {rows, legend, x = 0, y = 0}) {
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || !Array.isArray(rows) || !rows.length ||
+        !legend || typeof legend !== 'object' || Array.isArray(legend)) throw TypeError('invalid rows or legend');
+    const ink = new Map();
+    for (const [key, value] of Object.entries(legend)) {
+        if ([...key].length !== 1) throw TypeError('invalid legend key');
+        if (value == null || value === '') continue;
+        if (typeof value !== 'string' || !/^#?(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(value))
+            throw TypeError('invalid hex colour');
+        ink.set(key, value.startsWith('#') ? value : '#' + value);
+    }
+    let width, hasInk = false;
+    for (const row of rows) {
+        if (typeof row !== 'string') throw TypeError('invalid row');
+        let count = 0;
+        for (const key of row) {
+            if (++count * rows.length > 1000000) throw RangeError('too many pixels');
+            hasInk ||= ink.has(key);
+        }
+        width ??= count;
+        if (!count || count !== width) throw RangeError('invalid row dimensions');
+    }
+    if (!hasInk) throw RangeError('nothing to draw');
+    ctx.save();
+    try {
+        for (const [j, row] of rows.entries()) {
+            let px = x;
+            for (const key of row) {
+                if (ink.has(key)) {
+                    ctx.clearRect(px, y + j, 1, 1);
+                    ctx.fillStyle = ink.get(key);
+                    ctx.fillRect(px, y + j, 1, 1);
+                }
+                px++;
+            }
+        }
+    } finally { ctx.restore(); }
+}
+
+// One Aseprite JSON frame and a decoded sheet. The host chooses the frame and timing.
+export function drawFrame(ctx, sheet, {frame, rotated, trimmed, spriteSourceSize}, x = 0, y = 0, scale = 1) {
+    const {x: sx, y: sy, w, h} = frame;
+    const dx = trimmed ? spriteSourceSize.x : 0, dy = trimmed ? spriteSourceSize.y : 0;
+    if (rotated || ![x, y, sx, sy, w, h, dx, dy, scale].every(Number.isSafeInteger) ||
+        Math.min(sx, sy, dx, dy) < 0 || Math.min(w, h, scale) < 1 ||
+        sx + w > (sheet.naturalWidth ?? sheet.width) || sy + h > (sheet.naturalHeight ?? sheet.height))
+        throw RangeError('invalid or rotated frame');
+    ctx.save();
+    try {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sheet, sx, sy, w, h, x + dx * scale, y + dy * scale, w * scale, h * scale);
+    } finally { ctx.restore(); }
+}
 """,
     },
     # Papercraft's independent primitives, not its agent skill, game harness,
@@ -878,11 +1029,13 @@ def verify_original_blobs(name, root, sources):
 
 
 def adopted_entry(provider, original):
-    """Use the declared entry; for a pinned closed IIFE, replace its exact global export.
+    """Use a static entry, project a verified source or replace a pinned IIFE's exact global export.
 
     Fail closed if the upstream build footer changes. Do not evaluate source,
     replace arbitrary occurrences, or add a Mermaid parser.
     """
+    if callable(provider["entry"]):
+        return provider["entry"](original)
     if "iife_footer" not in provider:
         return provider["entry"]
     source, sep, tail = original.read_text(encoding="utf-8").rpartition(provider["iife_footer"])

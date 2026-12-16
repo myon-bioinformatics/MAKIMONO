@@ -642,6 +642,132 @@ The existing Chromium lane tests trusted static fixtures in two themes and at
 No public page or extra workflow is added.
 
 
+## Pixel art in the browser
+
+Build either module independently with the [shared builder](#build). Set
+`ADOPT` to the path of the parent checkout's `tools/js_adopt.py`.
+Each command emits one ESM, a `.LICENSE.txt` and a `.build.json` receipt.
+Importing either module makes no requests and starts no process.
+
+```sh
+npm ci --prefix tools/build/browser-modules --ignore-scripts
+python -S tools/build/browser-modules/build.py aseprite /tmp/assets --adopt-tool "$ADOPT"
+python -S tools/build/browser-modules/build.py pixelsprite /tmp/assets --adopt-tool "$ADOPT"
+```
+
+### Draw dots or a sprite-sheet frame
+
+`aseprite.mjs` connects the eight [palette presets](https://github.com/asugan/aseprite-mcp-rust/blob/03f9e7403713cfe4226aa4cdc88c1ebceb277964/src/presets.json)
+and the flat [draw_rows convention](https://github.com/asugan/aseprite-mcp-rust/blob/03f9e7403713cfe4226aa4cdc88c1ebceb277964/src/drawing.rs)
+from asugan/aseprite-mcp-rust v0.1.0 (MIT) to Canvas 2D. Only the palette
+data and license come from the release. MAKIMONO supplies the two Canvas
+calls below. No editor, Rust binary, Lua runtime or MCP client is needed.
+
+```js
+import {presets, drawRows, drawFrame} from "./aseprite.mjs";
+
+const ctx = document.querySelector("canvas").getContext("2d");
+drawRows(ctx, {
+    x: 1, y: 1, rows: [".aa.aa.", "aaaaaaa", ".aaaaa.", "..aaa..", "...a..."],
+    legend: {a: presets.pico8[8]},
+});
+// With an already decoded PNG and its Aseprite JSON export:
+// drawFrame(ctx, sheet, metadata.frames[0], 12, 0, 2);
+```
+
+Each Unicode code point occupies one cell. Rows must have equal widths and
+at most one million cells in total. Unmapped characters leave pixels alone.
+Use `#00000000` to erase. A legend accepts RGB or RGBA hex in short or long
+form. Input errors are checked before painting. `drawFrame` accepts one
+frame record from an array or keyed export. It honours trimmed offsets,
+uses integer nearest-neighbour scaling and rejects rotation or rectangles
+outside the sheet. The host selects the frame, position and timing.
+Layer editing, outlines and reading binary `.aseprite` files are outside
+this flat drawing interface.
+
+### Generate or colour a silhouette
+
+`pixelsprite.mjs` re-exports the [browser sampler and caption encoder](https://github.com/umanets/pixelsprite/tree/9be92c73597f53d85d7f6f5019266c4f0d14bd50/docs/demo).
+The Apache-2.0 code ships with its NOTICE. The separate
+[model weights](https://huggingface.co/ihor-umanets/pixelsprite-canvas-v2/tree/0a29494e9fc020a26feb6f97ec2047fc207ce898)
+are **CC BY-NC 4.0**. No weights, runtime, tokenizer or demo page are
+bundled. Supply ONNX Runtime Web, verified asset locations and a byte
+reader when choosing inference. For typed captions, the upstream demo
+uses `@huggingface/tokenizers` with the encoder identified by `ENCODER`.
+
+```js
+import {loadModel, modelFiles, loadTextEncoder, encoderFiles} from "./pixelsprite.mjs";
+
+const model = await loadModel({ort, files: modelFiles(modelBase), fetchBytes});
+const encoder = await loadTextEncoder({ort, Tokenizer, files: encoderFiles(encoderBase), fetchBytes});
+const vector = await encoder.encode("blue mushroom");
+const {images, size} = await model.generate({vector, n: 1, size: 16, seed: 0});
+ctx.putImageData(new ImageData(model.rgba(images[0]), size, size), 0, 0);
+```
+
+Sizes are 16, 24 and 32. To colour an existing silhouette, pass a
+`Uint8Array(size * size)` as `mask`, with zero outside the shape.
+The upstream index `-1` is transparent, while index `0` is a colour.
+For PSWB's indexed grid reserve transparent entry zero and shift indices
+by one. The browser tests compare RGBA bytes with PSWB at two widths and
+two themes, using fixed indices and local PNG data without model downloads.
+
+## FormFrame jobs from JavaScript
+
+Build `formframe` to prepare jobs in a browser, Worker or Node. The builder
+reads the [FormFrame input schema](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/job.schema.json)
+at a fixed commit. It extracts the top-level fields of all 42 operations.
+FormFrame handles model creation, rendering and full validation locally.
+
+Set `ADOPT` to the parent checkout's `tools/js_adopt.py`. The existing
+[build tools](#build) produce one self-contained module, its license and
+a receipt with the source identities, SHA-256 and raw and gzip sizes.
+
+```sh
+npm ci --prefix tools/build/browser-modules --ignore-scripts
+python -S tools/build/browser-modules/build.py formframe /tmp/formframe --adopt-tool "$ADOPT"
+```
+
+For a model and a still, save these strings as UTF-8 files in the same
+directory. Relative paths are resolved from the job file.
+
+```js
+import {operations, jobJSON} from "./formframe.mjs";
+
+const model = jobJSON("make-model", {
+    output: "cube.glb", script: "cube = box(1, 1, 1)"
+});
+const still = jobJSON("shot", {
+    model: "cube.glb", output: "still.png", frame: 0, width: 96, height: 96
+});
+```
+
+`operations.shot.fields` lists accepted keys and `operations.inspect.required`
+lists the unconditional requirements for inspection. Both exclude `op`,
+which `jobJSON` supplies. Pass plain JSON data. Unknown operations, unexpected
+top-level keys, missing unconditional fields, nonfinite numbers and unsafe
+integers raise errors. FormFrame checks field types, conditional requirements,
+nested parameters, paths and resources. Use a trusted job and fresh outputs
+with the [matching CLI](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/docs/GUIDE.md#run-a-job).
+
+```sh
+formframe submit --dry-run --json model.json
+formframe submit --json model.json
+formframe submit --dry-run --json still.json
+formframe submit --json still.json
+```
+
+For a PNG sequence, omit `frame`, set `format` to `"png_seq"`, choose a
+directory for `output` and set an inclusive `start_frame` and `end_frame`.
+Importing the ESM starts no process and makes no network request. The host
+chooses when to save and submit a job. No Rust binary, FFmpeg or player is
+bundled. The optional browser test records only observations in CI.
+
+The recipe retains the upstream [AGPL-3.0-or-later license](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/LICENSE)
+in `formframe.LICENSE.txt`. Keep this build opt-in and review the
+[provider's terms](https://github.com/sungkue/FormFrame/blob/79a8b1108d0880d8cb296d3855a23aa9a25502d5/LICENSE-COMMERCIAL.md)
+before distributing generated assets or offering a hosted service.
+
 ## Optional sketch, 3D and motion modules
 
 The following registrations are independent choices, not default Python/HTML
