@@ -106,3 +106,36 @@ def test_invalid_timeout_before_cache_lookup(tmp_path, timeout):
     target.write_bytes(RAW)
     with pytest.raises(ValueError):
         models.prepare_model_file(URL, target, sha256=SHA, timeout=timeout)
+
+
+def test_local_readiness_budget_and_ownership(monkeypatch):
+    from types import SimpleNamespace
+    from makimonolib import model_runtime as runtime
+
+    client = runtime.LocalModelClient("http://127.0.0.1:8080")
+    clock = [0.0]
+    probes = []
+    def sleep(seconds):
+        clock[0] += seconds
+    def request(path, *, timeout):
+        assert path == "/health"
+        probes.append(timeout)
+        if len(probes) == 1:
+            raise runtime.ModelRuntimeError("starting")
+        return {"status": "ok"}
+
+    monkeypatch.setattr(runtime, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep))
+    monkeypatch.setattr(client, "request", request)
+    client.wait_ready(timeout=0.5)
+    assert probes == [0.5, 0.25]
+    with pytest.raises(runtime.ModelRuntimeError, match="exited"):
+        client.wait_ready(timeout=1, process=SimpleNamespace(poll=lambda: 1))
+    assert len(probes) == 2
+    for timeout in (0, -1, True, float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            client.wait_ready(timeout=timeout)
+    probes.clear()
+    with pytest.raises(runtime.ModelRuntimeError, match="deadline"):
+        client.wait_ready(timeout=0.125)
+    assert probes == [0.125]
+    assert clock[0] == 0.375
