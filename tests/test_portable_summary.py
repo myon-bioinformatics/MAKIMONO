@@ -538,7 +538,8 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
     def test_owned_server_cleanup_and_no_environment_recipe_override(self):
         root = Path(tempfile.mkdtemp())
         binary, model = root / 'llama-server', root / 'model.gguf'
-        binary.touch(); model.touch()
+        binary.touch()
+        model.write_bytes(b'fixture')
         process = Mock()
         process.poll.return_value = None
         client = model_runtime.LocalModelClient('http://127.0.0.1:12345')
@@ -549,13 +550,13 @@ console.log(createHash('sha256').update(JSON.stringify(sort(JSON.parse(readFileS
         socket_context = Mock()
         socket_context.__enter__ = Mock(return_value=reservation)
         socket_context.__exit__ = Mock(return_value=False)
-        with patch.object(model_runtime, 'verify_model_file'), patch.object(model_runtime, 'verify_model_runtime', return_value=copy.deepcopy(TEST_RUNTIME)), \
+        with patch.object(model_runtime, 'verify_model_runtime', return_value=copy.deepcopy(TEST_RUNTIME)), \
              patch.object(model_runtime.socket, 'socket', return_value=socket_context), \
              patch.object(model_runtime.subprocess, 'Popen', return_value=process) as launch, \
              patch.dict(model_runtime.os.environ, {'LLAMA_ARG_HOST': '0.0.0.0', 'LLAMA_ARG_MODEL': 'wrong'}):
             with self.assertRaisesRegex(RuntimeError, 'inside'):
                 with model_runtime.owned_model_server(
-                        binary, model, model_sha256='0' * 64, runtime=summary.RUNTIME,
+                        binary, model, model_sha256=hashlib.sha256(b'fixture').hexdigest(), runtime=summary.RUNTIME,
                         alias=summary.MODEL_ALIAS, server=summary.SERVER, expected_top_k=40,
                         client_type=lambda url: client):
                     raise RuntimeError('inside')
