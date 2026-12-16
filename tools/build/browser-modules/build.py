@@ -101,7 +101,7 @@ ADOPTED = {
         "files": {"tone-midi": ("build/Midi.js", "assets/tone-midi/Midi.js"),
                   "tone-midi-license": ("LICENSE.md", "assets/tone-midi/LICENSE.md")},
         "output": "tone-midi.mjs", "exports": ("Midi",),
-        "entry": "import midi from './assets/tone-midi/Midi.js';\nexport const {Midi} = midi;\n",
+        "entry": "export {Midi} from './assets/tone-midi/Midi.js';\n",
     },
     "osmd": {
         "origin": {"source": "npm", "package": "opensheetmusicdisplay", "version": "2.3.1", "license": "BSD-3-Clause",
@@ -109,7 +109,7 @@ ADOPTED = {
         "files": {"osmd": ("build/opensheetmusicdisplay.min.js", "assets/osmd/opensheetmusicdisplay.min.js"),
                   "osmd-license": ("LICENSE", "assets/osmd/LICENSE")},
         "output": "osmd.mjs", "exports": ("OpenSheetMusicDisplay",),
-        "entry": "import osmd from './assets/osmd/opensheetmusicdisplay.min.js';\nexport const {OpenSheetMusicDisplay} = osmd;\n",
+        "entry": "export {OpenSheetMusicDisplay} from './assets/osmd/opensheetmusicdisplay.min.js';\n",
     },
     "gifenc": {
         "origin": {"source": None, "repository": "mattdesl/gifenc", "license": "MIT",
