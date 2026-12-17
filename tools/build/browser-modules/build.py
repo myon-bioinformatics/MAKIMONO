@@ -85,6 +85,45 @@ _RECAST_ORIGINS = {
 }
 
 ADOPTED = {
+    "canvas-confetti": {
+        "origin": {"source": None, "repository": "catdad/canvas-confetti", "license": "ISC",
+                   "ref": "20eebad51dde793070c373d594099a7ed8d96e22"},
+        "files": {"canvas-confetti": ("src/confetti.js", "assets/canvas-confetti/confetti.js"),
+                  "canvas-confetti-license": ("LICENSE", "assets/canvas-confetti/LICENSE")},
+        "git_blobs": {"canvas-confetti": "3eec864ebf6d07511b062d77cc3047c2108c6ee2",
+                      "canvas-confetti-license": "d703e2ecc9af0d5919992e4326d7f85ca8e7c95f"},
+        "output": "canvas-confetti.mjs", "exports": ("default", "create", "shapeFromPath", "shapeFromText"),
+        "entry": "import confetti from './assets/canvas-confetti/confetti.js'; export default confetti; export const {create, shapeFromPath, shapeFromText} = confetti;",
+    },
+    "animate-css": {
+        "origin": {"source": None, "repository": "animate-css/animate.css", "license": "Hippocratic-2.1",
+                   "ref": "3f8ab233dbbd9d2fe577528d2296382954be3d1a"},
+        "files": {"animate-css": ("animate.min.css", "assets/animate-css/animate.min.css"),
+                  "animate-css-license": ("LICENSE", "assets/animate-css/LICENSE")},
+        "git_blobs": {"animate-css": "6991b249285701a0890397d9fe3f9c1e826c6300",
+                      "animate-css-license": "4debcfffb97abd7e10f0917ab5c04dae24be8f94"},
+        "output": "animate-css", "folder": True,
+    },
+    "curtainsjs": {
+        "origin": {"source": None, "repository": "martinlaxenaire/curtainsjs", "license": "MIT",
+                   "ref": "840acaf7d960931350a4e9334b78161aa9b471b7"},
+        "files": {"curtainsjs": ("dist/curtains.umd.js", "assets/curtainsjs/curtains.umd.js"),
+                  "curtainsjs-license": ("LICENSE.txt", "assets/curtainsjs/LICENSE.txt")},
+        "git_blobs": {"curtainsjs": "e2718ce64d6f8a4407c6c41b8a119b371c5ffd49",
+                      "curtainsjs-license": "0b49604f4b4058f74c5b3239c3b0c380748a53e8"},
+        "output": "curtainsjs.mjs", "exports": ("Curtains", "Plane", "Vec2", "Vec3", "ShaderPass", "RenderTarget"),
+        "entry": "export {Curtains, Plane, Vec2, Vec3, ShaderPass, RenderTarget} from './assets/curtainsjs/curtains.umd.js';",
+    },
+    "auto-animate": {
+        "origin": {"source": None, "repository": "formkit/auto-animate", "license": "MIT",
+                   "ref": "cdaef5660220f562770f84fec6733a13b97438e8"},
+        "files": {"auto-animate": ("src/index.ts", "assets/auto-animate/index.ts"),
+                  "auto-animate-license": ("LICENSE", "assets/auto-animate/LICENSE")},
+        "git_blobs": {"auto-animate": "31b925a7f2300de6da5c1d4bbcf0b9c2ba1f03c5",
+                      "auto-animate-license": "4e9fc4c33ae2e07c9acb89b8c44708168daf0161"},
+        "output": "auto-animate.mjs", "exports": ("default", "autoAnimate", "getTransitionSizes", "vAutoAnimate"),
+        "entry": "export {default, autoAnimate, getTransitionSizes, vAutoAnimate} from './assets/auto-animate/index.ts';",
+    },
     # Media studios: local, opt-in browser distributions; no codec plugins,
     # installed dependencies, samples, model weights or external execution.
     "mediabunny": {
@@ -1169,6 +1208,33 @@ def _receipt_cost(name, out):
     }
 
 
+# Pinned references for planning only. Never feed these to js_adopt.
+MOTION_REFERENCES = {
+    "gsap": ("greensock/GSAP", "5e6c35ff8eedea12d4f229129def635277d8b0f2",
+                   "Review GSAP standard license before distribution"),
+    "react-bits": ("DavidHDev/react-bits", "19594c3e432b26bc2d598ef387d9ea78fb366396",
+                   "Select individual React components and dependencies"),
+    "paper-shaders": ("paper-design/shaders", "0b37965274993bdc37217cdb70bbbed6360a3b40",
+                   "Select shader exports and pin the workspace build"),
+    "shadergradient": ("ruucm/shadergradient", "68bdd740037a11c639f8b91fd775949c71d718d0",
+                   "Requires a renderer and framework selection"),
+    "lenis": ("darkroomengineering/lenis", "88a1932a751e7e337e2c60e8abc1017afce86197",
+                   "Build TypeScript package with version metadata"),
+    "number-flow": ("barvian/number-flow", "c5906cf35c86583e756a6b91e043291c10b416e0",
+                   "Select web component and supporting modules"),
+    "rive-wasm": ("rive-app/rive-wasm", "7bf36b7f39c865037487ea53dba7ffe75c48e2ec",
+                   "Requires matching WASM runtime and assets"),
+    "tsparticles": ("tsparticles/tsparticles", "814efd3b661df2e0594168430926331ff753a0e6",
+                   "Select engine and particle plugins"),
+    "pixijs": ("pixijs/pixijs", "279e1bbe570ed75f24371425715f4ec175f4f69f",
+                   "Select renderer and extensions"),
+    "magicui": ("magicuidesign/magicui", "6874efdc42dec5d5d52005743abc69bf0e8c9fe7",
+                   "Select individual React components and dependencies"),
+    "cinetic": ("Leonxlnx/cinetic", "ba59853731b5c1a8053fcdc979120f62921ce040",
+                   "Cinetic Studio is an agent skill, not a browser module"),
+}
+
+
 def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joules=None, estimate_basis=None):
     """Evaluate declared budgets; a reported bundle size is not a runtime energy measurement."""
     if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
@@ -1192,6 +1258,9 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
         route, note = "esm-plus-assets", provider["runtime_assets"]
     else:
         route, note = "esm", "Optional recordings not included" if name == "tone" else None
+    if provider is None and name in MOTION_REFERENCES:
+        repo, ref, note = MOTION_REFERENCES[name]
+        note = f"{note}. https://github.com/{repo}/tree/{ref}"
     size = _receipt_cost(name, out) if route != "no-esm-recipe" else None
     reasons = []
     if route in ("no-esm-recipe", "asset-only"):
