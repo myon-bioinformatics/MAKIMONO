@@ -38,6 +38,62 @@ def test_source_generation_is_standalone_and_does_not_start_an_engine():
     assert "export function startTask" not in source
 
 
+
+def test_native_bytecode_restore_preserves_source_provider(tmp_path):
+    """Use the existing Python loader/CCCC; checked-hash source remains authoritative."""
+    import hashlib
+    import importlib.util
+    import py_compile
+
+    from makimonolib._cacherecycle import BinaryCache, IntegrityError
+
+    source = tmp_path / "source_provider.py"
+    shutil.copyfile(ROOT / "makimonolib/pyodide.py", source)
+    original = source.read_bytes()
+    expected = python_room_source()
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]);"
+        "import source_provider; sys.stdout.write(source_provider.python_room_source())"
+    )
+
+    def invoke():
+        result = CLI.run_command(CLI.Command([
+            sys.executable, "-I", "-S", "-B", "-c", code, str(tmp_path)
+        ]), timeout=10, check=True)
+        return result.stdout
+
+    cached = source.parent / "__pycache__" / f"{source.stem}.{sys.implementation.cache_tag}.pyc"
+    assert invoke() == expected
+    assert not cached.exists()
+    py_compile.compile(str(source), cfile=str(cached), doraise=True, optimize=0,
+                       invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH)
+    assert invoke() == expected
+    compiled = cached.read_bytes()
+    digest = hashlib.sha256(compiled).hexdigest()
+    identity = "|".join((hashlib.sha256(original).hexdigest(),
+                         sys.version, sys.implementation.cache_tag,
+                         importlib.util.MAGIC_NUMBER.hex(), "0",
+                         "checked-hash"))
+    key = hashlib.sha256(identity.encode()).hexdigest()
+    cache = BinaryCache(tmp_path / "verified")
+    cache[key] = compiled
+    stored = (tmp_path / "verified" / (key + ".ccz")).read_bytes()
+    receipt = dict(sha256=digest, size=len(compiled),
+                   stored_sha256=hashlib.sha256(stored).hexdigest(),
+                   stored_size=len(stored), max_stored_bytes=len(stored))
+    cached.unlink()
+    with pytest.raises(IntegrityError):
+        cache.restore_verified(key, **{**receipt, "sha256": "0" * 64})
+    assert not cached.exists()
+    restored = cache.restore_verified(key, **receipt)
+    assert restored == compiled
+    cached.write_bytes(restored)
+    assert invoke() == expected
+    source.write_bytes(original + b"\n_PYTHON_ROOM_SOURCE += '\\n// changed source'\n")
+    # A trusted cache from the previous source cannot override edited source.
+    assert invoke() == expected + "\n// changed source"
+    assert cached.read_bytes() == compiled  # -B prevented any replacement.
+
 def test_python_room_recovery_releases_worker_and_abort_listeners():
     node_js("""
 import assert from "node:assert/strict";
