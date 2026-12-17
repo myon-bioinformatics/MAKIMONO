@@ -31,6 +31,13 @@ A runtime, framework or model engine remains with its provider. MAKIMONO
 owns only reusable composition and the connection across an actual boundary.
 Native APIs and direct calls take precedence over additional adapters.
 
+**Architecture reference — [AutoGPT Platform diagrams](https://github.com/Significant-Gravitas/AutoGPT/blob/master/docs/engineering/platform-architecture-diagrams.md).**
+Use the [overview](https://github.com/Significant-Gravitas/AutoGPT/blob/e4d7dee23e84a49a16044a880ffdcbb00fbe9a22/docs/engineering/platform-architecture-diagrams.md#overview) to trace service boundaries.
+Before changing a queue, RPC or Redis channel, look it up in the
+[resource index](https://github.com/Significant-Gravitas/AutoGPT/blob/e4d7dee23e84a49a16044a880ffdcbb00fbe9a22/docs/engineering/platform-architecture-diagrams.md#use-cases-by-resource) and follow the affected flows
+across 19 use cases. The diagrams reflect a static review of the 2026-12-02
+Compose stack. They provide design context only and require no AutoGPT installation.
+
 This repository began with LLM-to-MCP tool discovery and invocation tests.
 Its working scope now also includes useful tools that otherwise live only in
 the Portfolio: ordinary callable modules with explicit inputs and results,
