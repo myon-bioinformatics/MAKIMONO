@@ -1457,3 +1457,13 @@ native CSS transforms, Web Animations and SVG/Canvas first, then the existing
 optional Motion, Anime.js, Three.js, Effekseer or PSD2Live providers only
 for missing capability. PSWB owns generic HTML assembly and BTK the actual
 browser checks; no new player, page, workflow or asset is introduced here.
+
+## Archify input schemas
+
+Select `archify` with the existing browser-module prepare and build commands.
+Import `{ schemas }` from `archify.mjs`. Use `schemas.architecture` or
+`schemas.workflow` to inspect required fields. All ten diagram schemas
+reference `schemas.common` by relative URI. Preserve the original IDs.
+Use the [upstream CLI](https://github.com/tt-a1i/archify/tree/694919b8b402137380e97b4f65f0f9ae244cf622/archify)
+for validation and HTML generation. The module includes no agent instructions,
+CLI or renderer. Distribute `archify.LICENSE.txt` with it (Apache-2.0 and NOTICE).

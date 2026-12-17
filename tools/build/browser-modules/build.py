@@ -20,6 +20,16 @@ ROOT = HERE.parents[2]
 _cli = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["load_cli_args"]()
 
 
+def _archify_entry(original):
+    """Keep upstream IDs and relative references intact, including shared definitions."""
+    schemas = {}
+    for _, destination in ADOPTED["archify"]["files"].values():
+        if destination.endswith(".schema.json"):
+            filename = Path(destination).name
+            schemas[filename.removesuffix(".schema.json")] = json.loads(original.with_name(filename).read_bytes())
+    return "export const schemas = " + json.dumps(schemas) + ";"
+
+
 def _formframe_entry(original):
     """Project the provider's job inputs only. FormFrame owns validation and rendering."""
     schema = json.loads(original.read_bytes())
@@ -232,6 +242,45 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
 """,
     },
     # The Rust CLI consumes JSON jobs. Only its pinned input vocabulary enters this local ESM.
+    "archify": {
+        "external_execution": "Archify CLI validates and renders diagrams. ESM exposes input schemas only.",
+        "origin": {"source": None, "repository": "tt-a1i/archify", "license": "Apache-2.0",
+                   "ref": "694919b8b402137380e97b4f65f0f9ae244cf622"},
+        "files": {
+            "archify": ("archify/schemas/common.schema.json", "assets/archify/common.schema.json"),
+            "archify-architecture": ("archify/schemas/architecture.schema.json", "assets/archify/architecture.schema.json"),
+            "archify-workflow": ("archify/schemas/workflow.schema.json", "assets/archify/workflow.schema.json"),
+            "archify-sequence": ("archify/schemas/sequence.schema.json", "assets/archify/sequence.schema.json"),
+            "archify-dataflow": ("archify/schemas/dataflow.schema.json", "assets/archify/dataflow.schema.json"),
+            "archify-lifecycle": ("archify/schemas/lifecycle.schema.json", "assets/archify/lifecycle.schema.json"),
+            "archify-erd": ("archify/schemas/erd.schema.json", "assets/archify/erd.schema.json"),
+            "archify-class": ("archify/schemas/class.schema.json", "assets/archify/class.schema.json"),
+            "archify-tree": ("archify/schemas/tree.schema.json", "assets/archify/tree.schema.json"),
+            "archify-timeline": ("archify/schemas/timeline.schema.json", "assets/archify/timeline.schema.json"),
+            "archify-waterfall": ("archify/schemas/waterfall.schema.json", "assets/archify/waterfall.schema.json"),
+            "archify-license": ("LICENSE", "assets/archify/LICENSE"),
+            "archify-notice": ("NOTICE", "assets/archify/NOTICE"),
+        },
+        "git_blobs": {
+            "archify": "ffed61d548882c0593fec4de5924daa13788ca5c",
+            "archify-architecture": "9181e4343fe7f0779a58c7a877570eea0b329ae1",
+            "archify-workflow": "1ba2293295de909b2d7547ce793d21a61f445033",
+            "archify-sequence": "571ca727c4aaea8791a32048d67bd1d72e2dec20",
+            "archify-dataflow": "7a1afb28355ee099bbbcb2ca8365b0ebd0b7ff98",
+            "archify-lifecycle": "1ca7fe6875f310df6d98b953c97605c1c7f413a8",
+            "archify-erd": "f1ce2a4aa4db385ec0fd1f65268ac5798fc56180",
+            "archify-class": "370a682000d5a7c02b42bedc4a02ba98be814dad",
+            "archify-tree": "99a4907dd6e8c40810d4be304320ee330fd20d58",
+            "archify-timeline": "d46ac8ebbb6abb7f22dcc09f89bb69272af76444",
+            "archify-waterfall": "7e3a794ccb2eea70a5e3e15b8423a133ba6c3654",
+            "archify-license": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+            "archify-notice": "c9e0c0446c91b02c49e2b9c5479878ae24b0a052",
+        },
+        "notices": ("archify-notice",),
+        "output": "archify.mjs",
+        "exports": ("schemas",),
+        "entry": _archify_entry,
+    },
     "formframe": {
         "external_execution": "FormFrame CLI; ESM only prepares jobs",
         "origin": {"source": None, "repository": "sungkue/FormFrame",
