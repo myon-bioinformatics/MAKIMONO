@@ -130,6 +130,112 @@ runtime dependency or a target to inflate consumer counts. A browser-only
 `--plan olnm` correctly returns `no-esm-recipe`; that says nothing about
 the low-cost Python route. Do not force a Python launcher's ESM conversion.
 
+
+### Native Python bytecode: reuse before adding a cache
+
+CPython already caches imported modules in `__pycache__`. The shared
+[parent `py_launch.cjs` named-call path](https://github.com/myon-bioinformatics/myon-bioinformatics/blob/e2b11ba684028ffcb81ca68b777b139192038b59/tools/py_launch.cjs)
+uses `spec.loader.exec_module`; OLNM's checkout console uses
+`importlib.import_module`. Both can use native bytecode when the ordinary
+cache path is writable and the source is unchanged. Direct
+`python script.py`/the main file and already-imported modules do not gain
+this saving. The cache skips parsing/compilation, not module initialization,
+function execution, model inference or acquisition.
+
+**Use the native cache first.** For an explicitly prepared, trusted local
+checkout, CPython's existing command can precompile only a measured candidate:
+
+```sh
+python -I -S -m compileall -q --invalidation-mode checked-hash makimonolib/pyodide.py
+```
+
+This is an example of the mechanism, not a requirement to precompile the small
+Pyodide source generator. `-B` prevents new bytecode writes, not reads. Keep
+`__pycache__` and `*.pyc` ignored, outside Git, vendor manifests, wheels/sdists
+and public asset stores; do not make the cache part of the source contract.
+The accepted source still exists and is authoritative.
+
+For a **separately staged, trusted** cache between processes/workspaces, CCCC's
+existing [BinaryCache.restore_verified](https://github.com/myon-bioinformatics/CaChereCyCle/blob/4bca516513f8d73b4b2e4194a2557d774f738a0a/cccc.py)
+can retain the bytes. Bind the requested artifact to the approved source
+SHA-256, interpreter identity/version and magic/cache tag, optimization
+level, checked-hash invalidation mode, and independent expected bytecode
+SHA-256 and size. If retaining the CCZ receipt, also check the stored digest
+and size. Verify before materializing into a private native cache path. A
+missing, foreign or invalid candidate must not execute: reject or recompile
+the verified source. A byte-integrity receipt alone does not make arbitrary
+bytecode trustworthy. Never accept an untrusted executable bytecode upload
+or disable source validation. Do not add a second cache, store it in public
+`store.jsonl`, or transfer it between Python 3.12/3.15 merely because the
+source is equivalent.
+
+#### Local comparison, 2026-12-17 (JST)
+
+Measured CPython 3.12.16, Linux x86-64, optimization 0, cache tag
+`cpython-312`, magic `cb0d0d0a`, no site packages. Input Git blobs:
+[CCCC](https://github.com/myon-bioinformatics/CaChereCyCle/blob/4bca516513f8d73b4b2e4194a2557d774f738a0a/cccc.py)
+`38f4c7e3b480768b22355f7f0abfb76ea6b1ee7c`,
+[Pyodide source generator](https://github.com/myon-bioinformatics/MAKIMONO/blob/8e9c22b3fd62d218c26ac9f193f46ccb2b6951d4/makimonolib/pyodide.py)
+`84566008df2bc454cdd11b9b0e7ab0966dd12594`,
+[OLNM](https://github.com/myon-bioinformatics/OneLaunchNumerousModules/blob/5429fb1a612dab1aa82d44281e05d001d2045560/olnm.py)
+`75e637e660ebe619cd67ac9001511ce6207296de`,
+[locked Markdown](https://github.com/myon-bioinformatics/MAKIMONO/blob/8e9c22b3fd62d218c26ac9f193f46ccb2b6951d4/vendor/markdown.py)
+`b2dbaa32b2f97afb1d3d1ebd4443a54d32a54681`.
+Exact Git blobs checked, copied into a private temporary directory. One
+warm-up and 15 fresh `python -I -S -B` processes per mode in rotating order,
+warm OS/stdlib file cache; `cold` means no target bytecode, not a network or
+disk cold start. Child CPU/peak RSS observed by
+[yourself.process_usage](https://github.com/myon-bioinformatics/yourself/blob/2e1bd30672b54863d3c62fb9fa51dfc8ead8688f/yourself.py)
+in the child; the observer runs in every mode. CPU includes interpreter and
+observer; wall includes startup, import and one tiny representative call.
+The CCCC total additionally includes reading/validating the already-existing
+CCZ and writing the verified pyc in a parent that has already imported
+CCCC (no network, cache acquisition or new CCCC process).
+
+| Provider / actual call | No target pyc wall ms | Native pyc wall ms | Verified CCZ restore + wall ms | Native / cold CPU ms | Child peak RSS MiB (all modes) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CCCC spell/unspell | 82.042 | 63.151 | 63.269 | 54.427 / 72.444 | 23.83 |
+| Pyodide source generator (not WASM) | 44.376 | 42.720 | 42.336 | 36.245 / 37.803 | 23.83 |
+| OLNM calculator (module API, not direct CLI) | 65.036 | 50.982 | 52.404 | 43.202 / 57.277 | 24.04 |
+| Markdown HTML conversion | 249.753 | 163.354 | 168.342 | 143.543 / 224.718 | 39.55 |
+
+Outputs matched across all 45 invocations per provider (roundtrip bytes,
+generated Worker source hash, 42, and identical HTML). Import-only medians
+were respectively 34.557 → 17.098, 1.605 → 0.122, 21.268 → 7.195,
+191.304 → 105.978 ms. A wrong independent expected digest was rejected for
+every provider. These timings are observations, not CI pass thresholds.
+Reported RSS is the median lifetime individual child peak (the observer and
+parent baseline affect it), not aggregate RAM or a browser memory claim.
+
+| Provider | Source B | Source CCZ B | pyc B | pyc CCZ B | Checked-hash compile ms (one observation) | CCZ store ms (one observation) | Restore ms (median) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CCCC | 68,965 | 20,619 | 100,570 | 48,240 | 12.709 | 4.834 | 1.039 |
+| Pyodide source generator | 6,625 | 2,862 | 7,750 | 3,854 | 2.342 | 1.027 | 0.275 |
+| OLNM | 200,659 | 62,347 | 225,485 | 85,557 | 20.625 | 11.693 | 1.902 |
+| Markdown | 361,528 | 98,455 | 464,992 | 202,861 | 153.064 | 24.622 | 4.317 |
+
+CCZ reduces the retained bytecode size but is larger than the independently
+compressed source, and restore adds CPU/I/O. At a **hypothetical** 20 W
+incremental local power and for the measured whole-child wall scope, native
+cache savings per invocation would be approximately 0.378 J (CCCC), 0.033 J
+(Pyodide source generator), 0.281 J (OLNM) and 1.728 J (Markdown).
+These are not metered energy or an application of NagoyAction's CI-runner
+estimator to a local PC. Actual joules remain unknown. The one-off
+compile/store cost and repeated reuse frequency matter; a one-shot CLI
+should normally just compile/import as usual.
+
+**Decision:** native cache has the strongest repeated-import benefit in
+Markdown, then CCCC/OLNM; do not persist the small source generator merely
+because its import duration decreases. No new automatic CCZ materialization
+or globally shared pyc store is justified over the already available native
+cache. A measured cross-workspace benefit could justify explicit verified
+restore of a prepared candidate later. Actual Pyodide boot, browser storage,
+runtime compatibility and CI cache transfer overhead remain unmeasured:
+reuse a running Worker as the first optimization instead. The regression
+checks the real source generator with native and verified CCCC-restored
+bytecode and stale-source rejection, without relying on timing or starting
+a second Python engine.
+
 ## Pyodide room composition
 
 `makimono.python_room_source()` is the canonical source of the browser
