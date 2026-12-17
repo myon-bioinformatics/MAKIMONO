@@ -84,7 +84,77 @@ _RECAST_ORIGINS = {
              "tarball_integrity": "sha512-VNv7xv50cFCdsGd2LdQWZqtLcWXB7nyi4Ilq9t5GMn3GEfCmJEbbeZWSXX5Mgdc4yj71QueTv15V7hPDAQ9gaw=="},
 }
 
+_CINETIC_EXPORTS = ("expo", "logScale", "approach", "settle", "mix", "stagger", "lerpBox",
+                    "sec", "clamp", "rand", "speedOf", "accel", "landBlur", "onTwos", "carry")
+
+
+def _cinetic_entry(original):
+    """Select complete independent declarations from the blob-verified kit, excluding Remotion."""
+    lines = original.read_text(encoding="utf-8").splitlines()
+    # Inclusive source ranges at the pinned blob. Include CRIT_HALF used by settle.
+    ranges = ((20, 20), (53, 53), (72, 76), (83, 87), (195, 195), (215, 238),
+              (252, 258), (266, 271), (283, 307))
+    parts = [line for start, end in ranges for line in lines[start - 1:end]]
+    if tuple(re.findall(r"^export const (\w+)", "\n".join(parts), re.M)) != _CINETIC_EXPORTS:
+        raise ValueError("unexpected Cinetic motion declarations")
+    return _node("-e", "process.stdout.write(require('node:module').stripTypeScriptTypes("
+                 "require('node:fs').readFileSync(0,'utf8')))", stdin="\n".join(parts))
+
+
+def _animate_css_entry(original):
+    """Expose CSS text without changing the DOM on import."""
+    return "export default " + json.dumps(original.read_text(encoding="utf-8")) + ";"
+
+
 ADOPTED = {
+    "cinetic": {
+        "origin": {"source": None, "repository": "Leonxlnx/cinetic", "license": "MIT",
+                   "ref": "ba59853731b5c1a8053fcdc979120f62921ce040"},
+        "files": {"cinetic": ("skills/cinetic/kit/src/kit/motion.ts", "assets/cinetic/motion.ts"),
+                  "cinetic-license": ("LICENSE", "assets/cinetic/LICENSE")},
+        "git_blobs": {"cinetic": "a20619d89d8b325caa14f89c4bd1c770ec39db0b",
+                      "cinetic-license": "48a2f6640b81ff8eca9ce7f6a96337692713ef5b"},
+        "output": "cinetic.mjs", "exports": _CINETIC_EXPORTS, "entry": _cinetic_entry,
+    },
+    "canvas-confetti": {
+        "origin": {"source": None, "repository": "catdad/canvas-confetti", "license": "ISC",
+                   "ref": "20eebad51dde793070c373d594099a7ed8d96e22"},
+        "files": {"canvas-confetti": ("src/confetti.js", "assets/canvas-confetti/confetti.js"),
+                  "canvas-confetti-license": ("LICENSE", "assets/canvas-confetti/LICENSE")},
+        "git_blobs": {"canvas-confetti": "3eec864ebf6d07511b062d77cc3047c2108c6ee2",
+                      "canvas-confetti-license": "d703e2ecc9af0d5919992e4326d7f85ca8e7c95f"},
+        "output": "canvas-confetti.mjs", "exports": ("default", "create", "shapeFromPath", "shapeFromText"),
+        "entry": "import confetti from './assets/canvas-confetti/confetti.js'; export default confetti; export const {create, shapeFromPath, shapeFromText} = confetti;",
+    },
+    "animate-css": {
+        "origin": {"source": None, "repository": "animate-css/animate.css", "license": "Hippocratic-2.1",
+                   "ref": "3f8ab233dbbd9d2fe577528d2296382954be3d1a"},
+        "files": {"animate-css": ("animate.min.css", "assets/animate-css/animate.min.css"),
+                  "animate-css-license": ("LICENSE", "assets/animate-css/LICENSE")},
+        "git_blobs": {"animate-css": "6991b249285701a0890397d9fe3f9c1e826c6300",
+                      "animate-css-license": "4debcfffb97abd7e10f0917ab5c04dae24be8f94"},
+        "output": "animate-css.mjs", "exports": ("default",), "entry": _animate_css_entry,
+    },
+    "curtainsjs": {
+        "origin": {"source": None, "repository": "martinlaxenaire/curtainsjs", "license": "MIT",
+                   "ref": "840acaf7d960931350a4e9334b78161aa9b471b7"},
+        "files": {"curtainsjs": ("dist/curtains.umd.js", "assets/curtainsjs/curtains.umd.js"),
+                  "curtainsjs-license": ("LICENSE.txt", "assets/curtainsjs/LICENSE.txt")},
+        "git_blobs": {"curtainsjs": "e2718ce64d6f8a4407c6c41b8a119b371c5ffd49",
+                      "curtainsjs-license": "0b49604f4b4058f74c5b3239c3b0c380748a53e8"},
+        "output": "curtainsjs.mjs", "exports": ("Curtains", "Plane", "Vec2", "Vec3", "ShaderPass", "RenderTarget"),
+        "entry": "export {Curtains, Plane, Vec2, Vec3, ShaderPass, RenderTarget} from './assets/curtainsjs/curtains.umd.js';",
+    },
+    "auto-animate": {
+        "origin": {"source": None, "repository": "formkit/auto-animate", "license": "MIT",
+                   "ref": "cdaef5660220f562770f84fec6733a13b97438e8"},
+        "files": {"auto-animate": ("src/index.ts", "assets/auto-animate/index.ts"),
+                  "auto-animate-license": ("LICENSE", "assets/auto-animate/LICENSE")},
+        "git_blobs": {"auto-animate": "31b925a7f2300de6da5c1d4bbcf0b9c2ba1f03c5",
+                      "auto-animate-license": "4e9fc4c33ae2e07c9acb89b8c44708168daf0161"},
+        "output": "auto-animate.mjs", "exports": ("default", "autoAnimate", "getTransitionSizes", "vAutoAnimate"),
+        "entry": "export {default, autoAnimate, getTransitionSizes, vAutoAnimate} from './assets/auto-animate/index.ts';",
+    },
     # Media studios: local, opt-in browser distributions; no codec plugins,
     # installed dependencies, samples, model weights or external execution.
     "mediabunny": {
