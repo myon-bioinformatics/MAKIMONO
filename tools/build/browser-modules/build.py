@@ -126,13 +126,14 @@ ADOPTED = {
         "output": "canvas-confetti.mjs", "exports": ("default", "create", "shapeFromPath", "shapeFromText"),
         "entry": "import confetti from './assets/canvas-confetti/confetti.js'; export default confetti; export const {create, shapeFromPath, shapeFromText} = confetti;",
     },
+    # Release v4.1.1 has its own MIT notice; do not substitute current main's CSS or license.
     "animate-css": {
-        "origin": {"source": None, "repository": "animate-css/animate.css", "license": "Hippocratic-2.1",
-                   "ref": "3f8ab233dbbd9d2fe577528d2296382954be3d1a"},
+        "origin": {"source": None, "repository": "animate-css/animate.css", "license": "MIT",
+                   "ref": "4aa415199dd4ed7d877d10343e745e8bbb4b7a0c"},
         "files": {"animate-css": ("animate.min.css", "assets/animate-css/animate.min.css"),
                   "animate-css-license": ("LICENSE", "assets/animate-css/LICENSE")},
-        "git_blobs": {"animate-css": "6991b249285701a0890397d9fe3f9c1e826c6300",
-                      "animate-css-license": "4debcfffb97abd7e10f0917ab5c04dae24be8f94"},
+        "git_blobs": {"animate-css": "76d2fe1a889fe3bcaff976b5d69ba38a74712c37",
+                      "animate-css-license": "22f426c97c201dd4d171f257d3ca58139323faba"},
         "output": "animate-css.mjs", "exports": ("default",), "entry": _animate_css_entry,
     },
     "curtainsjs": {
