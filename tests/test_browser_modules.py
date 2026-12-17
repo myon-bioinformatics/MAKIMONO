@@ -49,6 +49,7 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
     assert plan("sculta", out)["route"] == "esm-plus-assets"
+    assert plan("archify", out)["route"] == "esm-job-only"
     assert plan("formframe", out)["route"] == "esm-job-only"
     for name in ("mediabunny", "tone-midi", "osmd", "gifenc"):
         media = plan(name, out, max_bytes=2_000_000, max_joules=10)
@@ -120,7 +121,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
-                                  "pixelsprite", "aseprite", "formframe",
+                                  "pixelsprite", "aseprite", "formframe", "archify",
                                   "mediabunny", "tone-midi", "osmd", "gifenc",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
@@ -157,7 +158,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
-    ("formframe", "add", "AGPL-3.0-or-later"),
+    ("archify", "add", "Apache-2.0"), ("formframe", "add", "AGPL-3.0-or-later"),
     ("mermaid", "add-npm", "MIT"),
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
@@ -2073,3 +2074,15 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
     assert all(set(row) == {"name", "version", "license", "href"} and row["href"] == f"https://github.com/{row['name']}" for row in every)
     with pytest.raises(ValueError):
         oss("nothing-here")
+
+
+def test_archify_exports_only_declared_schemas(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    provider = module["ADOPTED"]["archify"]
+    expected = set("common architecture workflow sequence dataflow lifecycle erd class tree timeline waterfall".split())
+    for key in expected | {"extra"}:
+        (tmp_path / f"{key}.schema.json").write_text(json.dumps({"title": key}), encoding="utf-8")
+    entry = module["adopted_entry"](provider, tmp_path / "common.schema.json")
+    assert json.loads(entry.removeprefix("export const schemas = ").removesuffix(";")) == {
+        key: {"title": key} for key in expected
+    }
