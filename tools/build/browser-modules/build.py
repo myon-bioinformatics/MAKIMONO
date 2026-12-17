@@ -1130,23 +1130,27 @@ def oss(*names):
     return list(found.values())
 
 
-def _archify_svg():
+def _archify_module(name, exports, stage):
     pins = json.loads((HERE / "archify.json").read_bytes())
-    keys = {"archify/renderers/architecture/architecture-compiler.mjs": "archify-svg",
-            "LICENSE": "archify-svg-license", "NOTICE": "archify-svg-notice",
-            "LICENSE-MIT": "archify-svg-mit", "THIRD_PARTY_NOTICES.md": "archify-svg-third-party"}
+    if name == "archify-viewer":
+        pins.update(json.loads((HERE / "archify-viewer.json").read_bytes()))
+    keys = {"archify/renderers/architecture/architecture-compiler.mjs": name,
+            "LICENSE": name + "-license", "NOTICE": name + "-notice",
+            "LICENSE-MIT": name + "-mit", "THIRD_PARTY_NOTICES.md": name + "-third-party"}
     files, blobs = {}, {}
     for path, sha in pins.items():
-        key = keys.get(path, "archify-svg-" + path.lower().replace("/", "-"))
-        files[key] = (path, "assets/archify-svg/" + path)
+        key = keys.get(path, name + "-" + path.lower().replace("/", "-"))
+        files[key] = (path, f"assets/{name}/" + path)
         blobs[key] = sha
     return {"origin": ADOPTED["archify"]["origin"], "files": files, "git_blobs": blobs,
-            "notices": tuple(keys[name] for name in ("NOTICE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md")),
-            "output": "archify-svg.mjs", "exports": ("renderSvg", "renderDiagram"),
-            "stage": runpy.run_path(str(HERE / "archify.py"))["stage"]}
+            "notices": tuple(keys[path] for path in ("NOTICE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md")),
+            "output": name + ".mjs", "exports": exports, "stage": stage}
 
 
-ADOPTED["archify-svg"] = _archify_svg()
+_archify = runpy.run_path(str(HERE / "archify.py"))
+ADOPTED["archify-svg"] = _archify_module("archify-svg", ("renderSvg", "renderDiagram"), _archify["stage"])
+ADOPTED["archify-viewer"] = _archify_module(
+    "archify-viewer", ("renderViewer", "renderStory", "exportWebM"), _archify["stage_viewer"])
 
 
 def file_origin(provider, key):
