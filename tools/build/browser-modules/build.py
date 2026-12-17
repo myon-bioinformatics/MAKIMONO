@@ -1130,6 +1130,25 @@ def oss(*names):
     return list(found.values())
 
 
+def _archify_svg():
+    pins = json.loads((HERE / "archify.json").read_bytes())
+    keys = {"archify/renderers/architecture/architecture-compiler.mjs": "archify-svg",
+            "LICENSE": "archify-svg-license", "NOTICE": "archify-svg-notice",
+            "LICENSE-MIT": "archify-svg-mit", "THIRD_PARTY_NOTICES.md": "archify-svg-third-party"}
+    files, blobs = {}, {}
+    for path, sha in pins.items():
+        key = keys.get(path, "archify-svg-" + path.lower().replace("/", "-"))
+        files[key] = (path, "assets/archify-svg/" + path)
+        blobs[key] = sha
+    return {"origin": ADOPTED["archify"]["origin"], "files": files, "git_blobs": blobs,
+            "notices": tuple(keys[name] for name in ("NOTICE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md")),
+            "output": "archify-svg.mjs", "exports": ("renderSvg", "renderDiagram"),
+            "stage": runpy.run_path(str(HERE / "archify.py"))["stage"]}
+
+
+ADOPTED["archify-svg"] = _archify_svg()
+
+
 def file_origin(provider, key):
     """Where one declared file comes from: the provider's origin, unless that file names its own (``origins``)."""
     return provider.get("origins", {}).get(key, provider["origin"])
@@ -1245,8 +1264,14 @@ def build_adopted(name, out, adopt_root, adopt_tool):
             "schema": f"makimono-{name}-build/1", "native": True, "module": module,
             "sources": sources, **({"git_blobs": provider["git_blobs"]} if "git_blobs" in provider else {})})
     original_path = adopt_root / sources[name]["destination"]
-    _bundle(adopted_entry(provider, original_path), target, cwd=adopt_root,
-            exports=provider["exports"], absent=provider.get("absent"))
+    if "stage" in provider:
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            entry = provider["stage"](adopt_root / "assets" / name, work)
+            _bundle(entry, target, cwd=work, exports=provider["exports"])
+    else:
+        _bundle(adopted_entry(provider, original_path), target, cwd=adopt_root,
+                exports=provider["exports"], absent=provider.get("absent"))
     node, (bundle, original) = _measure(target, adopt_root / sources[name]["destination"])
     report = {
         "schema": f"makimono-{name}-build/1", "node": node,

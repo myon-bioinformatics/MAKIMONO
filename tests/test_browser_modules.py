@@ -49,6 +49,7 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
     assert plan("sculta", out)["route"] == "esm-plus-assets"
+    assert plan("archify-svg", out)["route"] == "esm"
     assert plan("archify", out)["route"] == "esm-job-only"
     assert plan("formframe", out)["route"] == "esm-job-only"
     for name in ("mediabunny", "tone-midi", "osmd", "gifenc"):
@@ -121,7 +122,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
-                                  "pixelsprite", "aseprite", "formframe", "archify",
+                                  "pixelsprite", "aseprite", "formframe", "archify", "archify-svg",
                                   "mediabunny", "tone-midi", "osmd", "gifenc",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
@@ -158,7 +159,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
-    ("archify", "add", "Apache-2.0"), ("formframe", "add", "AGPL-3.0-or-later"),
+    ("archify-svg", "add", "Apache-2.0"), ("archify", "add", "Apache-2.0"), ("formframe", "add", "AGPL-3.0-or-later"),
     ("mermaid", "add-npm", "MIT"),
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
@@ -652,6 +653,7 @@ assert.equal(typeof tone.loaded, 'function');
     check_plotly_browser(output, observe_module)
     check_shiki(output, observe_module)
     check_mermaid_browser(output, observe_module)
+    check_archify_browser(tmp_path / "archify-svg", tool, output, observe_module)
     check_formframe_browser(tmp_path / "formframe", tool, output, observe_module)
     check_design_modules(output / "design", tool, observe_module)
     check_media_modules(tmp_path / "media", output / "media", tool, observe_module)
@@ -2086,3 +2088,25 @@ def test_archify_exports_only_declared_schemas(tmp_path):
     assert json.loads(entry.removeprefix("export const schemas = ").removesuffix(";")) == {
         key: {"title": key} for key in expected
     }
+
+
+def check_archify_browser(root, tool, output, observe_module):
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    builder["prepare_adopted"]("archify-svg", root, tool)
+    receipt = builder["build_adopted"]("archify-svg", output, root, tool)
+    assert receipt["bundle"]["bytes"] == (output / "archify-svg.mjs").stat().st_size
+    source = entry_module({"./archify-svg.mjs": ("renderDiagram", "renderSvg")}, """
+const d = {schema_version:1, diagram_type:"tree", meta:{title:"実験", output:"guide.html"},
+  nodes:[{id:"root",label:"FFSS"},{id:"child",parent:"root",label:"水槽"}]};
+const root = document.getElementById("diagram");
+const before = JSON.stringify(d);
+const img = await renderDiagram(root, d, innerWidth === 320 ? "dark" : "light");
+let rejected = 0;
+for (const bad of [{...d,nodes:[]}, {...d,diagram_type:"constructor"}]) {
+  try { await renderDiagram(root,bad); } catch { rejected++; }
+}
+window.receipt = {ok: img.naturalWidth > 0 && img.width <= innerWidth &&
+  img === root.firstChild && renderSvg(d).includes("水槽") && JSON.stringify(d) === before && rejected === 2};
+""")
+    cases = observe_module(output, "archify-svg.mjs", source, '<div id="diagram"></div>')
+    assert len(cases) == 4 and all(row["ok"] for row in cases), cases
