@@ -84,7 +84,38 @@ _RECAST_ORIGINS = {
              "tarball_integrity": "sha512-VNv7xv50cFCdsGd2LdQWZqtLcWXB7nyi4Ilq9t5GMn3GEfCmJEbbeZWSXX5Mgdc4yj71QueTv15V7hPDAQ9gaw=="},
 }
 
+_CINETIC_EXPORTS = ("expo", "logScale", "approach", "settle", "mix", "stagger", "lerpBox",
+                    "sec", "clamp", "rand", "speedOf", "accel", "landBlur", "onTwos", "carry")
+
+
+def _cinetic_entry(original):
+    """Select complete independent declarations from the blob-verified kit, excluding Remotion."""
+    lines = original.read_text(encoding="utf-8").splitlines()
+    # Inclusive source ranges at the pinned blob. Include CRIT_HALF used by settle.
+    ranges = ((20, 20), (53, 53), (72, 76), (83, 87), (195, 195), (215, 238),
+              (252, 258), (266, 271), (283, 307))
+    parts = [line for start, end in ranges for line in lines[start - 1:end]]
+    if tuple(re.findall(r"^export const (\w+)", "\n".join(parts), re.M)) != _CINETIC_EXPORTS:
+        raise ValueError("unexpected Cinetic motion declarations")
+    return _node("-e", "process.stdout.write(require('node:module').stripTypeScriptTypes("
+                 "require('node:fs').readFileSync(0,'utf8')))", stdin="\n".join(parts))
+
+
+def _animate_css_entry(original):
+    """Expose CSS text without changing the DOM on import."""
+    return "export default " + json.dumps(original.read_text(encoding="utf-8")) + ";"
+
+
 ADOPTED = {
+    "cinetic": {
+        "origin": {"source": None, "repository": "Leonxlnx/cinetic", "license": "MIT",
+                   "ref": "ba59853731b5c1a8053fcdc979120f62921ce040"},
+        "files": {"cinetic": ("skills/cinetic/kit/src/kit/motion.ts", "assets/cinetic/motion.ts"),
+                  "cinetic-license": ("LICENSE", "assets/cinetic/LICENSE")},
+        "git_blobs": {"cinetic": "a20619d89d8b325caa14f89c4bd1c770ec39db0b",
+                      "cinetic-license": "48a2f6640b81ff8eca9ce7f6a96337692713ef5b"},
+        "output": "cinetic.mjs", "exports": _CINETIC_EXPORTS, "entry": _cinetic_entry,
+    },
     "canvas-confetti": {
         "origin": {"source": None, "repository": "catdad/canvas-confetti", "license": "ISC",
                    "ref": "20eebad51dde793070c373d594099a7ed8d96e22"},
@@ -102,7 +133,7 @@ ADOPTED = {
                   "animate-css-license": ("LICENSE", "assets/animate-css/LICENSE")},
         "git_blobs": {"animate-css": "6991b249285701a0890397d9fe3f9c1e826c6300",
                       "animate-css-license": "4debcfffb97abd7e10f0917ab5c04dae24be8f94"},
-        "output": "animate-css", "folder": True,
+        "output": "animate-css.mjs", "exports": ("default",), "entry": _animate_css_entry,
     },
     "curtainsjs": {
         "origin": {"source": None, "repository": "martinlaxenaire/curtainsjs", "license": "MIT",
@@ -1208,33 +1239,6 @@ def _receipt_cost(name, out):
     }
 
 
-# Pinned references for planning only. Never feed these to js_adopt.
-MOTION_REFERENCES = {
-    "gsap": ("greensock/GSAP", "5e6c35ff8eedea12d4f229129def635277d8b0f2",
-                   "Review GSAP standard license before distribution"),
-    "react-bits": ("DavidHDev/react-bits", "19594c3e432b26bc2d598ef387d9ea78fb366396",
-                   "Select individual React components and dependencies"),
-    "paper-shaders": ("paper-design/shaders", "0b37965274993bdc37217cdb70bbbed6360a3b40",
-                   "Select shader exports and pin the workspace build"),
-    "shadergradient": ("ruucm/shadergradient", "68bdd740037a11c639f8b91fd775949c71d718d0",
-                   "Requires a renderer and framework selection"),
-    "lenis": ("darkroomengineering/lenis", "88a1932a751e7e337e2c60e8abc1017afce86197",
-                   "Build TypeScript package with version metadata"),
-    "number-flow": ("barvian/number-flow", "c5906cf35c86583e756a6b91e043291c10b416e0",
-                   "Select web component and supporting modules"),
-    "rive-wasm": ("rive-app/rive-wasm", "7bf36b7f39c865037487ea53dba7ffe75c48e2ec",
-                   "Requires matching WASM runtime and assets"),
-    "tsparticles": ("tsparticles/tsparticles", "814efd3b661df2e0594168430926331ff753a0e6",
-                   "Select engine and particle plugins"),
-    "pixijs": ("pixijs/pixijs", "279e1bbe570ed75f24371425715f4ec175f4f69f",
-                   "Select renderer and extensions"),
-    "magicui": ("magicuidesign/magicui", "6874efdc42dec5d5d52005743abc69bf0e8c9fe7",
-                   "Select individual React components and dependencies"),
-    "cinetic": ("Leonxlnx/cinetic", "ba59853731b5c1a8053fcdc979120f62921ce040",
-                   "Cinetic Studio is an agent skill, not a browser module"),
-}
-
-
 def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joules=None, estimate_basis=None):
     """Evaluate declared budgets; a reported bundle size is not a runtime energy measurement."""
     if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
@@ -1258,9 +1262,6 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
         route, note = "esm-plus-assets", provider["runtime_assets"]
     else:
         route, note = "esm", "Optional recordings not included" if name == "tone" else None
-    if provider is None and name in MOTION_REFERENCES:
-        repo, ref, note = MOTION_REFERENCES[name]
-        note = f"{note}. https://github.com/{repo}/tree/{ref}"
     size = _receipt_cost(name, out) if route != "no-esm-recipe" else None
     reasons = []
     if route in ("no-esm-recipe", "asset-only"):
