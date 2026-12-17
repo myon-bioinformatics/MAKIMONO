@@ -19,6 +19,24 @@ STAMPS = {folder: row[2] for folder, row in _builder["RECORDED"].items()}
 del _builder
 
 
+def test_motion_sources(tmp_path):
+    _builder = runpy.run_path(str(BUILDER / "build.py"))
+    plan = _builder["summoning_plan"]
+    references = _builder["MOTION_REFERENCES"]
+    assert set(references).isdisjoint(_builder["ADOPTED"])
+    for name, (repo, ref, reason) in references.items():
+        result = plan(name, tmp_path)
+        assert result["route"] == "no-esm-recipe"
+        assert result["artifact"] is None and result["decision"] == "no-standalone-esm"
+        assert reason and len(bytes.fromhex(ref)) == 20
+        assert result["note"].endswith(f"https://github.com/{repo}/tree/{ref}")
+    for name in ("canvas-confetti", "auto-animate", "curtainsjs", "animate-css"):
+        row = _builder["ADOPTED"][name]
+        assert set(row["files"]) == set(row["git_blobs"]) == {name, name + "-license"}
+        assert plan(name, tmp_path)["route"] == ("asset-only" if name == "animate-css" else "esm")
+    assert not list(tmp_path.iterdir())
+
+
 def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
