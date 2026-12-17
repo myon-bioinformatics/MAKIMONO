@@ -49,7 +49,19 @@ const pages = new WeakMap();
 
 export async function renderStory(root, diagram, plan) {
   const page = await storyPage(nativePage(diagram), structuredClone(plan));
-  const frame = mount(root, diagram.meta.title, page);
+  return mountStory(root, diagram.meta.title, page);
+}
+
+function mountStory(root, title, page) {
+  // Keep the upstream seek bar on its own row before the buttons can shrink it to zero.
+  const compact = `<style>@media(max-width:540px){
+    .lab{padding-inline:8px}
+    .lab-head,.controls{flex-wrap:wrap;gap:8px}
+    .controls .timeline{flex:1 0 100%;margin:0;order:-1}
+    .controls button{padding-inline:9px}
+    .clock{width:auto}
+  }</style>`;
+  const frame = mount(root, title, page.replace("</head>", compact + "</head>"));
   pages.set(frame, page);
   return frame;
 }
@@ -147,9 +159,7 @@ export async function renderImpact(root, diagram, cases, initial) {
     const plan = plans.get(flow.value);
     const page = await storyPage(html, structuredClone(plan));
     if (current !== generation) return;
-    const frame = mount(stage, plan.title, page);
-    pages.set(frame, page);
-    return frame;
+    return mountStory(stage, plan.title, page);
   }
   function selectResource() {
     flow.replaceChildren();
