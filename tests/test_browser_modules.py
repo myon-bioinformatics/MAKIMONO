@@ -1750,20 +1750,32 @@ def check_transformers_browser(output, module, observe_module):
 env.allowRemoteModels = false;
 env.backends.onnx.wasm.wasmPaths = new URL('./engine/', location.href).href;    // the page names the engine's folder
 const tokenizer = new PreTrainedTokenizer(input.tokenizer, {unk_token: '[UNK]', cls_token: '[CLS]', sep_token: '[SEP]'});
+const started = performance.now();
 const ids = tokenizer.encode(input.text);
+const firstMs = performance.now() - started;
+const repeatedAt = performance.now();
+const repeatedIds = tokenizer.encode(input.text);
+const repeatedMs = performance.now() - repeatedAt;
+const exactIds = tokenizer.encode(input.text, {add_special_tokens: false});
 const square = new Tensor('float32', [1, 2, 3, 4], [2, 2]);
 let engine = 'ran';
 try { await matmul(square, square); } catch (error) { engine = 'absent'; }
-window.receipt = {ids, decoded: tokenizer.decode(ids), version: env.version,
+window.receipt = {ids, repeatedIds, exactIds, inputUtf8Bytes: new TextEncoder().encode(input.text).length,
+    firstMs, repeatedMs, decoded: tokenizer.decode(ids), version: env.version,
     dims: square.dims, engine};
 """, data={"tokenizer": tokenizer, "text": text})
     cases = observe_module(output, module, source, "<main>Transformers.js</main>", absent="engine/")
     for row in cases:
         assert row["ids"] == expected and row["decoded"].replace(" ", "") == "[CLS]巻物を開く[UNK][SEP]"
+        assert row["repeatedIds"] == expected
+        assert row["exactIds"] == expected[1:-1]
+        assert row["inputUtf8Bytes"] == len(text.encode("utf-8"))
+        assert all(math.isfinite(row[k]) and row[k] >= 0 for k in ("firstMs", "repeatedMs"))
         assert row["version"] == "4.3.2" and row["dims"] == [2, 2]
         assert row["engine"] == "absent" and row["absent"]              # asked only below the folder the page named
         assert all(name.startswith("engine/ort-wasm-simd-threaded.") for name in row["absent"]), row["absent"]
-        row.update(fixture="synthetic 8-token WordLevel vocabulary", model_ran=False)
+        row.update(fixture="synthetic 8-token WordLevel vocabulary", model_ran=False,
+                   chat_template=False, cache_controlled=False, real_model_token_count=None)
     return cases
 
 
