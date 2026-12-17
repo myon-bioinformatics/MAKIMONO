@@ -237,7 +237,7 @@ def start_detached_model(command: list[str], log: Path, *, container: bool = Fal
     import secrets
 
     log.parent.mkdir(parents=True, exist_ok=True)
-    receipt = log.with_name(log.name + ".owner")
+    receipt = log.with_name("." + log.name + ".owner")
     token = secrets.token_hex(32)
     if container:
         if command[:3] != ["docker", "run", "--detach"]:
@@ -271,12 +271,12 @@ def start_detached_model(command: list[str], log: Path, *, container: bool = Fal
             raise
 
 
-def stop_detached_model(log: Path) -> str:
+def stop_detached_model(log: Path, *, inspection: Path | None = None) -> str:
     """Idempotent cleanup. Retain the receipt if ownership or removal fails."""
     import select
     import signal
 
-    receipt = log.with_name(log.name + ".owner")
+    receipt = log.with_name("." + log.name + ".owner")
     try:
         record = receipt.read_text(encoding="ascii")
     except FileNotFoundError:
@@ -292,6 +292,9 @@ def stop_detached_model(log: Path) -> str:
         if owner.stdout.strip() != token:
             raise ModelRuntimeError("container ownership mismatch")
         try:
+            if inspection is not None:
+                with inspection.open("wb") as output:
+                    subprocess.run(["docker", "inspect", target], stdout=output, stderr=subprocess.STDOUT)
             with log.open("wb") as output:
                 subprocess.run(["docker", "logs", target], stdout=output, stderr=subprocess.STDOUT, check=True)
         finally:

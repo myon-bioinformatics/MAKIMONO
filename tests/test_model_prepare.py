@@ -185,7 +185,7 @@ def test_detached_process_rejects_reused_pid_and_reaps_owned_worker(tmp_path):
     from makimonolib import model_runtime as runtime
 
     log = tmp_path / "model.log"
-    receipt = log.with_name("model.log.owner")
+    receipt = log.with_name(".model.log.owner")
     proc = runtime.start_detached_model([sys.executable, "-c", "import time; time.sleep(60)"], log)
     try:
         original = receipt.read_text()
@@ -222,5 +222,5 @@ def test_detached_container_uses_immutable_id_and_owner_label(tmp_path, monkeypa
         runtime.stop_detached_model(log)
     assert [cmd[1] for cmd in calls] == ["run", "inspect"]
     owner = calls[0][4].split("=")[1]
-    assert runtime.stop_detached_model(log) == "container"
-    assert calls[-2:] == [["docker", "logs", cid], ["docker", "rm", "-f", cid]]
+    assert runtime.stop_detached_model(log, inspection=tmp_path / "container.json") == "container"
+    assert calls[-3:] == [["docker", "inspect", cid], ["docker", "logs", cid], ["docker", "rm", "-f", cid]]
