@@ -1,5 +1,7 @@
 """Test the actual optional ESM build in one existing CI lane, not the default runtime."""
 import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile, wave, zipfile
+from contextlib import ExitStack, contextmanager
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -208,7 +210,7 @@ def test_recast_adoption_uses_pinned_upstream_members(tmp_path):
     assert "@recast-navigation/wasm" in provider["absent"]
 
 
-def check_recast_browser(output, tool, evidence_dir):
+def check_recast_browser(output, tool, evidence_dir, observe_module):
     """Actual provider WASM in a temporary browser fixture, never in the emitted bundle."""
     module = runpy.run_path(str(BUILDER / "build.py"))
     adopt, delivered, repeat = output / "adopt", output / "delivered", output / "repeat"
@@ -489,7 +491,7 @@ def test_bundle_measurement_reads_each_input_once(tmp_path, monkeypatch):
                     for raw, size in zip(samples, expected, strict=True)]
 
 
-def test_real_browser_modules(tmp_path):
+def test_real_browser_modules(tmp_path, observe_module):
     """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
@@ -613,18 +615,18 @@ assert.equal(typeof tone.loaded, 'function');
     entry.unlink()
     # The actual Plotly distribution requires a DOM. Do not pretend a Node
     # import or a fake window validates rendering. Existing optional Playwright
-    # is enabled for this one CI lane; no browser runtime is imported by Python.
-    check_plotly_browser(output)
-    check_shiki(output)
-    check_mermaid_browser(output)
-    check_formframe_browser(tmp_path / "formframe", tool, output)
-    check_design_modules(output / "design", tool)
-    check_media_modules(tmp_path / "media", output / "media", tool)
-    check_recast_browser(tmp_path / "recast", tool, output)
-    check_pixel_art(tmp_path / "pixels", tool, output / "pixel-art")
+    # is enabled for this one CI lane; the browser is local to the test.
+    check_plotly_browser(output, observe_module)
+    check_shiki(output, observe_module)
+    check_mermaid_browser(output, observe_module)
+    check_formframe_browser(tmp_path / "formframe", tool, output, observe_module)
+    check_design_modules(output / "design", tool, observe_module)
+    check_media_modules(tmp_path / "media", output / "media", tool, observe_module)
+    check_recast_browser(tmp_path / "recast", tool, output, observe_module)
+    check_pixel_art(tmp_path / "pixels", tool, output / "pixel-art", observe_module)
 
 
-def check_pixel_art(tmp, tool, output):
+def check_pixel_art(tmp, tool, output, observe_module):
     """Use upstream colour data and the real sampler helpers without downloading model weights."""
     import pysaiyanweboo as ui
 
@@ -699,7 +701,7 @@ window.receipt = {failures, unchanged:bytes(src).every((v,i) => v === before[i])
         "cases": cases}, indent=2) + "\n", encoding="utf-8")
 
 
-def check_mermaid_browser(output):
+def check_mermaid_browser(output, observe_module):
     """Render the actual upstream provider in Chromium, not a mock DOM."""
     source = entry_module({"./mermaid.min.mjs": {"default": "Mermaid"}}, """
 if (Object.hasOwn(globalThis, 'mermaid') || Object.hasOwn(globalThis, '__esbuild_esm_mermaid_nm'))
@@ -744,7 +746,7 @@ window.receipt = {observations, invalid, document_width: document.documentElemen
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def check_plotly_browser(output):
+def check_plotly_browser(output, observe_module):
     bundle = (output / "plotly.min.mjs").read_bytes()
     traces = [
         {"type": "scatter", "x": ["一", "二"], "y": [2, 4]},
@@ -865,7 +867,7 @@ window.receipt = {version: Plotly.version, types: observations, updated: [...roo
         "cases": evidence}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def check_shiki(output):
+def check_shiki(output, observe_module):
     """🎨 Build time (Python → Node) colors the code; the browser shows that HTML with no highlighter JS or CSS."""
     receipt = json.loads((output / "shiki.build.json").read_text())
     code = 'def 開く(巻物):\n    return "</script>" + 巻物  # 🧬'
@@ -898,7 +900,7 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def test_sculta_native_module(tmp_path):
+def test_sculta_native_module(tmp_path, observe_module):
     """Use the native GPL source locally; only the observation is a CI artifact."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
@@ -970,7 +972,7 @@ window.receipt = {geometry, glb, invalid, corrupt, imports: WebAssembly.Module.i
     }, indent=2) + "\n", encoding="utf-8")
 
 
-def test_p2l_native_module(tmp_path):
+def test_p2l_native_module(tmp_path, observe_module):
     """Import the real MIT player; the pinned WASM is a temporary test input only."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
@@ -1032,7 +1034,7 @@ window.receipt = {
     }, indent=2) + "\n", encoding="utf-8")
 
 
-def check_formframe_browser(root, tool, evidence_dir):
+def check_formframe_browser(root, tool, evidence_dir, observe_module):
     """Exercise the local job interface. Only observations go into the CI artifact."""
     builder = runpy.run_path(str(BUILDER / "build.py"))
     adopt, output, repeat = root / "adopt", root / "output", root / "repeat"
@@ -1085,7 +1087,7 @@ window.receipt = {
     }, indent=2) + "\n", encoding="utf-8")
 
 
-def check_media_modules(tmp, evidence, tool):
+def check_media_modules(tmp, evidence, tool, observe_module):
     """Exercise only small local media, with actual delivered modules and the existing browser lane."""
     builder = runpy.run_path(str(BUILDER / "build.py"))
     names = ("mediabunny", "tone-midi", "osmd", "gifenc")
@@ -1265,7 +1267,7 @@ window.receipt = {secure:window.isSecureContext, import_ms, operation_ms, midi:m
     }, indent=2) + "\n", encoding="utf-8")
 
 
-def check_design_modules(output, tool):
+def check_design_modules(output, tool, observe_module):
     """Use the existing optional browser lane; build only once and compose native exports."""
     names = ("three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion")
     builder = runpy.run_path(str(BUILDER / "build.py"))
@@ -1354,23 +1356,51 @@ window.receipt = {
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def observe_module(output, module, source, markup, css="", *, software_gl=False, absent=None, secure=False):
+@contextmanager
+def _module_browsers():
+    """One browser per launch profile, local to the current test; no shared page state."""
+    with ExitStack() as stack:
+        playwright = None
+        browsers = {}
+
+        def browser_for(software_gl=False):
+            nonlocal playwright
+            if software_gl not in browsers:
+                from playwright.sync_api import sync_playwright
+                import pysaiyanweboo as ui
+                if playwright is None:
+                    playwright = stack.enter_context(sync_playwright())
+                args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+                browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+            return browsers[software_gl]
+
+        yield browser_for
+
+
+@pytest.fixture
+def observe_module():
+    # The optional browser lane alone calls this helper. Keep imports and startup
+    # lazy so a skipped real-asset test still works in a browserless environment.
+    with _module_browsers() as browser_for:
+        yield partial(_observe_module, browser_for=browser_for)
+
+
+def _observe_module(output, module, source, markup, css="", *, browser_for, software_gl=False, absent=None, secure=False):
     """Observe the exact delivered module in the existing Chromium test lane.
 
     ``absent`` names a folder (below the page) the host does not serve: requests there are answered 404 and listed
     in each case as ``absent``, instead of failing as an unexpected request."""
-    from playwright.sync_api import sync_playwright
     import pysaiyanweboo as ui
 
     origin = "https://module-fixture.test" if secure else "http://module-fixture.test"
     names = (module,) if isinstance(module, str) else module
     bundles = {origin + "/nested/" + name: (output / name).read_bytes() for name in names}
-    args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
     cases = []
-    with sync_playwright() as pw, ui.launch_chromium(pw, extra=args) as browser:
-        for width in (320, 1280):
-            for theme in ("modern", "github-like"):
-                page = browser.new_page(viewport={"width": width, "height": 720})
+    browser = browser_for(software_gl)
+    for width in (320, 1280):
+        for theme in ("modern", "github-like"):
+            with browser.new_context(viewport={"width": width, "height": 720}) as context:
+                page = context.new_page()
                 errors, external, missing = [], [], []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.add_init_script("""
@@ -1409,8 +1439,36 @@ def observe_module(output, module, source, markup, css="", *, software_gl=False,
                 assert module_error is None and not errors and not external, (module_error, errors, external)
                 observed = page.evaluate("window.receipt")
                 cases.append({"theme": theme, "width": width, **observed, **({"absent": missing} if absent else {})})
-                page.close()
+
     return cases
+
+
+def test_browser_module_shared_launch_keeps_receipts_independent(tmp_path):
+    if not os.environ.get("MAKIMONO_JS_ADOPT"):
+        pytest.skip("real npm asset lane not requested")
+    (tmp_path / "fixture.mjs").write_text("export const label = '日本語';", encoding="utf-8")
+    source = entry_module({"./fixture.mjs": ("label",)}, """
+const previous = localStorage.getItem('prior');
+localStorage.setItem('prior', label);
+window.receipt = {label, previous, globals: Object.hasOwn(window, 'oldModule')};
+window.oldModule = label;
+""")
+    def observe(browser_for):
+        return _observe_module(tmp_path, "fixture.mjs", source, "<main>Fixture</main>",
+                               browser_for=browser_for)
+    with _module_browsers() as independent:
+        expected = observe(independent)
+    with _module_browsers() as shared:
+        first = shared()
+        assert observe(shared) == expected == observe(shared)
+        assert shared() is first
+        assert not first.contexts
+        assert shared(True) is not first
+        assert shared(True) is shared(True)
+    assert len(expected) == 4
+    assert all(row["label"] == "日本語" and row["previous"] is None and not row["globals"]
+               for row in expected)
+    assert not first.is_connected()
 
 
 @pytest.mark.parametrize("name,package,version,member,license_id", [
@@ -1422,7 +1480,7 @@ def observe_module(output, module, source, markup, css="", *, software_gl=False,
     ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
     ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
 ])
-def test_native_browser_modules(name, package, version, member, license_id, monkeypatch):
+def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
     """Adopt official ESM byte-for-byte without any JS build."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
@@ -1450,14 +1508,14 @@ def test_native_browser_modules(name, package, version, member, license_id, monk
     assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
     if name == "fflate":
         assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
-    cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module)
+    cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
     (output / "browser.json").write_text(json.dumps({
         "schema": "makimono-native-browser/1", "module": name,
         "sha256": row["sha256"], "cases": cases,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def check_wavesurfer_browser(output, module):
+def check_wavesurfer_browser(output, module, observe_module):
     # Generate one second of mono 8-bit PCM; no real recordings or network.
     with io.BytesIO() as stream:
         with wave.open(stream, "wb") as audio:
@@ -1494,7 +1552,7 @@ try {
     return cases
 
 
-def check_fflate_browser(output, module):
+def check_fflate_browser(output, module, observe_module):
     files = {"日本語/🧬.txt": "核酸\n".encode(), "bytes.bin": bytes(range(256)), "empty": b""}
     with io.BytesIO() as stream:
         with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -1527,7 +1585,7 @@ def check_fflate_browser(output, module):
     return cases
 
 
-def check_3dmol_browser(output, module):
+def check_3dmol_browser(output, module, observe_module):
     # Explicit synthetic PDB; this is a delivery/render contract, not a force field.
     pdb = (
         "HETATM    1  C1  LIG A   1       0.125   1.250   2.500  1.00  0.00           C  \n"
@@ -1579,7 +1637,7 @@ def node_bridge(output, module, exports, body):
     return bridge
 
 
-def check_temml_browser(output, module):
+def check_temml_browser(output, module, observe_module):
     # 🧮 Build time writes the MathML (Python → Node); the browser lays it out by itself, with no math JS on the page.
     tex = r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a} \text{ （解）}"
     bridge = node_bridge(output, module, {"default": "temml"},
@@ -1608,7 +1666,7 @@ window.receipt = {same: temml.renderToString(input.tex, {displayMode: true}) ===
     return cases
 
 
-def check_flechette_browser(output, module):
+def check_flechette_browser(output, module, observe_module):
     # 🏹 A table leaves Node as Arrow IPC bytes, passes through Python untouched, and is read back in the browser.
     table = {"名前": ["巻物", "🧬", None], "値": [3.5, None, -0.25], "数": [1, 2, 3]}
     bridge = node_bridge(output, module, ("tableFromArrays", "tableToIPC", "tableFromIPC"), """
@@ -1639,7 +1697,7 @@ window.receipt = {rows: tables.map(table => table.toArray()), names: tables[0].n
     return cases
 
 
-def check_numpy_ts_browser(output, module):
+def check_numpy_ts_browser(output, module, observe_module):
     # 🔢 The same module computes in Node and in the browser; plain Python arithmetic is the independent witness.
     dice = random.Random()
     value = lambda: dice.choice((-1, 1)) * dice.randint(1, 9) * 10.0 ** -dice.randint(0, 3)   # A×10^-N, drawn per run
@@ -1674,7 +1732,7 @@ def check_numpy_ts_browser(output, module):
     return cases
 
 
-def check_transformers_browser(output, module):
+def check_transformers_browser(output, module, observe_module):
     # 🤗 What runs from the delivered module alone: a tokenizer built from a fixture (Python's lookup is the witness).
     # The ONNX Runtime engine is a separate folder (onnxruntime-web, run in test_browser_engines): the page says
     # where it is, and the module asks there and nowhere else. No model runs here.
@@ -1709,7 +1767,7 @@ window.receipt = {ids, decoded: tokenizer.decode(ids), version: env.version,
     return cases
 
 
-def test_browser_engines(tmp_path):
+def test_browser_engines(tmp_path, observe_module):
     """🦆🤗 The two .wasm engines run for real in Chromium, from exactly the delivered files."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
@@ -1749,8 +1807,8 @@ def test_browser_engines(tmp_path):
     assert (output / "duckdb.mjs").read_bytes() == (tmp_path / "repeat/duckdb.mjs").read_bytes()
     for name in ("duckdb", "duckdb-eh", "onnxruntime-web"):                  # the license adopted from the release commit
         assert "Permission is hereby granted" in (output / (name + ".LICENSE.txt")).read_text(encoding="utf-8")
-    cases = {"duckdb": check_duckdb_engine(output, built), "onnxruntime-web": check_onnx_engine(output, built),
-             "all-MiniLM-L6-v2": check_pretrained_model(output, built)}
+    cases = {"duckdb": check_duckdb_engine(output, built, observe_module), "onnxruntime-web": check_onnx_engine(output, built, observe_module),
+             "all-MiniLM-L6-v2": check_pretrained_model(output, built, observe_module)}
     evidence = ROOT / "test-results/browser-modules/engines"
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "browser.json").write_text(json.dumps({
@@ -1763,7 +1821,7 @@ def test_browser_engines(tmp_path):
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def check_duckdb_engine(output, built):
+def check_duckdb_engine(output, built, observe_module):
     # 🦆 One SQL statement in DuckDB's Worker → Arrow IPC bytes → Flechette. SQLite (stdlib) runs the same statement.
     import sqlite3
     dice = random.Random()
@@ -1870,7 +1928,7 @@ await database.terminate();
     return cases
 
 
-def check_onnx_engine(output, built):
+def check_onnx_engine(output, built, observe_module):
     # 🤗 A real ONNX graph (MatMul) runs in ONNX Runtime's .wasm from the folder the page names; plain Python is
     # the witness. Still no pretrained model: models are the host's to acquire.
     a, b = [[1.0, 2.0], [3.0, 4.0]], [[0.5, -1.0], [2.0, 0.25]]
@@ -1903,7 +1961,7 @@ PRETRAINED = ("Xenova/all-MiniLM-L6-v2", "751bff37182d3f1213fa05d7196b954e230aba
 })
 
 
-def check_pretrained_model(output, built):
+def check_pretrained_model(output, built, observe_module):
     # 🤗 A pretrained model answers in the page: tokenizer → ONNX Runtime .wasm → pooled sentence vectors, all from
     # served files (no CDN, no Hub at run time). The questions are worded differently from the sentences they
     # match, so nearest-by-cosine is only right if the weights really ran.
