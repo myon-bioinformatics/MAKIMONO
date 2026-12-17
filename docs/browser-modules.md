@@ -1467,3 +1467,23 @@ reference `schemas.common` by relative URI. Preserve the original IDs.
 Use the [upstream CLI](https://github.com/tt-a1i/archify/tree/694919b8b402137380e97b4f65f0f9ae244cf622/archify)
 for validation and HTML generation. The module includes no agent instructions,
 CLI or renderer. Distribute `archify.LICENSE.txt` with it (Apache-2.0 and NOTICE).
+
+## Archify SVG in the browser
+
+Build once with `python -S tools/build/browser-modules/build.py archify-svg out --adopt-tool "$ADOPT"`.
+Serve `archify-svg.mjs` with its LICENSE.txt companion. The build adapts pinned upstream
+compilers and generated validators for synchronous SVG, embeds locale data and CSS,
+and removes CLI entry points, diagnostic pipes and remote brand capture. No runtime
+Node, network lookup, header isolation or schema module is required. The full HTML
+viewer, repair probes, remote marks, Story and repository analysis remain outside this module.
+
+```js
+const {renderDiagram, renderSvg} = await import("./archify-svg.mjs");
+await renderDiagram(container, diagram, "light"); // PSWB entry(root, ...args)
+const svg = renderSvg(diagram, "dark");           // standalone SVG string
+```
+
+Pass an Archify object after decoding Markdown/TOON with the host's existing codec.
+The ten diagram types share this API. The mount decodes a data image before replacing
+the previous result, keeping SVG markup out of the host DOM. Allow data: for images.
+Use the host's size limits for untrusted input. This compiler runs on the calling thread.
