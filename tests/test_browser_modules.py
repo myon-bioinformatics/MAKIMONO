@@ -49,6 +49,7 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
     assert plan("sculta", out)["route"] == "esm-plus-assets"
+    assert plan("archify-viewer", out)["route"] == "esm"
     assert plan("archify-svg", out)["route"] == "esm"
     assert plan("archify", out)["route"] == "esm-job-only"
     assert plan("formframe", out)["route"] == "esm-job-only"
@@ -122,7 +123,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
-                                  "pixelsprite", "aseprite", "formframe", "archify", "archify-svg",
+                                  "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
                                   "mediabunny", "tone-midi", "osmd", "gifenc",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
@@ -159,7 +160,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
-    ("archify-svg", "add", "Apache-2.0"), ("archify", "add", "Apache-2.0"), ("formframe", "add", "AGPL-3.0-or-later"),
+    ("archify-viewer", "add", "Apache-2.0"), ("archify-svg", "add", "Apache-2.0"), ("archify", "add", "Apache-2.0"), ("formframe", "add", "AGPL-3.0-or-later"),
     ("mermaid", "add-npm", "MIT"),
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
@@ -2110,3 +2111,33 @@ window.receipt = {ok: img.naturalWidth > 0 && img.width <= innerWidth &&
 """)
     cases = observe_module(output, "archify-svg.mjs", source, '<div id="diagram"></div>')
     assert len(cases) == 4 and all(row["ok"] for row in cases), cases
+
+    # Exercise the actual closed bundle. Keep the expensive WebCodecs probe to one viewport.
+    builder["prepare_adopted"]("archify-viewer", root, tool)
+    builder["build_adopted"]("archify-viewer", output, root, tool)
+    source = entry_module({"./archify-viewer.mjs": ("renderViewer", "renderStory", "exportWebM")}, """
+const root = document.getElementById("diagram");
+const d = {schema_version:1,diagram_type:"tree",meta:{title:"FFSS"},
+  nodes:[{id:"root",label:"FFSS"},{id:"child",label:"水槽",parent:"root"}]};
+const viewer = renderViewer(root,d);
+const isolated = viewer.sandbox.contains("allow-scripts") && !viewer.sandbox.contains("allow-same-origin");
+let rejected = false;
+try { await renderStory(root,d,{version:1,shots:[]}); } catch { rejected = true; }
+if (!rejected || root.firstChild !== viewer) throw Error("Invalid plan replaced the diagram");
+const frame = await renderStory(root,d,{version:1,title:"FFSS",eyebrow:"Guide",phases:[],
+  shots:[{preset:"establish",duration:0.05,phase:-1,headline:"FFSS",caption:"水槽",nodes:[],edges:[],annotations:[]}]});
+const controller = new AbortController();
+controller.abort();
+try { await exportWebM(frame,{signal:controller.signal}); throw Error("Ignored cancellation"); }
+catch(e) { if (e.name !== "AbortError") throw e; }
+let bytes = 0;
+if (innerWidth === 320) {
+  const blob = await exportWebM(frame);
+  const signature = new DataView(await blob.slice(0,4).arrayBuffer()).getUint32(0);
+  if (signature !== 0x1a45dfa3 || blob.type !== "video/webm") throw Error("Missing WebM");
+  bytes = blob.size;
+}
+window.receipt = {ok: isolated && document.querySelectorAll("iframe").length === 1, bytes};
+""")
+    cases = observe_module(output, "archify-viewer.mjs", source, '<div id="diagram"></div>', secure=True)
+    assert len(cases) == 4 and all(row["ok"] and (row["width"] != 320 or row["bytes"] > 0) for row in cases), cases

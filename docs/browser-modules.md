@@ -1487,3 +1487,25 @@ Pass an Archify object after decoding Markdown/TOON with the host's existing cod
 The ten diagram types share this API. The mount decodes a data image before replacing
 the previous result, keeping SVG markup out of the host DOM. Allow data: for images.
 Use the host's size limits for untrusted input. This compiler runs on the calling thread.
+
+## Interactive Archify and Story
+
+Build `archify-viewer` with the same command as `archify-svg` and serve its .mjs
+and LICENSE.txt. Select just one bundle on demand. The viewer includes the same
+pinned compilers plus the upstream HTML template, Story runtime, audio and muxer.
+
+```js
+const {renderViewer, renderStory, exportWebM} = await import("./archify-viewer.mjs");
+renderViewer(root, diagram);
+const frame = await renderStory(root, diagram, brief);
+const video = await exportWebM(frame, {signal, onProgress});
+```
+
+PSWB can mount either render export with the existing root-first convention.
+Pass structured diagram data and a version 2 Story brief or version 1 shot plan.
+No HTML input, source-code extraction, file reads, remote marks or server encoding.
+An opaque-origin sandbox runs each document. Allow srcdoc, inline scripts/styles
+and data images in the host policy. HTTPS or localhost and WebCodecs with VP9
+and Opus are required for the upstream 1920×1080, 60 fps WebM encoder. The
+export runs in an isolated copy at the original resolution. Cancel via AbortSignal.
+Long videos may exceed the upstream in-memory limit. Keep inputs bounded.
