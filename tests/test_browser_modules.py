@@ -162,7 +162,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("3dmol", "add-npm", "BSD-3-Clause"),
     ("fflate", "add-npm", "MIT"),
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
-    ("cinetic", "add", "MIT"), ("canvas-confetti", "add", "ISC"), ("animate-css", "add", "Hippocratic-2.1"),
+    ("cinetic", "add", "MIT"), ("canvas-confetti", "add", "ISC"), ("animate-css", "add", "MIT"),
     ("curtainsjs", "add", "MIT"), ("auto-animate", "add", "MIT"),
     ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
     ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
@@ -549,6 +549,18 @@ def test_real_browser_modules(tmp_path, observe_module):
         assert receipt[field]["bytes"] == len(data)
         assert receipt[field]["sha256"] == hashlib.sha256(data).hexdigest()
         print(stem, json.dumps(receipt[field]))
+    # Exercise the pinned release through normal adoption (no license override).
+    module["prepare_adopted"]("animate-css", adopt, tool)
+    receipt = module["build_adopted"]("animate-css", output, adopt, tool)
+    assert receipt["sources"]["animate-css"]["license"] == "MIT"
+    css_path = adopt / "assets/animate-css/animate.min.css"
+    release_license = (adopt / "assets/animate-css/LICENSE").read_bytes()
+    assert b"The MIT License (MIT)" in release_license
+    assert b"Copyright (c) 2020 Daniel Eden" in release_license
+    assert (output / "animate-css.LICENSE.txt").read_bytes() == release_license
+    assert run("node", "--input-type=module", "-e",
+               "import css from './animate-css.mjs'; process.stdout.write(css)",
+               cwd=output).encode("utf-8") == css_path.read_bytes()
     # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
     # Check Japanese text, numeric values, a formula, formatting and a merge.
     source = entry_module({"sheet": "./exceljs.mjs", "__proto__": "./exceljs.mjs",
