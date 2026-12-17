@@ -1,7 +1,8 @@
 import {compile} from './svg.mjs';
 import {withIsolatedDiagnosticRecording} from './archify/renderers/shared/diagnostics.mjs';
 import {renderDiagramHtml, template} from './native.mjs';
-import {storyPage} from './story.mjs';
+import {compileBrief} from './story-plan.mjs';
+import {storyFacts, storyPage} from './story.mjs';
 
 function nativePage(input) {
   const diagram = structuredClone(input);
@@ -91,4 +92,75 @@ export async function exportWebM(frame, {signal, onProgress} = {}) {
     port1.close();
     worker.remove();
   }
+}
+
+// Use Archify's resolved shot membership, including both ends of via edges.
+function impactIndex(facts, cases) {
+  if (!Array.isArray(cases) || !cases.length) throw Error('Expected use cases');
+  const index = new Map(facts.nodes.map(node => [node.id, new Map()]));
+  const ids = new Set();
+  for (const {id, brief} of cases) {
+    if (typeof id !== 'string' || !id.trim() || ids.has(id)) throw Error('Invalid or duplicate case ID');
+    ids.add(id);
+    const plan = compileBrief(brief, facts);
+    for (const shot of plan.shots) {
+      for (const node of shot.nodes) index.get(node).set(id, plan);
+    }
+  }
+  return index;
+}
+
+export function resourceImpact(diagram, cases) {
+  const index = impactIndex(storyFacts(nativePage(diagram)), cases);
+  return Array.from(index, ([resource, plans]) => ({resource, cases: [...plans.keys()]}));
+}
+
+export async function renderImpact(root, diagram, cases, initial) {
+  const html = nativePage(diagram);
+  const facts = storyFacts(html);
+  const index = impactIndex(facts, cases);
+  if (initial !== undefined && !index.has(initial)) throw Error('Unknown resource');
+  const make = tag => root.ownerDocument.createElement(tag);
+  const resource = make('select'), flow = make('select'), status = make('output'), stage = make('div');
+  function field(name, select) {
+    const label = make('label');
+    label.append(name, select);
+    label.style.display = 'block';
+    select.style.maxWidth = '100%';
+    return label;
+  }
+  function option(select, id, title) {
+    const item = make('option');
+    item.value = id;
+    item.textContent = title && title !== id ? title + ' (' + id + ')' : id;
+    select.append(item);
+  }
+  for (const {id, label} of facts.nodes) option(resource, id, label);
+  resource.value = initial ?? [...index].find(([, plans]) => plans.size)?.[0] ?? resource.value;
+  let generation = 0;
+  async function show() {
+    const current = ++generation;
+    stage.replaceChildren();
+    const plans = index.get(resource.value);
+    status.textContent = '該当 ' + plans.size + ' 件';
+    if (!plans.size) return;
+    const plan = plans.get(flow.value);
+    const page = await storyPage(html, structuredClone(plan));
+    if (current !== generation) return;
+    const frame = mount(stage, plan.title, page);
+    pages.set(frame, page);
+    return frame;
+  }
+  function selectResource() {
+    flow.replaceChildren();
+    for (const [id, plan] of index.get(resource.value)) option(flow, id, plan.title);
+    flow.disabled = !flow.length;
+    return show();
+  }
+  function report(error) { status.textContent = error.message; }
+  resource.onchange = () => selectResource().catch(report);
+  flow.onchange = () => show().catch(report);
+  const frame = await selectResource();
+  root.replaceChildren(field('リソース ', resource), field('ユースケース ', flow), status, stage);
+  return frame;
 }
