@@ -1,6 +1,7 @@
 """Offline model preparation regressions against the locked CCCC verifier."""
 import hashlib
 import io
+import os
 
 import pytest
 
@@ -176,3 +177,50 @@ def test_local_readiness_budget_and_ownership(monkeypatch):
         client.wait_ready(timeout=1, process=SimpleNamespace(poll=iter((None, 1)).__next__))
     client.wait_ready(timeout=1, process=SimpleNamespace(poll=iter((None, None)).__next__))
     client.wait_ready(timeout=1)
+
+
+@pytest.mark.skipif(not hasattr(os, "pidfd_open"), reason="Linux pidfd")
+def test_detached_process_rejects_reused_pid_and_reaps_owned_worker(tmp_path):
+    import sys
+    from makimonolib import model_runtime as runtime
+
+    log = tmp_path / "model.log"
+    receipt = log.with_name("model.log.owner")
+    proc = runtime.start_detached_model([sys.executable, "-c", "import time; time.sleep(60)"], log)
+    try:
+        original = receipt.read_text()
+        with pytest.raises(FileExistsError):
+            runtime.start_detached_model(["unused"], log)
+        receipt.write_text("0" * 64 + f" {proc.pid}")
+        with pytest.raises(runtime.ModelRuntimeError, match="ownership mismatch"):
+            runtime.stop_detached_model(log)
+        assert proc.poll() is None
+        receipt.write_text(original)
+        assert runtime.stop_detached_model(log) == "process"
+        assert proc.wait(timeout=2) != 0
+        assert runtime.stop_detached_model(log) == "absent"
+    finally:
+        proc.kill()
+        proc.wait()
+
+
+def test_detached_container_uses_immutable_id_and_owner_label(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from makimonolib import model_runtime as runtime
+
+    log = tmp_path / "model.log"
+    calls = []
+    cid = "a" * 64
+    def run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(stdout=cid if command[1] == "run" else owner)
+    monkeypatch.setattr(runtime.subprocess, "run", run)
+    runtime.start_detached_model(["docker", "run", "--detach", "--name", "example", "image"],
+                                 log, container=True)
+    owner = "foreign"
+    with pytest.raises(runtime.ModelRuntimeError, match="ownership mismatch"):
+        runtime.stop_detached_model(log)
+    assert [cmd[1] for cmd in calls] == ["run", "inspect"]
+    owner = calls[0][4].split("=")[1]
+    assert runtime.stop_detached_model(log) == "container"
+    assert calls[-2:] == [["docker", "logs", cid], ["docker", "rm", "-f", cid]]
