@@ -96,6 +96,7 @@ import {collectExplanations, collectPayloads} from './archify/renderers/shared/d
     code = """import {compileBrief,nativeMotions,openingModes} from './story-plan.mjs';
 import {parse,serializeOuter} from './vendor/html-parser.mjs';
 """ + "const softwareNoticesHtml=" + json.dumps(notice) + ";\n" + head + """
+export function storyFacts(html) { return factsOf(read(html)); }
 export async function storyPage(html, input) {
   const source=read(html),facts=factsOf(source);
   const hash = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(html));

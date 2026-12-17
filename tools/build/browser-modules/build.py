@@ -1150,7 +1150,7 @@ def _archify_module(name, exports, stage):
 _archify = runpy.run_path(str(HERE / "archify.py"))
 ADOPTED["archify-svg"] = _archify_module("archify-svg", ("renderSvg", "renderDiagram"), _archify["stage"])
 ADOPTED["archify-viewer"] = _archify_module(
-    "archify-viewer", ("renderViewer", "renderStory", "exportWebM"), _archify["stage_viewer"])
+    "archify-viewer", ("renderViewer", "renderStory", "exportWebM", "resourceImpact", "renderImpact"), _archify["stage_viewer"])
 
 
 def file_origin(provider, key):

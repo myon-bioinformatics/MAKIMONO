@@ -1509,3 +1509,33 @@ and data images in the host policy. HTTPS or localhost and WebCodecs with VP9
 and Opus are required for the upstream 1920×1080, 60 fps WebM encoder. The
 export runs in an isolated copy at the original resolution. Cancel via AbortSignal.
 Long videos may exceed the upstream in-memory limit. Keep inputs bounded.
+
+## Resource impact and Story playback
+
+Use the same archify-viewer bundle with a DRAW diagram and an ordered list of
+use cases. Each case pairs a stable ID with a version 2 Archify brief. Use the
+actual diagram node IDs as anchors, including any IDs assigned by archify_tree.
+For a fleet audit, qualify case IDs by repository and keep the observed revision
+and scope alongside the input. Use one snapshot per call.
+
+```js
+const {resourceImpact, renderImpact} = await import("./archify-viewer.mjs");
+const cases = [{id: "Aoi/run", brief: {
+  version: 2, title: "Run audit", intro: "Read evidence", outro: "Review result",
+  scenes: [{title: "Inspect", points: [
+    {anchor: "Aoi", title: "Aoi", text: "Read the run receipt"},
+    {anchor: "DRAW", title: "DRAW", text: "Display the recorded values"}
+  ]}]
+}}];
+const rows = resourceImpact(diagram, cases);
+await renderImpact(root, diagram, cases, "DRAW");
+```
+
+Each row contains resource and cases (unique IDs in input order). Membership
+includes shot anchors, focus and both ends of resolved via edges. Empty means
+no declared use in this snapshot. It cannot rule out unobserved dependencies.
+Use resourceImpact for Aoi or BTK comparisons. For PSWB mount_html use
+entry="renderImpact", args=[diagram, cases] and module="./archify-viewer.mjs".
+The optional final argument selects a
+resource by ID. Choose a case and press Play inside Story. Changing the selection
+discards the previous frame. No audit data is sent to a hosted service.

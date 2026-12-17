@@ -2115,10 +2115,41 @@ window.receipt = {ok: img.naturalWidth > 0 && img.width <= innerWidth &&
     # Exercise the actual closed bundle. Keep the expensive WebCodecs probe to one viewport.
     builder["prepare_adopted"]("archify-viewer", root, tool)
     builder["build_adopted"]("archify-viewer", output, root, tool)
-    source = entry_module({"./archify-viewer.mjs": ("renderViewer", "renderStory", "exportWebM")}, """
+    source = entry_module({"./archify-viewer.mjs": ("renderViewer", "renderStory", "exportWebM", "resourceImpact", "renderImpact")}, """
 const root = document.getElementById("diagram");
 const d = {schema_version:1,diagram_type:"tree",meta:{title:"FFSS"},
   nodes:[{id:"root",label:"FFSS"},{id:"child",label:"水槽",parent:"root"}]};
+const diagram = {schema_version:1, diagram_type:'tree', meta:{title:'Audit'},
+  nodes:[{id:'root',label:'DRAW'}, {id:'a',parent:'root',label:'Aoi'},
+    {id:'b',parent:'root',label:'BTK'}, {id:'c',parent:'root',label:'PSWB'}]};
+const cases = ['a','b'].map(id => ({id, brief:{version:2, title:'Audit '+id,
+  intro:'Start', outro:'End', scenes:[{title:'Flow', points:[
+    {anchor:'root',title:'DRAW',text:'Render'},
+    {anchor:id,focus:['root'],title:id,text:'Check'}]}]}}));
+const impact = new Map(resourceImpact(diagram,cases).map(row => [row.resource,row.cases]));
+if (impact.get('root').join() !== 'a,b' || impact.get('a').join() !== 'a' ||
+    impact.get('b').join() !== 'b' || impact.get('c').length) throw Error('Incorrect impact');
+for (const invalid of [[],[cases[0],cases[0]],cases.with(0,{...cases[0],brief:{...cases[0].brief,
+  scenes:[{title:'Broken',points:[{anchor:'missing',title:'X',text:'X'}]}]}})]) {
+  let failed = false;
+  try { resourceImpact(diagram,invalid); } catch { failed = true; }
+  if (!failed) throw Error('Invalid impact accepted');
+}
+await renderImpact(root,diagram,cases,'root');
+const [resource,flow] = root.querySelectorAll('select');
+if (flow.length !== 2) throw Error('Missing cases');
+flow.value = 'b';
+await flow.onchange();
+if (root.querySelector('iframe').title !== 'Audit b') throw Error('Wrong Story');
+resource.value = 'a';
+const pending = resource.onchange();
+resource.value = 'c';
+await resource.onchange();
+await pending;
+if (!flow.disabled || root.querySelector('iframe')) throw Error('Stale Story');
+resource.value = 'b';
+await resource.onchange();
+if (flow.value !== 'b' || flow.length !== 1) throw Error('Filter failed');
 const viewer = renderViewer(root,d);
 const isolated = viewer.sandbox.contains("allow-scripts") && !viewer.sandbox.contains("allow-same-origin");
 let rejected = false;
