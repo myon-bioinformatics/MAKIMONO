@@ -53,7 +53,7 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("archify-svg", out)["route"] == "esm"
     assert plan("archify", out)["route"] == "esm-job-only"
     assert plan("formframe", out)["route"] == "esm-job-only"
-    for name in ("mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass"):
+    for name in ("mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass", "rapier"):
         media = plan(name, out, max_bytes=2_000_000, max_joules=10)
         assert media["route"] == "esm" and media["artifact"] is None
         assert set(media["reasons"]) == {"receipt-unavailable", "energy-estimate-unavailable"}
@@ -127,7 +127,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
                                   "mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
-                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "sculta",
+                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -175,6 +175,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("flechette", "add-npm", "BSD-3-Clause"),
     ("numpy-ts", "add-npm", "MIT"),
     ("transformers", "add-npm", "Apache-2.0"),
+    ("rapier", "add-npm", "Apache-2.0"),
     ("onnxruntime-web", "add-npm", "MIT"),
     ("duckdb", "add-npm", "MIT"),
     ("duckdb-eh", "add-npm", "MIT"),
@@ -1538,6 +1539,7 @@ window.oldModule = label;
     ("flechette", "@uwdata/flechette", "2.8.1", "dist/flechette.mjs", "BSD-3-Clause"),
     ("numpy-ts", "numpy-ts", "1.8.0", "dist/numpy-ts.browser.js", "MIT"),
     ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
+    ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
 ])
 def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
     """Adopt official ESM byte-for-byte without any JS build."""
@@ -1608,6 +1610,32 @@ try {
         assert row["painted"] and row["removed"] and not row["playing"]
         assert 0 < row["canvas_width"] <= row["viewport"] and row["canvas_height"] > 0
         assert row["document_width"] <= row["viewport"]
+    return cases
+
+
+def check_rapier_browser(output, module, observe_module):
+    """Await init, drop a ball under gravity, and reject use before init."""
+    source = entry_module(
+        {"./" + module: ("init", "World", "RigidBodyDesc", "ColliderDesc")},
+        """
+const refuse = async f => { try { await f(); return false; } catch { return true; } };
+const before = await refuse(async () => new World({x: 0, y: -9.81, z: 0}));
+await init();
+const world = new World({x: 0, y: -9.81, z: 0});
+const body = world.createRigidBody(RigidBodyDesc.dynamic().setTranslation(0, 10, 0));
+world.createCollider(ColliderDesc.ball(0.5), body);
+const start = body.translation().y;
+for (let i = 0; i < 60; i++) world.step();
+const end = body.translation().y;
+world.free();
+window.receipt = {before, start, end, fell: end < start - 1};
+""",
+    )
+    cases = observe_module(output, module, source, "<main>Rapier</main>")
+    for row in cases:
+        assert row["before"] and row["fell"]
+        assert row["start"] == pytest.approx(10, abs=1e-6)
+        assert row["end"] < 9
     return cases
 
 
@@ -2097,6 +2125,9 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
         "Vanilagy/mediabunny", "Tonejs/Midi", "opensheetmusicdisplay/opensheetmusicdisplay", "mattdesl/gifenc"]
     assert oss("crunch-glass") == [{"name": "balaena01/crunch-code", "version": "ace2f05", "license": "MIT",
                                     "href": "https://github.com/balaena01/crunch-code"}]
+    rapier, = oss("rapier")
+    assert rapier == {"name": "dimforge/rapier", "version": "0.21.0", "license": "Apache-2.0",
+                      "href": "https://github.com/dimforge/rapier"}
     every = oss()
     assert {row["href"] for row in oss("temml", "3dmol", "tone")} <= {row["href"] for row in every}
     assert all(set(row) == {"name", "version", "license", "href"} and row["href"] == f"https://github.com/{row['name']}" for row in every)

@@ -252,6 +252,17 @@ ADOPTED = {
 export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './assets/recast/generators/index.mjs';
 """,
     },
+    # Official browser/WASM 3D rigid-body physics; compat build inlines WASM (no separate factory).
+    "rapier": {
+        "origin": {"source": "npm", "package": "@dimforge/rapier3d-compat", "version": "0.21.0",
+                   "license": "Apache-2.0",
+                   "tarball_integrity": "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA=="},
+        "files": {"rapier": ("dist/rapier.mjs", "assets/rapier.mjs"),
+                  "rapier-license": ("LICENSE", "assets/rapier.LICENSE.txt")},
+        "git_blobs": {"rapier": "d5f311bcc987cd451b6e8ced77532a2fb0166ef7",
+                      "rapier-license": "e579674df63f86fde1903c3295a7125d15d83826"},
+        "output": "rapier.mjs", "native": True,
+    },
     # The Rust CLI consumes JSON jobs. Only its pinned input vocabulary enters this local ESM.
     "archify": {
         "external_execution": "Archify CLI validates and renders diagrams. ESM exposes input schemas only.",
@@ -1113,7 +1124,8 @@ def oss(*names):
               "fflate": "101arrowz/fflate", "wavesurfer.js": "katspaugh/wavesurfer.js", "temml": "ronkok/Temml",
               "@uwdata/flechette": "uwdata/flechette", "numpy-ts": "dupontcyborg/numpy-ts",
               "@huggingface/transformers": "huggingface/transformers.js", "onnxruntime-web": "microsoft/onnxruntime",
-              "@duckdb/duckdb-wasm": "duckdb/duckdb-wasm", **dict.fromkeys(
+              "@duckdb/duckdb-wasm": "duckdb/duckdb-wasm",
+              "@dimforge/rapier3d-compat": "dimforge/rapier", **dict.fromkeys(
                   ("@recast-navigation/core", "@recast-navigation/generators", "@recast-navigation/wasm"),
                   "isaac-mason/recast-navigation-js")}
 

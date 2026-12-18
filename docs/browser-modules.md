@@ -1310,12 +1310,13 @@ create another registry or copy their algorithms.
 | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) / [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) | Zlib (native), [MIT](https://github.com/isaac-mason/recast-navigation-js/blob/main/LICENSE) (JS port) | Geometry-derived navmesh, spatial queries, pathfinding and crowds. The existing JS/WASM port publishes ESM for browser and Node; assess its core/generator/WASM packages and use the existing build/adopt path, without adopting optional renderer adapters or duplicating ONTO's abstract graph algorithms. |
 | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | MIT ([license](https://github.com/guillaumeblanc/ozz-animation/blob/master/LICENSE.md)) | Renderer-independent skeletal animation sampling and blending; upstream C++17 runtime is tested on WebAssembly. External native/WASM reference until a reusable provider-owned JS entry is identified; do not bundle the offline converter, sample assets or proprietary SDKs. |
 
-EffekseerForWeb and recast-navigation-js are the first browser adoption
-candidates; their matching WASM assets must retain their own identities.
-Godot Voxel and ozz-animation remain external references rather than forced
-single-file JavaScript conversions. Repository-level licenses are not clearance
-of every binary, dependency, texture, model, audio file or sample. Review the
-actual selected release and its complete redistribution notices first.
+EffekseerForWeb and recast-navigation-js are browser adoption candidates;
+their matching WASM assets must retain their own identities. Rapier's
+compat ESM is a separate closed native recipe (see below). Godot Voxel and
+ozz-animation remain external references rather than forced single-file
+JavaScript conversions. Repository-level licenses are not clearance of every
+binary, dependency, texture, model, audio file or sample. Review the actual
+selected release and its complete redistribution notices first.
 
 For a selected consumer, use the existing js_adopt/QueRyu source identity,
 CCCC retention and locked build receipts (SHA-256, raw/gzip bytes); prefer
@@ -1375,6 +1376,51 @@ The existing optional browser lane checks the exact generated artifact,
 repeated build, missing factory rejection, real WASM initialization,
 synthetic mesh path and outside-mesh lookup at both viewport sizes/themes.
 No actual result or downstream publication is claimed before that lane runs.
+
+### Rapier: optional native ESM with inlined WASM (compat)
+
+Source filter: [2026-12-18 X post](https://x.com/kenonews/status/2133558446427451441)
+(GPU physics & robotics catalog). That post is a promotional stack list, not a
+new Aoi/ssis/ffss science package. Only browser-safe, license-cleared modules
+enter MAKIMONO recipes. TalkCompress and CCCC are already vendored/reused here
+for compression and verified byte retention; they are not re-registered.
+
+| Repo from the list | License (repo metadata) | Browser ESM decision |
+| --- | --- | --- |
+| [Rapier](https://github.com/dimforge/rapier) | Apache-2.0 | **Adopted**: `@dimforge/rapier3d-compat` 0.21.0 native ESM (inlined WASM) |
+| [Genesis](https://github.com/Genesis-Embodied-AI/Genesis) | Apache-2.0 | Skip: GPU/Python multiphysics runtime, not a browser module |
+| [MuJoCo](https://github.com/google-deepmind/mujoco) / [Playground](https://github.com/google-deepmind/mujoco_playground) | Apache-2.0 | Skip: native/MJX GPU sim, not a small browser recipe |
+| [Isaac Lab](https://github.com/isaac-sim/IsaacLab) | NOASSERTION | Skip: Omniverse/Isaac Sim stack, not browser |
+| [LeRobot](https://github.com/huggingface/lerobot) | Apache-2.0 | Skip: Python training/datasets/hardware, not browser |
+| [PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics) | NOASSERTION | Skip: Python algorithm library / docs, no ESM recipe |
+| [Drake](https://github.com/RobotLocomotion/drake) | NOASSERTION | Skip: heavy C++/Python toolbox, not browser |
+| [Pinocchio](https://github.com/stack-of-tasks/pinocchio) | BSD-2-Clause | Skip: C++/Python kinematics, not browser ESM |
+| [Rerun](https://github.com/rerun-io/rerun) | Apache-2.0 | Skip: full telemetry viewer product, not a physics primitive |
+| [DifferentialEquations.jl](https://github.com/SciML/DifferentialEquations.jl) | NOASSERTION | Skip: Julia solver suite, not browser |
+| [OpenModelica](https://github.com/OpenModelica/OpenModelica) | NOASSERTION (GPL-family) | Skip: not browser; GPL redistribution needs explicit review |
+
+```sh
+python -S tools/build/browser-modules/build.py rapier /tmp/assets --plan
+python -S tools/build/browser-modules/build.py rapier /tmp/assets --adopt-tool "$ADOPT"
+```
+
+This emits `rapier.mjs` (unchanged upstream `dist/rapier.mjs`),
+`rapier.LICENSE.txt` and `rapier.build.json`. Callers must `await init()`
+before constructing a `World`. The compat package embeds WASM; no separate
+factory is published beside the module. Example budgets should expect roughly
+4.3 MB raw / ~1.6 MB gzip for the module alone (from a local receipt, not a
+runtime energy claim). The optional native browser lane drops a dynamic ball
+under gravity after init and rejects World construction before init.
+
+```js
+import {init, World, RigidBodyDesc, ColliderDesc} from "./rapier.mjs";
+await init();
+const world = new World({x: 0, y: -9.81, z: 0});
+const body = world.createRigidBody(RigidBodyDesc.dynamic().setTranslation(0, 10, 0));
+world.createCollider(ColliderDesc.ball(0.5), body);
+for (let i = 0; i < 60; i++) world.step();
+world.free();
+```
 
 ## Sculta: optional native ESM for headless 3D geometry
 
