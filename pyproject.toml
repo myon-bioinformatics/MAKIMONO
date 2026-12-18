@@ -21,6 +21,7 @@ makimono-docker-logs = "makimonolib.docker_logs:main"
 makimono-jsonl-log-archive = "makimonolib.jsonl_log_archive:main"
 makimono-portable-execution = "makimonolib.portable_execution:main"
 makimono-source = "makimonolib.source_access:main"
+makimono-rust-adapter = "makimonolib.rust_adapter:main"
 
 [project.scripts]
 makimono-budget-compression = "makimonolib.budget_compression:main"
@@ -32,6 +33,7 @@ makimono-docker-logs = "makimonolib.docker_logs:main"
 makimono-jsonl-log-archive = "makimonolib.jsonl_log_archive:main"
 makimono-portable-execution = "makimonolib.portable_execution:main"
 makimono-source = "makimonolib.source_access:main"
+makimono-rust-adapter = "makimonolib.rust_adapter:main"
 
 [project.optional-dependencies]
 mcp = [
