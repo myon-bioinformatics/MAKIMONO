@@ -101,7 +101,7 @@ source/build inputs and the expected output bytes are distinct evidence. No gene
 The first optional asset recipes are [Tone.js and ExcelJS browser ES modules](docs/browser-modules.md); the existing player and independent Office oracle remain with their providers.
 [Summoning cost / 口寄せの術コスト](docs/browser-modules.md#summoning-cost-inspect-before-acquisition) inspects recipes, existing build receipt bytes and caller-supplied energy estimates against explicit budgets without fetching or executing providers.
 🧮 Temml, 🏹 Flechette, 🔢 numpy-ts, 🤗 Transformers.js (with its ONNX Runtime engine), 🦆 DuckDB-Wasm and 🎨 Shiki are delivered by the same builder; the guide says what each lane does and does not show.
-[Lightweight media studios](docs/browser-modules.md#lightweight-media-studios-optional-esms) provide opt-in Mediabunny, Tonejs/Midi, OSMD and gifenc browser modules and use the same summoning cost receipts.
+[Lightweight media studios](docs/browser-modules.md#lightweight-media-studios-optional-esms) provide opt-in Mediabunny, Tonejs/Midi, OSMD, gifenc and the crunch-code glass-break effect browser modules and use the same summoning cost receipts.
 [Pixel art in the browser](docs/browser-modules.md#pixel-art-in-the-browser) covers Canvas drawing with Aseprite palettes and sprite sheets, plus optional PixelSprite generation.
 [FormFrame jobs from JavaScript](docs/browser-modules.md#formframe-jobs-from-javascript) prepares JSON for a separately installed 3D modeling and rendering CLI.
 [Image-to-mesh and humanoid rigging](docs/browser-modules.md#image-to-mesh-and-automatic-humanoid-rigging-external-providers) registers InstantMesh and Make-It-Animatable as separately installed external inference providers, not browser engines.

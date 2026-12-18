@@ -1039,6 +1039,7 @@ required codec on the actual browser and secure context before enabling export.
 | `tone-midi` | [Tonejs/Midi](https://github.com/Tonejs/Midi), npm 2.0.28, MIT | `tone-midi.mjs`, `Midi` for Standard MIDI file read/write; no synthesizer |
 | `osmd` | [OpenSheetMusicDisplay 2.3.1](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/tree/2.3.1), BSD-3-Clause | `osmd.mjs`, `OpenSheetMusicDisplay` for MusicXML notation as SVG; load only when needed |
 | `gifenc` | [gifenc 1.0.3](https://github.com/mattdesl/gifenc/tree/15e2c3e65ed03c977b42fec48de59b05ee9b9f54), MIT | `gifenc.mjs`, unchanged upstream ESM, palette quantization and GIF frame encoding from Canvas pixels |
+| `crunch-glass` | [crunch-code `web/js/ultimate/glass-sound.js`](https://github.com/balaena01/crunch-code/blob/ace2f05c45c03162a3ccb73d67b9f8a412a8be68/web/js/ultimate/glass-sound.js), MIT | `crunch-glass.mjs`, unchanged upstream ESM; `prepareGlass`/`breakGlass` pre-render a procedural stereo glass break (no samples) and play it through a caller's Sfx-shaped voice budget/router |
 
 Adopt with the existing js_adopt tool and its CCCC cache; npm releases
 have exact tarball pins in the recipe, Git files have pinned blob SHAs.
@@ -1049,7 +1050,7 @@ loaded with a script tag or resolved with an additional npm install.
 # Use an existing canonical QueRyu js_adopt checkout.
 # Native ESMs need no npm ci. For tone-midi and osmd only:
 npm ci --prefix tools/build/browser-modules --ignore-scripts
-for name in mediabunny tone-midi osmd gifenc; do
+for name in mediabunny tone-midi osmd gifenc crunch-glass; do
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --adopt-tool "$JS_ADOPT"
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan --max-bytes 2000000 --max-joules 10
@@ -1062,7 +1063,7 @@ cold npm archive transfer or RAM/VRAM. An energy estimate without a
 hardware and workload basis stays null. The existing Chromium lane
 records cold per-page module imports and small local operations: MIDI
 round trip, MusicXML/SVG, two GIF frames with browser-decoded pixels and
-delays, PCM WAV and (when available) VP8 WebM. The cost receipts and
+delays, an offline-rendered glass break (no AudioContext or gesture), PCM WAV and (when available) VP8 WebM. The cost receipts and
 `media.browser.json` use that lane; network acquisition, memory, physical
 joules and the RTX 2070 SUPER/M1 devices remain unmeasured. A codec not
 available is recorded as such, not a passed encode. Do not extrapolate a
@@ -1081,6 +1082,18 @@ The canonical production roles stay separate:
   Canvas-to-GIF path. Use native Canvas for static images and existing
   animation modules for frames. Mediabunny provides file packaging, not
   a new timeline, rendering engine or playback UI.
+- [PSWB sfx.js](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/28a1ebc41b9bfec69dd3ff90fcbcd2d7e67cf69d/pswlib/sfx.py)
+  owns the crunch-code `Sfx` core (gesture-started WebAudio, idle nap, voice
+  budget, reverb, tone/noise/clink, `dispose`) and the opt-in Play/Stop
+  controls. Upstream `web/js/audio.js` imports the game's swarm and music
+  couplings, so it is no standalone ESM and has no recipe here. Only
+  `glass-sound.js` stands alone. The rest of crunch-code (agent harness,
+  game UI, game-specific sounds, music player, `SlotSfx`/`SwarmSfx`/`BossSfx`)
+  is not adopted. At the pinned commit the selected audio is code-generated
+  (no recorded samples). Its MIT notice (Copyright (c) 2026 balaena01) is
+  the only license that applies to it. Unmeasured: real-gesture AudioContext
+  start, stop and release, duplicate initialization (PSWB Node lifecycle
+  check only, BTK browser evidence pending), RAM and joules.
 
 CI retains only media observation and build receipts, not the provider
 binaries. For local use the builder emits the upstream license beside each

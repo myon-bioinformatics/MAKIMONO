@@ -201,6 +201,17 @@ ADOPTED = {
                      "gifenc-license": "a8eef15abe12c7b14f8a6e940f1a3e8bba1c4091"},
         "output": "gifenc.mjs", "native": True,
     },
+    # 🔊 crunch-code's one standalone audio ESM: procedural (no samples), pinned unchanged. Its Sfx core
+    # (web/js/audio.js imports the game's swarm/music couplings) is PSWB sfx.js, not a recipe here.
+    "crunch-glass": {
+        "origin": {"source": None, "repository": "balaena01/crunch-code", "license": "MIT",
+                   "ref": "ace2f05c45c03162a3ccb73d67b9f8a412a8be68"},
+        "files": {"crunch-glass": ("web/js/ultimate/glass-sound.js", "assets/crunch-glass/glass-sound.js"),
+                  "crunch-glass-license": ("LICENSE", "assets/crunch-glass/LICENSE")},
+        "git_blobs": {"crunch-glass": "ccce49888f3a95672c470e3fde0840d70a758e2d",
+                      "crunch-glass-license": "0ae09f5706b77535320830609c78494bf96f783c"},
+        "output": "crunch-glass.mjs", "native": True,
+    },
     # Sculta's original GPL source is a standalone browser/Worker module.
     # The matching WASM is acquired separately by an explicit caller or test;
     # never publish either asset in MAKIMONO's CI artifacts.
