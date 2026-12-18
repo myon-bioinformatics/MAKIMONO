@@ -49,6 +49,18 @@ _EXPORTS = {
     "fetch_pixiv_dictionary_section": "pixiv_dictionary_tool",
     "create_mcp": "server",
     "run_server": "server",
+    "RustAdapterError": "rust_adapter",
+    "RustCliAdapter": "rust_adapter",
+    "RustPyO3Adapter": "rust_adapter",
+    "RustCtypesAdapter": "rust_adapter",
+    "RustDaemonAdapter": "rust_adapter",
+    "call_rust_cli": "rust_adapter",
+    "ensure_rust_worker": "rust_adapter",
+    "open_rust_worker": "rust_adapter",
+    "py_builtin_dispatch": "rust_adapter",
+    "recommend_adapter": "rust_adapter",
+    "pyo3_gateway_scaffold": "rust_adapter",
+    "probe_adapters": "rust_adapter",
 }
 __all__ = tuple(_EXPORTS)
 
