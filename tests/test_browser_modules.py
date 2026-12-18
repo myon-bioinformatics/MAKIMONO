@@ -53,7 +53,7 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("archify-svg", out)["route"] == "esm"
     assert plan("archify", out)["route"] == "esm-job-only"
     assert plan("formframe", out)["route"] == "esm-job-only"
-    for name in ("mediabunny", "tone-midi", "osmd", "gifenc"):
+    for name in ("mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass"):
         media = plan(name, out, max_bytes=2_000_000, max_joules=10)
         assert media["route"] == "esm" and media["artifact"] is None
         assert set(media["reasons"]) == {"receipt-unavailable", "energy-estimate-unavailable"}
@@ -124,7 +124,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "tone-midi", "osmd", "gifenc",
+                                  "mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "sculta",
@@ -157,6 +157,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("tone-midi", "add-npm", "MIT"),
     ("osmd", "add-npm", "BSD-3-Clause"),
     ("gifenc", "add", "MIT"),
+    ("crunch-glass", "add", "MIT"),
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
@@ -1126,7 +1127,7 @@ window.receipt = {
 def check_media_modules(tmp, evidence, tool, observe_module):
     """Exercise only small local media, with actual delivered modules and the existing browser lane."""
     builder = runpy.run_path(str(BUILDER / "build.py"))
-    names = ("mediabunny", "tone-midi", "osmd", "gifenc")
+    names = ("mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass")
     output = tmp / "built"
     evidence.mkdir(parents=True, exist_ok=True)
     costs = {}
@@ -1228,6 +1229,24 @@ const gifResult = {header:new TextDecoder().decode(gifBytes.subarray(0,6)),
     trailer:gifBytes.at(-1), bytes:gifBytes.length, frames, pixels, durations};
 operation_ms.gifenc = performance.now() - started;
 
+// 🔊 crunch-code glass: offline render only, so no AudioContext, gesture or speaker output is involved.
+const {prepareGlass, breakGlass} = await timedImport("crunch-glass");
+started = performance.now();
+const offline = new OfflineAudioContext(2, 32000, 32000), voices = [];
+const sfx = {ctx:offline, overBudget:volume => volume > 0.1,
+    _route:node => node.connect(offline.destination), track:source => voices.push(source)};
+breakGlass(sfx, 1, 0);                      // not prepared yet: nothing is scheduled
+const unprepared = voices.length;
+prepareGlass();
+const crash = (breakGlass(sfx, 1, 0), voices[0]?.buffer);
+prepareGlass();                             // a second prepare keeps the rendered buffer
+breakGlass(sfx, 2, 0);                      // over the caller's voice budget: refused
+const rendered = await offline.startRendering();
+const peaks = [0, 1].map(c => rendered.getChannelData(c).reduce((m, v) => Math.max(m, Math.abs(v)), 0));
+const glassResult = {unprepared, voices:voices.length, channels:crash.numberOfChannels,
+    length:crash.length, rate:crash.sampleRate, peaks};
+operation_ms["crunch-glass"] = performance.now() - started;
+
 const {Output, BufferTarget, WavOutputFormat, WebMOutputFormat, AudioBufferSource,
        CanvasSource, Input, BufferSource, WAVE, WEBM, canEncodeVideo} = await timedImport("mediabunny");
 started = performance.now();
@@ -1271,7 +1290,7 @@ if (supported) {
 }
 operation_ms["mediabunny-webm"] = performance.now() - started;
 window.receipt = {secure:window.isSecureContext, import_ms, operation_ms, midi:midiResult,
-    osmd:osmdResult, gif:gifResult, wav:wavResult, webm:videoResult};
+    osmd:osmdResult, gif:gifResult, glass:glassResult, wav:wavResult, webm:videoResult};
 """, data={"xml": xml})
     cases = observe_module(output, tuple(builder["ADOPTED"][name]["output"] for name in names), source,
                            '<main><div id="score" style="width:280px"></div></main>', secure=True)
@@ -1290,6 +1309,10 @@ window.receipt = {secure:window.isSecureContext, import_ms, operation_ms, midi:m
         assert (gif["header"], gif["trailer"], gif["frames"]) == ("GIF89a", 59, 2)
         assert gif["pixels"] == [[255, 0, 0, 255], [0, 0, 255, 255]]
         assert gif["durations"] == [100_000, 100_000]
+        glass = row["glass"]
+        assert (glass["unprepared"], glass["voices"], glass["channels"]) == (0, 1, 2)
+        assert (glass["length"], glass["rate"]) == (21760, 32000)   # ceil(32000 * 0.68), stereo
+        assert all(0 < peak <= 0.066 for peak in glass["peaks"])        # normalized crash at gain 0.065
         assert row["wav"]["audio"] and row["wav"]["bytes"] > 1600 and row["wav"]["bad"]
         assert row["wav"]["duration"] == pytest.approx(0.1, abs=0.001)
         # Unsupported native codecs remain explicit; never report an unexecuted conversion as success.
@@ -2072,6 +2095,8 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
                       "href": "https://github.com/wrong-nebula/sculta"}
     assert [row["name"] for row in oss("mediabunny", "tone-midi", "osmd", "gifenc")] == [
         "Vanilagy/mediabunny", "Tonejs/Midi", "opensheetmusicdisplay/opensheetmusicdisplay", "mattdesl/gifenc"]
+    assert oss("crunch-glass") == [{"name": "balaena01/crunch-code", "version": "ace2f05", "license": "MIT",
+                                    "href": "https://github.com/balaena01/crunch-code"}]
     every = oss()
     assert {row["href"] for row in oss("temml", "3dmol", "tone")} <= {row["href"] for row in every}
     assert all(set(row) == {"name", "version", "license", "href"} and row["href"] == f"https://github.com/{row['name']}" for row in every)
