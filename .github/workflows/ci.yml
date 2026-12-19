@@ -84,11 +84,11 @@ jobs:
         # beside the rest of the 3.15 suite (which skips them, as the 3.12.15 row always has).
         include:
           - python-version: "3.12.15"
-            node-version: "26.15.0"
+            node-version: "26.15.1"
           - python-version: "3.15"
-            node-version: "26.15.0"
+            node-version: "26.15.1"
           - python-version: "3.15"
-            node-version: "26.15.0"
+            node-version: "26.15.1"
             lane: browser_modules
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -199,7 +199,7 @@ jobs:
       commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       artifact-pattern: junit-python-*-node-*
       log-only: ${{ github.event_name == 'schedule' }}
-      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.15-node-26.15.0/pytest.xml", "junit-python-3.15-node-26.15.0/pytest.xml", "junit-python-3.15-node-26.15.0-browser_modules/pytest.xml"]' }}
+      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules/pytest.xml"]' }}
       output-artifact: python-failure-identity
 
   follow-main:
@@ -209,6 +209,6 @@ jobs:
       contents: write
     with:
       agents-check-cron: "29 0-20,22-23 * * *"
-      node-version: "26.15.0"
+      node-version: "26.15.1"
       after: uv run --locked --extra test python scripts/ci_checks.py follow-main-after
       check: uv run --locked --extra test pytest -q
