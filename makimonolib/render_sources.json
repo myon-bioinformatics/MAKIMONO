@@ -38,11 +38,11 @@
         "figure_fence_renderer",
         "figure_render"
       ],
-      "commit": "2c002b681b367362f257b4000689aa0d2d608e67",
+      "commit": "55639efb8438336a6a524448583cd42de65c354c",
       "files": [
         {
           "path": "ascii_artist.py",
-          "blob_sha": "4576a8129ca8f775f149d73cfafcca52b0ba0053"
+          "blob_sha": "a3c82503b41ec4dce414d4994fef42a917c5d1d1"
         }
       ]
     },
