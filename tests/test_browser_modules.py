@@ -126,6 +126,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
                                   "mediabunny", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
+                                  "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
@@ -164,6 +165,8 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("threadfit-cut", "add", "MIT"),
     ("humanoit-mesh", "add", "MIT"),
     ("press-codecs", "add", "MIT"),
+    ("gnm-sec5", "add", "Apache-2.0"),
+    ("gnm-sec3", "add", "Apache-2.0"),
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
@@ -596,7 +599,8 @@ assert.throws(() => qoi.encodeQoiRgba(pixels, 4097, 4096), RangeError);
 assert.throws(() => qoi.encodeQoiRgba(pixels.subarray(1), 3, 1), TypeError);
     assert.throws(() => qoi.encodeQoiRgba(pixels, 3, 1, 2), RangeError);
 """, cwd=output)
-    for name in ("threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs"):
+    for name in ("threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
+                 "gnm-sec5", "gnm-sec3"):
         module["prepare_adopted"](name, adopt, tool)
         built = module["build_adopted"](name, output, adopt, tool)
         assert module["build_adopted"](name, tmp_path / (name + "-repeat"), adopt, tool) == built
@@ -631,6 +635,20 @@ packet.set(plainHeader, 4);
 packet.set([0, 2, 0, 0], plainBase);
 decodePacket(packet.buffer, 'plain');
 assert.deepEqual([...new Int16Array(packet.buffer, plainBase, 2)], [0, 1]);
+""", cwd=output)
+    run("node", "--input-type=module", "-e", """
+import assert from 'node:assert/strict';
+import {eulerYXZToAxisAngle, unpackModelData, mount as mountHead} from './gnm-sec5.mjs';
+import {PARTS_SPEC, mount as mountParts} from './gnm-sec3.mjs';
+const axis = [9, 9, 9];
+eulerYXZToAxisAngle(0, 0, 0, axis, 0);
+assert.deepEqual(axis, [0, 0, 0]);
+eulerYXZToAxisAngle(0.2, 0, 0, axis, 0);
+assert.deepEqual(axis, [0.2, 0, 0]);
+assert.throws(() => unpackModelData(null), /GNM_DATA/);
+assert.throws(() => mountHead(null, {}), /container/);
+assert.equal(PARTS_SPEC[0].id, 'skin');
+assert.equal(typeof mountParts, 'function');
 """, cwd=output)
     # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
     # Check Japanese text, numeric values, a formula, formatting and a merge.

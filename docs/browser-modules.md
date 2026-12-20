@@ -36,7 +36,8 @@ does not itself give lossless inversion of downsampled or obscured pixels.
 These optional recipes keep logic that already runs on the CPU. They do not
 load Humanoit's editor, Companion, character assets, the Press It All scene,
 or ThreadFit's studio page. Three.js, WebGL and the baked press archives stay
-with those applications. Linear-basis projection and regularized least squares
+with those applications. GNM's own browser widgets are the depiction recipes
+below. Linear-basis projection and regularized least squares
 are math, owned by PythDRagoras, not a browser recipe here.
 
 | Recipe | Pinned source | Output and scope |
@@ -45,9 +46,13 @@ are math, owned by PythDRagoras, not a browser recipe here.
 | `threadfit-cut` | [ThreadFit `Cut.wasm`](https://github.com/ycwdjb599-hub/ThreadFit/blob/86bfe66fdc68c14f5b1c242f3240ece11d40c523/ThreadFit/cut/Cut.wasm), MIT | `threadfit-cut.mjs`; `openCut()` instantiates the pinned cutter and solver. The module supplies the declared `random_get` import. |
 | `humanoit-mesh` | [Humanoit `src/math/mesh.js`](https://github.com/azakhary/humanoit/blob/46c4ab2ffd7d3ec9fb8859bbae155c776b5c1bde/src/math/mesh.js), MIT | `humanoit-mesh.mjs`, unchanged; vertex normals, index expansion, topology and four-weight skin packing. |
 | `press-codecs` | [Press It All `orbit/src/codecs.js`](https://github.com/saturndec/press-it-all/blob/0222730d7a5d45782456402f1bf8065ee546bfa5/orbit/src/codecs.js), MIT | `press-codecs.mjs`, unchanged; `tableInfo` and `decodePacket` undo the archive transforms. |
+| `gnm-sec5` | [GNM `docs/head/assets/sec5_widget.js`](https://github.com/google/GNM/blob/90ba15b0d4ab97c32414a363463f66e8e9215b18/docs/head/assets/sec5_widget.js), Apache-2.0 | `gnm-sec5.mjs`; `mount`, `GNMSolver`, `unpackModelData`, `eulerYXZToAxisAngle`. The caller supplies Three.js r134, `OrbitControls`, and `modelData`. |
+| `gnm-sec3` | [GNM `docs/head/assets/sec3_widget.js`](https://github.com/google/GNM/blob/90ba15b0d4ab97c32414a363463f66e8e9215b18/docs/head/assets/sec3_widget.js), Apache-2.0 | `gnm-sec3.mjs`; `mount` and `PARTS_SPEC` for the anatomical breakdown. The entry replaces the classic script's `this` with `globalThis`, because an ES module's `this` is undefined. Same caller-supplied Three.js and model data. |
+
+GNM depiction in this repository is those two widgets. Mitsuba and pyrender stay with GNM. `gnm_data.js` is published from the `website-assets` release tarball, not from the git tree, so the recipe does not vendor the model. The pinned `three` recipe is a later Three.js build and is not the r134 global these widgets expect.
 
 ```sh
-for name in threadfit-patterns threadfit-cut humanoit-mesh press-codecs; do
+for name in threadfit-patterns threadfit-cut humanoit-mesh press-codecs gnm-sec5 gnm-sec3; do
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --adopt-tool "$JS_ADOPT"
 done
