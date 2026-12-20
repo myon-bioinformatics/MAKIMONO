@@ -125,7 +125,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
                                   "mediabunny", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
-                                  "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs", "gnm-pca",
+                                  "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
@@ -164,7 +164,6 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("threadfit-cut", "add", "MIT"),
     ("humanoit-mesh", "add", "MIT"),
     ("press-codecs", "add", "MIT"),
-    ("gnm-pca", "add", "Apache-2.0"),
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
@@ -597,7 +596,7 @@ assert.throws(() => qoi.encodeQoiRgba(pixels, 4097, 4096), RangeError);
 assert.throws(() => qoi.encodeQoiRgba(pixels.subarray(1), 3, 1), TypeError);
     assert.throws(() => qoi.encodeQoiRgba(pixels, 3, 1, 2), RangeError);
 """, cwd=output)
-    for name in ("threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs", "gnm-pca"):
+    for name in ("threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs"):
         module["prepare_adopted"](name, adopt, tool)
         built = module["build_adopted"](name, output, adopt, tool)
         assert module["build_adopted"](name, tmp_path / (name + "-repeat"), adopt, tool) == built
@@ -608,7 +607,6 @@ import {patternSet, reflections} from './threadfit-patterns.mjs';
 import {openCut} from './threadfit-cut.mjs';
 import {normals} from './humanoit-mesh.mjs';
 import {tableInfo, decodePacket} from './press-codecs.mjs';
-import {projectOnLinearVertexBasis} from './gnm-pca.mjs';
 const blouse = patternSet(0, 1, 1);
 assert.equal(blouse.length, 1);
 assert.deepEqual(blouse[0][0], blouse[0].at(-1));
@@ -633,12 +631,6 @@ packet.set(plainHeader, 4);
 packet.set([0, 2, 0, 0], plainBase);
 decodePacket(packet.buffer, 'plain');
 assert.deepEqual([...new Int16Array(packet.buffer, plainBase, 2)], [0, 1]);
-const mean = [0,0,0, 1,0,0, 0,1,0];
-const basis = [1,0,0, 0,0,0, 0,0,0];
-const fit = projectOnLinearVertexBasis([0.5,0,0, 1,0,0, 0,1,0], mean, basis);
-assert.ok(Math.abs(fit.coefficients[0] - 0.5) < 1e-9);
-assert.ok(Math.abs(fit.reconstruction[0] - 0.5) < 1e-9);
-assert.throws(() => projectOnLinearVertexBasis([0,0,0], mean, basis), RangeError);
 """, cwd=output)
     # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
     # Check Japanese text, numeric values, a formula, formatting and a merge.
