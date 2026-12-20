@@ -124,7 +124,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass",
+                                  "mediabunny", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
@@ -157,6 +157,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("tone-midi", "add-npm", "MIT"),
     ("osmd", "add-npm", "BSD-3-Clause"),
     ("gifenc", "add", "MIT"),
+    ("qoi", "add", "MIT"),
     ("crunch-glass", "add", "MIT"),
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
@@ -566,6 +567,30 @@ def test_real_browser_modules(tmp_path, observe_module):
     assert run("node", "--input-type=module", "-e",
                "import css from './animate-css.mjs'; process.stdout.write(css)",
                cwd=output).encode("utf-8") == css_path.read_bytes()
+    module["prepare_adopted"]("qoi", adopt, tool)
+    qoi = module["build_adopted"]("qoi", output, adopt, tool)
+    assert qoi["sources"]["qoi"]["license"] == "MIT"
+    assert (output / "qoi.LICENSE.txt").read_bytes() == (adopt / "assets/qoi/LICENSE").read_bytes()
+    run("node", "--input-type=module", "-e", """
+import assert from 'node:assert/strict';
+import * as qoi from './qoi.mjs';
+assert.deepEqual(Object.keys(qoi), ['encodeQoiRgba']);
+const pixels = Uint8Array.of(10,20,30,0, 10,20,30,0, 10,20,30,255);
+const encoded = qoi.encodeQoiRgba(pixels, 3, 1);
+// QOI header; an RGBA chunk (including RGB under zero alpha), run of one,
+// second RGBA chunk, and the format's eight-byte end marker.
+assert.deepEqual([...encoded], [
+    113,111,105,102, 0,0,0,3, 0,0,0,1, 4,0,
+    255,10,20,30,0, 192, 255,10,20,30,255, 0,0,0,0,0,0,0,1,
+]);
+assert.deepEqual(qoi.encodeQoiRgba(Buffer.from(pixels), 3, 1), encoded);
+assert.equal(qoi.encodeQoiRgba(new Uint8ClampedArray(pixels), 3, 1, 1)[13], 1);
+assert.throws(() => qoi.encodeQoiRgba(pixels, 0, 1), RangeError);
+assert.throws(() => qoi.encodeQoiRgba(pixels, 1.5, 2), RangeError);
+assert.throws(() => qoi.encodeQoiRgba(pixels, 4097, 4096), RangeError);
+assert.throws(() => qoi.encodeQoiRgba(pixels.subarray(1), 3, 1), TypeError);
+assert.throws(() => qoi.encodeQoiRgba(pixels, 3, 1, 2), RangeError);
+""", cwd=output)
     # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
     # Check Japanese text, numeric values, a formula, formatting and a merge.
     source = entry_module({"sheet": "./exceljs.mjs", "__proto__": "./exceljs.mjs",

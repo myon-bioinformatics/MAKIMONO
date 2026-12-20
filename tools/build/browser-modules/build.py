@@ -192,6 +192,33 @@ ADOPTED = {
         "output": "osmd.mjs", "exports": ("OpenSheetMusicDisplay",),
         "entry": "export {OpenSheetMusicDisplay} from './assets/osmd/opensheetmusicdisplay.min.js';\n",
     },
+    "qoi": {
+        "origin": {"source": None, "repository": "kchapelier/qoijs", "license": "MIT",
+                   "ref": "1796db56e18bfe6787b92f0b696bc0aa9e9b4566"},
+        "files": {"qoi": ("src/encode.js", "assets/qoi/encode.js"),
+                  "qoi-license": ("LICENSE", "assets/qoi/LICENSE")},
+        "git_blobs": {"qoi": "e20ce127c33d4d45ba5ac92721881768f0e76191",
+                      "qoi-license": "bb640e8aaa6e295d6156cb5afa4b03c4aa82b4b1"},
+        "output": "qoi.mjs", "exports": ("encodeQoiRgba",),
+        "entry": """
+import encode from './assets/qoi/encode.js';
+export function encodeQoiRgba(data, width, height, colorspace = 0) {
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
+        width < 1 || height < 1 || width * height > 16777216) {
+        throw new RangeError('QOI requires positive integer dimensions and at most 16777216 pixels');
+    }
+    if (!(data instanceof Uint8Array || data instanceof Uint8ClampedArray) ||
+        data.length !== width * height * 4) {
+        throw new TypeError('QOI requires exactly four bytes per pixel');
+    }
+    if (colorspace !== 0 && colorspace !== 1) {
+        throw new RangeError('QOI colorspace must be 0 or 1');
+    }
+    const bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    return new Uint8Array(encode(bytes, {width, height, channels: 4, colorspace}));
+}
+""",
+    },
     "gifenc": {
         "origin": {"source": None, "repository": "mattdesl/gifenc", "license": "MIT",
                    "ref": "15e2c3e65ed03c977b42fec48de59b05ee9b9f54"},

@@ -8,6 +8,29 @@ The exact ExcelJS npm release is the one in
 [Ironmate's existing lock](https://github.com/myon-bioinformatics/Ironmate/blob/83e3466785ea9408de9ffa755b8183341b092abc/package-lock.json).
 Ironmate's native OOXML implementation and Node ExcelJS oracle remain there.
 
+## Lossless pixel export: QOI (CPU only)
+
+The optional `qoi` recipe builds `qoi.mjs` from the original [qoijs 1.0.0 encoder](https://github.com/kchapelier/qoijs/blob/1796db56e18bfe6787b92f0b696bc0aa9e9b4566/src/encode.js)
+and ships its [MIT notice](https://github.com/kchapelier/qoijs/blob/1796db56e18bfe6787b92f0b696bc0aa9e9b4566/LICENSE).
+`encodeQoiRgba(bytes, width, height, colorspace = 0)` accepts exact four-byte RGBA pixels, caps output inputs at 16 Mi pixels, and returns a `Uint8Array`.
+It needs neither a GPU nor model weights. It adds no file importer and does not
+extend QOI to carry palette indices, layer names, or other editable project data.
+Keep the editable original (e.g. Pixel Grid JSON); PNG remains the general
+export. QOI is an optional flat pixel export, not a way to reconstruct missing detail.
+
+Build only this recipe: `python -S tools/build/browser-modules/build.py qoi /tmp/qoi --adopt-tool /path/to/js_adopt.py`.
+In a local check with Pillow 13.0.0 as an independent decoder, the London
+dragon at 20×15 preserved every RGBA byte: QOI 222 bytes, optimized indexed
+PNG 222 bytes, and optimized RGBA PNG 339 bytes. A synthetic 128×128
+repeating-color case was 16,409 bytes in QOI versus 325 in PNG. These are
+fixture sizes, not general compression or speed guarantees.
+
+[Jasna's licensing at the reviewed commit](https://github.com/Kruk2/jasna/blob/187a28a1a68727ddc6b2ba2a5ab7f3bee08acdef/LICENSING.md):
+the default application code is AGPL-3.0-only; third-party models and weights
+have separate terms. No Jasna source, models, or runtime are used in this recipe.
+Jasna's crop/paste and mask-blending pipeline may inform comparisons but
+does not itself give lossless inversion of downsampled or obscured pixels.
+
 ## Summoning cost: inspect before acquisition
 
 The summoning cost (口寄せの術コスト) is a **decision aid**, not a new energy unit
