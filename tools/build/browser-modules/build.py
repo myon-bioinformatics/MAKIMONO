@@ -12,7 +12,7 @@ installation, independent downloader, player, spreadsheet engine, molecular rend
 """
 from __future__ import annotations
 
-import argparse, gzip, hashlib, json, math, os, re, runpy, sys, tempfile
+import argparse, base64, gzip, hashlib, json, math, os, re, runpy, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -238,6 +238,57 @@ export function encodeQoiRgba(data, width, height, colorspace = 0) {
         "git_blobs": {"crunch-glass": "ccce49888f3a95672c470e3fde0840d70a758e2d",
                       "crunch-glass-license": "0ae09f5706b77535320830609c78494bf96f783c"},
         "output": "crunch-glass.mjs", "native": True,
+    },
+    # CPU garment contours. The upstream file is a classic script; the entry only adds exports.
+    "threadfit-patterns": {
+        "origin": {"source": None, "repository": "ycwdjb599-hub/ThreadFit", "license": "MIT",
+                   "ref": "86bfe66fdc68c14f5b1c242f3240ece11d40c523"},
+        "files": {"threadfit-patterns": ("ThreadFit/cut/Patterns.js", "assets/threadfit-patterns/Patterns.js"),
+                  "threadfit-patterns-license": ("LICENSE", "assets/threadfit-patterns/LICENSE")},
+        "git_blobs": {"threadfit-patterns": "4945269629df664898ce6dcb2feaa00a238243fd",
+                      "threadfit-patterns-license": "8f6f761d407e76ba73304f15b3b51b0f0336360d"},
+        "output": "threadfit-patterns.mjs", "exports": ("patternSet", "reflections"),
+    },
+    # Pinned Cut.wasm is the cloth cutter and solver. The entry instantiates that module; it does not resimulate it.
+    "threadfit-cut": {
+        "origin": {"source": None, "repository": "ycwdjb599-hub/ThreadFit", "license": "MIT",
+                   "ref": "86bfe66fdc68c14f5b1c242f3240ece11d40c523"},
+        "files": {"threadfit-cut": ("ThreadFit/cut/Cut.wasm", "assets/threadfit-cut/Cut.wasm"),
+                  "threadfit-cut-license": ("LICENSE", "assets/threadfit-cut/LICENSE")},
+        "git_blobs": {"threadfit-cut": "c9ebbcecb56fdad96f351e4672c8d38ef8e6b0aa",
+                      "threadfit-cut-license": "8f6f761d407e76ba73304f15b3b51b0f0336360d"},
+        "output": "threadfit-cut.mjs", "exports": ("openCut",),
+    },
+    "humanoit-mesh": {
+        "origin": {"source": None, "repository": "azakhary/humanoit", "license": "MIT",
+                   "ref": "46c4ab2ffd7d3ec9fb8859bbae155c776b5c1bde"},
+        "files": {"humanoit-mesh": ("src/math/mesh.js", "assets/humanoit-mesh/mesh.js"),
+                  "humanoit-mesh-license": ("LICENSE", "assets/humanoit-mesh/LICENSE")},
+        "git_blobs": {"humanoit-mesh": "ac4aa96ae90f6c97d30d9682424a746a2f3569e0",
+                      "humanoit-mesh-license": "355e8f35f3bc994845e7bc780510f2d56184793d"},
+        "output": "humanoit-mesh.mjs", "native": True,
+    },
+    "press-codecs": {
+        "origin": {"source": None, "repository": "saturndec/press-it-all", "license": "MIT",
+                   "ref": "0222730d7a5d45782456402f1bf8065ee546bfa5"},
+        "files": {"press-codecs": ("orbit/src/codecs.js", "assets/press-codecs/codecs.js"),
+                  "press-codecs-license": ("LICENSE", "assets/press-codecs/LICENSE")},
+        "git_blobs": {"press-codecs": "5b7dbca2caddef405f8c5253a964fc9eb3f62a8a",
+                      "press-codecs-license": "f45f5ad538487bb064836fb2cf4b203b42ac27f5"},
+        "output": "press-codecs.mjs", "native": True,
+    },
+    # ESM form of the published projection. Model weights and GNM Prediction stay with google/gnm.
+    "gnm-pca": {
+        "origin": {"source": None, "repository": "google/gnm", "license": "Apache-2.0",
+                   "ref": "90ba15b0d4ab97c32414a363463f66e8e9215b18"},
+        "files": {"gnm-pca": ("gnm/shape/fitting_utils/project_on_pca.py", "assets/gnm-pca/project_on_pca.py"),
+                  "gnm-pca-solver": ("gnm/shape/fitting_utils/regularized_least_squares.py",
+                                     "assets/gnm-pca/regularized_least_squares.py"),
+                  "gnm-pca-license": ("LICENSE", "assets/gnm-pca/LICENSE")},
+        "git_blobs": {"gnm-pca": "cc1e9265e62097fbdfe0e46e2ada644c8834f250",
+                      "gnm-pca-solver": "95d15118d26d57154d1f07baa615f1c3bd7e3f4f",
+                      "gnm-pca-license": "4a7b3523e1405d867e2fc65e3d58c3346b565236"},
+        "output": "gnm-pca.mjs", "exports": ("projectOnLinearVertexBasis", "regularizedLeastSquares"),
     },
     # Sculta's original GPL source is a standalone browser/Worker module.
     # The matching WASM is acquired separately by an explicit caller or test;
@@ -1263,6 +1314,173 @@ def verify_original_blobs(name, root, sources):
         digest = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
         if digest != expected:
             raise ValueError(f"{name} original Git blob mismatch: {key}")
+
+
+def _threadfit_pattern_entry(original):
+    """Export the pinned classic script. The contour arithmetic stays upstream."""
+    source = original.read_text(encoding="utf-8")
+    if ("function patternSet(" not in source or "function reflections(" not in source
+            or "\nexport " in source or "\nimport " in source):
+        raise ValueError("ThreadFit Patterns.js surface changed")
+    return source + "\nexport {patternSet, reflections};\n"
+
+
+def _threadfit_cut_entry(original):
+    """Embed the pinned Cut.wasm and supply the WASI random import it declares."""
+    raw = original.read_bytes()
+    if raw[:4] != b"\0asm":
+        raise ValueError("ThreadFit Cut.wasm is not a WebAssembly module")
+    encoded = base64.b64encode(raw).decode("ascii")
+    return """const wasmBase64 = %s;
+export async function openCut() {
+    const binary = atob(wasmBase64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    let memory;
+    const result = await WebAssembly.instantiate(bytes, {wasi_snapshot_preview1: {
+        random_get(pointer, length) {
+            crypto.getRandomValues(new Uint8Array(memory.buffer, pointer, length));
+            return 0;
+        },
+    }});
+    memory = result.instance.exports.memory;
+    result.instance.exports._initialize?.();
+    return result.instance.exports;
+}
+""" % json.dumps(encoded)
+
+
+_GNM_PCA_ENTRY = r"""
+const EPSILON = 1e-16;
+function requireFinite(value, label) {
+  if (!Number.isFinite(value)) throw new RangeError(label + " must be finite");
+}
+function asFloats(values, length, label) {
+  if (!values || values.length !== length) throw new RangeError(label + " length mismatch");
+  const out = new Float64Array(length);
+  for (let i = 0; i < length; i++) {
+    const value = Number(values[i]);
+    requireFinite(value, label);
+    out[i] = value;
+  }
+  return out;
+}
+function qrLeastSquares(matrix, rows, cols, rhs) {
+  const a = matrix.map((row) => Float64Array.from(row));
+  const b = Float64Array.from(rhs);
+  for (let k = 0; k < cols; k++) {
+    let norm = 0;
+    for (let i = k; i < rows; i++) norm += a[i][k] * a[i][k];
+    norm = Math.sqrt(norm);
+    if (norm === 0) continue;
+    const alpha = a[k][k] >= 0 ? -norm : norm;
+    const v = new Float64Array(rows - k);
+    v[0] = a[k][k] - alpha;
+    for (let i = k + 1; i < rows; i++) v[i - k] = a[i][k];
+    let vnorm = 0;
+    for (let i = 0; i < v.length; i++) vnorm += v[i] * v[i];
+    if (vnorm === 0) continue;
+    for (let j = k; j < cols; j++) {
+      let dot = 0;
+      for (let i = 0; i < v.length; i++) dot += v[i] * a[k + i][j];
+      const scale = (2 * dot) / vnorm;
+      for (let i = 0; i < v.length; i++) a[k + i][j] -= scale * v[i];
+    }
+    let dot = 0;
+    for (let i = 0; i < v.length; i++) dot += v[i] * b[k + i];
+    const scale = (2 * dot) / vnorm;
+    for (let i = 0; i < v.length; i++) b[k + i] -= scale * v[i];
+  }
+  const x = new Float64Array(cols);
+  for (let i = cols - 1; i >= 0; i--) {
+    let sum = b[i];
+    for (let j = i + 1; j < cols; j++) sum -= a[i][j] * x[j];
+    const diag = a[i][i];
+    x[i] = Math.abs(diag) < 1e-18 ? 0 : sum / diag;
+  }
+  return x;
+}
+export function regularizedLeastSquares(matrix, rows, cols, rhs, regularization = 0) {
+  if (!Number.isSafeInteger(rows) || !Number.isSafeInteger(cols) || rows < 1 || cols < 1) {
+    throw new RangeError("least squares needs positive integer rows and columns");
+  }
+  requireFinite(regularization, "regularization");
+  if (regularization < 0) throw new RangeError("regularization must be nonnegative");
+  const a = asFloats(matrix, rows * cols, "matrix");
+  const b = asFloats(rhs, rows, "right-hand side");
+  const gamma = Math.sqrt(regularization + EPSILON);
+  const stackedRows = rows + cols;
+  const stacked = Array.from({ length: stackedRows }, () => new Float64Array(cols));
+  const target = new Float64Array(stackedRows);
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) stacked[i][j] = a[i * cols + j];
+    target[i] = b[i];
+  }
+  for (let i = 0; i < cols; i++) stacked[rows + i][i] = gamma;
+  return qrLeastSquares(stacked, stackedRows, cols, target);
+}
+export function projectOnLinearVertexBasis(vertices, mean, basis, options = {}) {
+  const vertexCount = mean.length / 3;
+  if (!Number.isSafeInteger(vertexCount) || vertexCount < 1 || mean.length !== vertexCount * 3) {
+    throw new RangeError("mean must contain one xyz triple per vertex");
+  }
+  if (basis.length % (vertexCount * 3) !== 0) throw new RangeError("basis length must be components times vertices times 3");
+  const components = basis.length / (vertexCount * 3);
+  if (components < 1) throw new RangeError("basis needs at least one component");
+  const used = options.numComponents == null ? components : options.numComponents;
+  if (!Number.isSafeInteger(used) || used < 1 || used > components) {
+    throw new RangeError("numComponents must select a prefix of the basis");
+  }
+  const regularization = options.regularization == null ? 0 : options.regularization;
+  const indices = options.indices == null ? null : options.indices;
+  const selected = [];
+  if (indices == null) {
+    for (let i = 0; i < vertexCount; i++) selected.push(i);
+  } else {
+    if (!indices.length) throw new RangeError("indices must name at least one vertex");
+    for (const index of indices) {
+      if (!Number.isSafeInteger(index) || index < 0 || index >= vertexCount) {
+        throw new RangeError("vertex index out of range");
+      }
+      selected.push(index);
+    }
+  }
+  const target = asFloats(vertices, vertexCount * 3, "vertices");
+  const origin = asFloats(mean, vertexCount * 3, "mean");
+  const modes = asFloats(basis, basis.length, "basis");
+  const rows = selected.length * 3;
+  const matrix = new Float64Array(rows * used);
+  const rhs = new Float64Array(rows);
+  for (let s = 0; s < selected.length; s++) {
+    const vertex = selected[s];
+    for (let axis = 0; axis < 3; axis++) {
+      const row = s * 3 + axis;
+      rhs[row] = target[vertex * 3 + axis] - origin[vertex * 3 + axis];
+      for (let c = 0; c < used; c++) {
+        matrix[row * used + c] = modes[(c * vertexCount + vertex) * 3 + axis];
+      }
+    }
+  }
+  const coefficients = regularizedLeastSquares(matrix, rows, used, rhs, regularization);
+  let reconstruction = null;
+  if (options.computeReconstruction !== false) {
+    reconstruction = new Float64Array(vertexCount * 3);
+    for (let v = 0; v < vertexCount; v++) {
+      for (let axis = 0; axis < 3; axis++) {
+        let value = origin[v * 3 + axis];
+        for (let c = 0; c < used; c++) value += coefficients[c] * modes[(c * vertexCount + v) * 3 + axis];
+        reconstruction[v * 3 + axis] = value;
+      }
+    }
+  }
+  return { coefficients, reconstruction };
+}
+"""
+
+
+ADOPTED["threadfit-patterns"]["entry"] = _threadfit_pattern_entry
+ADOPTED["threadfit-cut"]["entry"] = _threadfit_cut_entry
+ADOPTED["gnm-pca"]["entry"] = _GNM_PCA_ENTRY
 
 
 def adopted_entry(provider, original):
