@@ -18,12 +18,11 @@ point of this module).
 
 from __future__ import annotations
 
-import os
 from urllib.parse import urlsplit
 
 import pytest
 
-sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+pytest.importorskip("playwright.sync_api")
 
 from tests.test_schema import EXPECTED_TOOL_SPECS
 from tests.test_streamable_http_protocol import running_mcp_server
@@ -72,25 +71,17 @@ async ({method, params}) => {
 """
 
 
-@pytest.fixture(scope="module")
-def browser():
-    executable_path = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None
-    with sync_playwright() as p:
-        launched = p.chromium.launch(executable_path=executable_path)
-        yield launched
-        launched.close()
-
-
 @pytest.fixture()
-def mcp_page(browser):
+def mcp_page(protocol_chromium):
     with running_mcp_server() as server:
         origin = urlsplit(server.url)
-        page = browser.new_page()
-        # Same-origin as the MCP server (even though this 404s) so fetch()
-        # below isn't cross-origin — see the module docstring on CORS.
-        page.goto(f"{origin.scheme}://{origin.netloc}/", wait_until="load")
-        page.evaluate(_INIT_JS, {"name": "playwright-browser", "version": "0.0.1"})
+        assert not protocol_chromium.contexts
+        page = protocol_chromium.new_page()
         try:
+            # Same-origin as the MCP server (even though this 404s) so fetch()
+            # below isn't cross-origin — see the module docstring on CORS.
+            page.goto(f"{origin.scheme}://{origin.netloc}/", wait_until="load")
+            page.evaluate(_INIT_JS, {"name": "playwright-browser", "version": "0.0.1"})
             yield page
         finally:
             page.close()

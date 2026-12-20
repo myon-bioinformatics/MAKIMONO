@@ -14,7 +14,6 @@ hardcoded "#chat-input" would.
 
 from __future__ import annotations
 
-import os
 import re
 from pathlib import Path
 
@@ -22,7 +21,7 @@ import pytest
 
 from makimonolib.stub_front import OWUI_INPUT, OWUI_SEND, write_stub_demo_page
 
-sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
+pytest.importorskip("playwright.sync_api")
 
 from btk import serve_static
 from btklib.element_overlay import contrast_ratio
@@ -30,25 +29,17 @@ from btklib.element_overlay import contrast_ratio
 pytestmark = pytest.mark.integration
 
 
-@pytest.fixture(scope="module")
-def browser():
-    executable_path = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None
-    with sync_playwright() as p:
-        launched = p.chromium.launch(executable_path=executable_path)
-        yield launched
-        launched.close()
-
-
 @pytest.fixture()
-def demo_page(tmp_path_factory: pytest.TempPathFactory, browser):
+def demo_page(tmp_path_factory: pytest.TempPathFactory, protocol_chromium):
     out_dir = tmp_path_factory.mktemp("stub-pages-site")
     write_stub_demo_page(out_dir)
     with serve_static(out_dir) as origin:
-        page = browser.new_page()
+        assert not protocol_chromium.contexts
+        page = protocol_chromium.new_page()
         errors: list[str] = []
-        page.on("pageerror", lambda exc: errors.append(str(exc)))
-        page.goto(origin + "/", wait_until="load")
         try:
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            page.goto(origin + "/", wait_until="load")
             yield page, errors
         finally:
             page.close()
@@ -120,7 +111,7 @@ def _assert_readable_colors(locator) -> None:
     assert ratio >= 4.5, f"contrast below 4.5: {colors}, {ratio}"
 
 
-def test_published_pages_and_shared_diagnostics_keep_readable_colors(tmp_path, browser):
+def test_published_pages_and_shared_diagnostics_keep_readable_colors(tmp_path, protocol_chromium):
     from makimonolib.stub_front import write_pages
     from makimonolib import makimono_repository_diagnostics as diagnostics
 
@@ -128,10 +119,11 @@ def test_published_pages_and_shared_diagnostics_keep_readable_colors(tmp_path, b
     diagnostics.write_pages(tmp_path, probe=False)
     source = (Path(__file__).resolve().parents[1] / "fixtures/pokeapi/ditto.json").read_text()
     with serve_static(tmp_path) as origin:
-        page = browser.new_page()
+        assert not protocol_chromium.contexts
+        page = protocol_chromium.new_page()
         errors = []
-        page.on("pageerror", lambda exc: errors.append(str(exc)))
         try:
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.goto(origin + "/#pixiv", wait_until="load")
             command = page.locator("#pixiv pre.ui-output").last
             command.wait_for(state="visible")
