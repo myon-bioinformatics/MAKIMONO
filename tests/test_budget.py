@@ -819,20 +819,26 @@ def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
     assert job["strategy"]["matrix"]["include"] == [
         {"python-version": "3.12.15", "node-version": "26.15.1"},
         {"python-version": "3.15", "node-version": "26.15.1"},
-        {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules"},
+        {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
+         "part": "real", "select": "-k test_real_browser_modules"},
+        {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
+         "part": "rest", "select": "-k 'not test_real_browser_modules'"},
     ]
     assert workflows["jsonl-archive.yml"]["jobs"]["archive"]["strategy"]["matrix"]["python"] == ["3.12.15", "3.13.17", "3.14.9"]
     reports = workflows["ci.yml"]["jobs"]["failure-identity"]["with"]["expected-reports"]
     for row in job["strategy"]["matrix"]["include"]:
-        lane = f"-{row['lane']}" if "lane" in row else ""
+        lane = f"-{row['lane']}-{row['part']}" if "lane" in row else ""
         assert f"\"junit-python-{row['python-version']}-node-{row['node-version']}{lane}/pytest.xml\"" in reports
-        if lane:  # 🧵 the lane is one real test module, run with the real npm asset provider
-            assert (ROOT / f"tests/test_{row['lane']}.py").is_file()
+        if lane:  # 🧵 the lane is one real test module, run with the real npm asset provider, split in two parts
+            assert "\ndef test_real_browser_modules(" in (ROOT / f"tests/test_{row['lane']}.py").read_text(encoding="utf-8")
+    assert reports.count("junit-python-") == len(job["strategy"]["matrix"]["include"])  # no report outside the rows
     steps = {step.get("name"): step for step in job["steps"]}
     lane_only = "matrix.lane == 'browser_modules'"
     assert steps["Check out the JS adoption provider"]["if"] == lane_only
     assert steps["Preserve generated browser modules and receipts"]["if"] == lane_only + " && success()"
     assert steps["Test"]["env"]["MAKIMONO_JS_ADOPT"].startswith("${{ " + lane_only + " && ")
+    assert " ${{ matrix.select }} " in steps["Test"]["run"]  # 🧵 one test alone, and every other test: nothing dropped
+    assert steps["Preserve generated browser modules and receipts"]["with"]["name"] == "makimono-browser-modules-${{ matrix.part }}"
 
 
 def test_paired_comparison_main_reads_the_baseline_and_writes_a_report(tmp_path, monkeypatch, capsys):

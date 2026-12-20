@@ -80,8 +80,9 @@ jobs:
       matrix:
         # The Node floor is 26, so the minimum and latest Node lanes are the same version.
         # Two rows cover Python 3.12.15 (minimum) and Python 3.15 (latest).
-        # 🧵 A third row runs the real npm/WASM builds of tests/test_browser_modules.py on its own runner,
-        # beside the rest of the 3.15 suite (which skips them, as the 3.12.15 row always has).
+        # 🧵 Two more rows run the real npm/WASM builds of tests/test_browser_modules.py on their own runners,
+        # beside the rest of the 3.15 suite (which skips them, as the 3.12.15 row always has):
+        # `real` is test_real_browser_modules alone (the longest test), `rest` is every other test of the module.
         include:
           - python-version: "3.12.15"
             node-version: "26.15.1"
@@ -90,6 +91,13 @@ jobs:
           - python-version: "3.15"
             node-version: "26.15.1"
             lane: browser_modules
+            part: real
+            select: "-k test_real_browser_modules"
+          - python-version: "3.15"
+            node-version: "26.15.1"
+            lane: browser_modules
+            part: rest
+            select: "-k 'not test_real_browser_modules'"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -152,12 +160,12 @@ jobs:
         env:
           PYTHONPATH: ${{ matrix.python-version == '3.15' && format('{0}/.browsertestkit', github.workspace) || '' }}
           MAKIMONO_JS_ADOPT: ${{ matrix.lane == 'browser_modules' && format('{0}/.js-adopt-provider/tools/js_adopt.py', github.workspace) || '' }}
-        run: uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} --junitxml=reports/pytest.xml
+        run: uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml
       - name: Preserve generated browser modules and receipts
         if: matrix.lane == 'browser_modules' && success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: makimono-browser-modules
+          name: makimono-browser-modules-${{ matrix.part }}
           path: test-results/browser-modules/
           if-no-files-found: error
           retention-days: 14
@@ -173,7 +181,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: junit-python-${{ matrix.python-version }}-node-${{ matrix.node-version }}${{ matrix.lane && format('-{0}', matrix.lane) || '' }}
+          name: junit-python-${{ matrix.python-version }}-node-${{ matrix.node-version }}${{ matrix.lane && format('-{0}', matrix.lane) || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
           path: reports/pytest.xml
           if-no-files-found: error
           retention-days: 14
@@ -199,7 +207,7 @@ jobs:
       commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       artifact-pattern: junit-python-*-node-*
       log-only: ${{ github.event_name == 'schedule' }}
-      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules/pytest.xml"]' }}
+      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-real/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-rest/pytest.xml"]' }}
       output-artifact: python-failure-identity
 
   follow-main:
