@@ -9,6 +9,7 @@ test's payload). Default ``pytest -q`` stays network-free.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 
@@ -21,7 +22,22 @@ def _reset_wikipedia_article_cache() -> None:
     yield
     reset_article_cache()
 
-@pytest.fixture(scope="session")
+
+def _protocol_scope(*, fixture_name, config):
+    # Keep unrelated/opt-in Playwright suites outside the shared driver's
+    # lifetime, including a broad pytest invocation with extra lanes enabled.
+    target = {
+        (config.rootpath / "tests" / name).resolve()
+        for name in ("test_browser_fetch_protocol.py", "test_stub_demo_browser.py")
+    }
+    selected = {
+        (config.invocation_params.dir / arg.split("::", 1)[0]).resolve()
+        for arg in config.args
+    }
+    return "session" if selected == target else "module"
+
+
+@pytest.fixture(scope=_protocol_scope)
 def protocol_chromium():
     """One Chromium for the browser-protocol lane, with isolated pages."""
     sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
