@@ -125,6 +125,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
                                   "mediabunny", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
+                                  "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
                                   "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
@@ -159,6 +160,10 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("gifenc", "add", "MIT"),
     ("qoi", "add", "MIT"),
     ("crunch-glass", "add", "MIT"),
+    ("threadfit-patterns", "add", "MIT"),
+    ("threadfit-cut", "add", "MIT"),
+    ("humanoit-mesh", "add", "MIT"),
+    ("press-codecs", "add", "MIT"),
     ("exceljs", "add-npm", "MIT"),
     ("plotly", "add", "MIT"),
     ("pixelsprite", "add", "Apache-2.0"), ("aseprite", "add", "MIT"),
@@ -589,7 +594,43 @@ assert.throws(() => qoi.encodeQoiRgba(pixels, 0, 1), RangeError);
 assert.throws(() => qoi.encodeQoiRgba(pixels, 1.5, 2), RangeError);
 assert.throws(() => qoi.encodeQoiRgba(pixels, 4097, 4096), RangeError);
 assert.throws(() => qoi.encodeQoiRgba(pixels.subarray(1), 3, 1), TypeError);
-assert.throws(() => qoi.encodeQoiRgba(pixels, 3, 1, 2), RangeError);
+    assert.throws(() => qoi.encodeQoiRgba(pixels, 3, 1, 2), RangeError);
+""", cwd=output)
+    for name in ("threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs"):
+        module["prepare_adopted"](name, adopt, tool)
+        built = module["build_adopted"](name, output, adopt, tool)
+        assert module["build_adopted"](name, tmp_path / (name + "-repeat"), adopt, tool) == built
+        assert (output / f"{name}.LICENSE.txt").stat().st_size > 0
+    run("node", "--input-type=module", "-e", """
+import assert from 'node:assert/strict';
+import {patternSet, reflections} from './threadfit-patterns.mjs';
+import {openCut} from './threadfit-cut.mjs';
+import {normals} from './humanoit-mesh.mjs';
+import {tableInfo, decodePacket} from './press-codecs.mjs';
+const blouse = patternSet(0, 1, 1);
+assert.equal(blouse.length, 1);
+assert.deepEqual(blouse[0][0], blouse[0].at(-1));
+assert.equal(patternSet(9, 1, 1).length, 0);
+assert.equal(reflections([[0, 0], [1, 0]], 2, 2, 1).length, 1);
+const cut = await openCut();
+assert.ok(cut.cut_grid(2, 2, 0.2, 0.2, 0.2, 0) > 0);
+assert.ok(cut.cut_count(0) > 0);
+const n = normals(new Float32Array([0,0,0, 1,0,0, 0,1,0]), new Uint32Array([0,1,2]));
+assert.ok(n[2] > 0.99 && n[5] > 0.99 && n[8] > 0.99);
+const payload = new TextEncoder().encode(JSON.stringify({tables: {blocked: {offset: 0, length: 1}}}));
+const header = new Uint8Array(4 + payload.length);
+new DataView(header.buffer).setUint32(0, payload.length, true);
+header.set(payload, 4);
+assert.deepEqual(tableInfo(header.buffer).tables.blocked, {offset: 0, length: 1});
+const plainHeader = new TextEncoder().encode(JSON.stringify({tables: {}}));
+const plainBase = (plainHeader.length + 7) & ~3;
+const packet = new Uint8Array(plainBase + 4);
+new DataView(packet.buffer).setUint32(0, plainHeader.length, true);
+packet.set(plainHeader, 4);
+// Two little-endian zigzag samples 0 and 1, stored low byte then high byte.
+packet.set([0, 2, 0, 0], plainBase);
+decodePacket(packet.buffer, 'plain');
+assert.deepEqual([...new Int16Array(packet.buffer, plainBase, 2)], [0, 1]);
 """, cwd=output)
     # Import the actual emitted ESM, not a stand-in or installed Node ExcelJS.
     # Check Japanese text, numeric values, a formula, formatting and a merge.

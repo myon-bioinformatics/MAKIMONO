@@ -31,6 +31,28 @@ have separate terms. No Jasna source, models, or runtime are used in this recipe
 Jasna's crop/paste and mask-blending pipeline may inform comparisons but
 does not itself give lossless inversion of downsampled or obscured pixels.
 
+## CPU geometry and fitting from the December character posts
+
+These optional recipes keep logic that already runs on the CPU. They do not
+load Humanoit's editor, Companion, character assets, the Press It All scene,
+or ThreadFit's studio page. Three.js, WebGL and the baked press archives stay
+with those applications. Linear-basis projection and regularized least squares
+are math, owned by PythDRagoras, not a browser recipe here.
+
+| Recipe | Pinned source | Output and scope |
+| --- | --- | --- |
+| `threadfit-patterns` | [ThreadFit `Patterns.js`](https://github.com/ycwdjb599-hub/ThreadFit/blob/86bfe66fdc68c14f5b1c242f3240ece11d40c523/ThreadFit/cut/Patterns.js), MIT | `threadfit-patterns.mjs`; `patternSet` and `reflections` for closed garment contours. The classic script is unchanged except for the export line. |
+| `threadfit-cut` | [ThreadFit `Cut.wasm`](https://github.com/ycwdjb599-hub/ThreadFit/blob/86bfe66fdc68c14f5b1c242f3240ece11d40c523/ThreadFit/cut/Cut.wasm), MIT | `threadfit-cut.mjs`; `openCut()` instantiates the pinned cutter and solver. The module supplies the declared `random_get` import. |
+| `humanoit-mesh` | [Humanoit `src/math/mesh.js`](https://github.com/azakhary/humanoit/blob/46c4ab2ffd7d3ec9fb8859bbae155c776b5c1bde/src/math/mesh.js), MIT | `humanoit-mesh.mjs`, unchanged; vertex normals, index expansion, topology and four-weight skin packing. |
+| `press-codecs` | [Press It All `orbit/src/codecs.js`](https://github.com/saturndec/press-it-all/blob/0222730d7a5d45782456402f1bf8065ee546bfa5/orbit/src/codecs.js), MIT | `press-codecs.mjs`, unchanged; `tableInfo` and `decodePacket` undo the archive transforms. |
+
+```sh
+for name in threadfit-patterns threadfit-cut humanoit-mesh press-codecs; do
+  python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan
+  python -S tools/build/browser-modules/build.py "$name" /tmp/assets --adopt-tool "$JS_ADOPT"
+done
+```
+
 ## Summoning cost: inspect before acquisition
 
 The summoning cost (口寄せの術コスト) is a **decision aid**, not a new energy unit

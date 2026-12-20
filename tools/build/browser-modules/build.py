@@ -12,7 +12,7 @@ installation, independent downloader, player, spreadsheet engine, molecular rend
 """
 from __future__ import annotations
 
-import argparse, gzip, hashlib, json, math, os, re, runpy, sys, tempfile
+import argparse, base64, gzip, hashlib, json, math, os, re, runpy, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -238,6 +238,44 @@ export function encodeQoiRgba(data, width, height, colorspace = 0) {
         "git_blobs": {"crunch-glass": "ccce49888f3a95672c470e3fde0840d70a758e2d",
                       "crunch-glass-license": "0ae09f5706b77535320830609c78494bf96f783c"},
         "output": "crunch-glass.mjs", "native": True,
+    },
+    # CPU garment contours. The upstream file is a classic script; the entry only adds exports.
+    "threadfit-patterns": {
+        "origin": {"source": None, "repository": "ycwdjb599-hub/ThreadFit", "license": "MIT",
+                   "ref": "86bfe66fdc68c14f5b1c242f3240ece11d40c523"},
+        "files": {"threadfit-patterns": ("ThreadFit/cut/Patterns.js", "assets/threadfit-patterns/Patterns.js"),
+                  "threadfit-patterns-license": ("LICENSE", "assets/threadfit-patterns/LICENSE")},
+        "git_blobs": {"threadfit-patterns": "4945269629df664898ce6dcb2feaa00a238243fd",
+                      "threadfit-patterns-license": "8f6f761d407e76ba73304f15b3b51b0f0336360d"},
+        "output": "threadfit-patterns.mjs", "exports": ("patternSet", "reflections"),
+    },
+    # Pinned Cut.wasm is the cloth cutter and solver. The entry instantiates that module; it does not resimulate it.
+    "threadfit-cut": {
+        "origin": {"source": None, "repository": "ycwdjb599-hub/ThreadFit", "license": "MIT",
+                   "ref": "86bfe66fdc68c14f5b1c242f3240ece11d40c523"},
+        "files": {"threadfit-cut": ("ThreadFit/cut/Cut.wasm", "assets/threadfit-cut/Cut.wasm"),
+                  "threadfit-cut-license": ("LICENSE", "assets/threadfit-cut/LICENSE")},
+        "git_blobs": {"threadfit-cut": "c9ebbcecb56fdad96f351e4672c8d38ef8e6b0aa",
+                      "threadfit-cut-license": "8f6f761d407e76ba73304f15b3b51b0f0336360d"},
+        "output": "threadfit-cut.mjs", "exports": ("openCut",),
+    },
+    "humanoit-mesh": {
+        "origin": {"source": None, "repository": "azakhary/humanoit", "license": "MIT",
+                   "ref": "46c4ab2ffd7d3ec9fb8859bbae155c776b5c1bde"},
+        "files": {"humanoit-mesh": ("src/math/mesh.js", "assets/humanoit-mesh/mesh.js"),
+                  "humanoit-mesh-license": ("LICENSE", "assets/humanoit-mesh/LICENSE")},
+        "git_blobs": {"humanoit-mesh": "ac4aa96ae90f6c97d30d9682424a746a2f3569e0",
+                      "humanoit-mesh-license": "355e8f35f3bc994845e7bc780510f2d56184793d"},
+        "output": "humanoit-mesh.mjs", "native": True,
+    },
+    "press-codecs": {
+        "origin": {"source": None, "repository": "saturndec/press-it-all", "license": "MIT",
+                   "ref": "0222730d7a5d45782456402f1bf8065ee546bfa5"},
+        "files": {"press-codecs": ("orbit/src/codecs.js", "assets/press-codecs/codecs.js"),
+                  "press-codecs-license": ("LICENSE", "assets/press-codecs/LICENSE")},
+        "git_blobs": {"press-codecs": "5b7dbca2caddef405f8c5253a964fc9eb3f62a8a",
+                      "press-codecs-license": "f45f5ad538487bb064836fb2cf4b203b42ac27f5"},
+        "output": "press-codecs.mjs", "native": True,
     },
     # Sculta's original GPL source is a standalone browser/Worker module.
     # The matching WASM is acquired separately by an explicit caller or test;
@@ -1263,6 +1301,44 @@ def verify_original_blobs(name, root, sources):
         digest = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
         if digest != expected:
             raise ValueError(f"{name} original Git blob mismatch: {key}")
+
+
+def _threadfit_pattern_entry(original):
+    """Export the pinned classic script. The contour arithmetic stays upstream."""
+    source = original.read_text(encoding="utf-8")
+    if ("function patternSet(" not in source or "function reflections(" not in source
+            or "\nexport " in source or "\nimport " in source):
+        raise ValueError("ThreadFit Patterns.js surface changed")
+    return source + "\nexport {patternSet, reflections};\n"
+
+
+def _threadfit_cut_entry(original):
+    """Embed the pinned Cut.wasm and supply the WASI random import it declares."""
+    raw = original.read_bytes()
+    if raw[:4] != b"\0asm":
+        raise ValueError("ThreadFit Cut.wasm is not a WebAssembly module")
+    encoded = base64.b64encode(raw).decode("ascii")
+    return """const wasmBase64 = %s;
+export async function openCut() {
+    const binary = atob(wasmBase64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    let memory;
+    const result = await WebAssembly.instantiate(bytes, {wasi_snapshot_preview1: {
+        random_get(pointer, length) {
+            crypto.getRandomValues(new Uint8Array(memory.buffer, pointer, length));
+            return 0;
+        },
+    }});
+    memory = result.instance.exports.memory;
+    result.instance.exports._initialize?.();
+    return result.instance.exports;
+}
+""" % json.dumps(encoded)
+
+
+ADOPTED["threadfit-patterns"]["entry"] = _threadfit_pattern_entry
+ADOPTED["threadfit-cut"]["entry"] = _threadfit_cut_entry
 
 
 def adopted_entry(provider, original):
