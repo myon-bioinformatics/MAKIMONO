@@ -277,6 +277,28 @@ export function encodeQoiRgba(data, width, height, colorspace = 0) {
                       "press-codecs-license": "f45f5ad538487bb064836fb2cf4b203b42ac27f5"},
         "output": "press-codecs.mjs", "native": True,
     },
+    # GNM's browser depiction. Mitsuba and pyrender stay upstream. The caller
+    # supplies Three.js r134, OrbitControls, and GNM_DATA; those bytes are not in git.
+    "gnm-sec5": {
+        "origin": {"source": None, "repository": "google/GNM", "license": "Apache-2.0",
+                   "ref": "90ba15b0d4ab97c32414a363463f66e8e9215b18"},
+        "files": {"gnm-sec5": ("docs/head/assets/sec5_widget.js", "assets/gnm-sec5/sec5_widget.js"),
+                  "gnm-sec5-license": ("LICENSE", "assets/gnm-sec5/LICENSE")},
+        "git_blobs": {"gnm-sec5": "5831a530185a191775546d915c613202daaac72f",
+                      "gnm-sec5-license": "4a7b3523e1405d867e2fc65e3d58c3346b565236"},
+        "output": "gnm-sec5.mjs",
+        "exports": ("GNMSolver", "eulerYXZToAxisAngle", "mount", "unpackModelData"),
+    },
+    "gnm-sec3": {
+        "origin": {"source": None, "repository": "google/GNM", "license": "Apache-2.0",
+                   "ref": "90ba15b0d4ab97c32414a363463f66e8e9215b18"},
+        "files": {"gnm-sec3": ("docs/head/assets/sec3_widget.js", "assets/gnm-sec3/sec3_widget.js"),
+                  "gnm-sec3-license": ("LICENSE", "assets/gnm-sec3/LICENSE")},
+        "git_blobs": {"gnm-sec3": "0c8b0331488e304d1a3afcf0852849b845931a88",
+                      "gnm-sec3-license": "4a7b3523e1405d867e2fc65e3d58c3346b565236"},
+        "output": "gnm-sec3.mjs",
+        "exports": ("PARTS_SPEC", "mount"),
+    },
     # Sculta's original GPL source is a standalone browser/Worker module.
     # The matching WASM is acquired separately by an explicit caller or test;
     # never publish either asset in MAKIMONO's CI artifacts.
@@ -1339,6 +1361,34 @@ export async function openCut() {
 
 ADOPTED["threadfit-patterns"]["entry"] = _threadfit_pattern_entry
 ADOPTED["threadfit-cut"]["entry"] = _threadfit_cut_entry
+
+
+def _gnm_widget_entry(original, marker, global_name, exports, classic_root=None):
+    """Export the pinned GNM widget. Depiction stays in the upstream script."""
+    source = original.read_text(encoding="utf-8")
+    if marker not in source or f"{global_name} =" not in source or "\nexport " in source:
+        raise ValueError(global_name + " surface changed")
+    if classic_root:
+        # A classic script's `this` is the global. An ES module's `this` is undefined.
+        if source.count(classic_root) != 1:
+            raise ValueError(global_name + " root changed")
+        source = source.replace(classic_root, classic_root.replace(": this)", ": globalThis)"))
+    names = ", ".join(exports)
+    return (
+        source
+        + "\nconst api = globalThis." + global_name + ";\n"
+        + "if (!api) throw new Error(" + json.dumps(global_name + " was not installed") + ");\n"
+        + "export const { " + names + " } = api;\n"
+    )
+
+
+ADOPTED["gnm-sec5"]["entry"] = lambda original: _gnm_widget_entry(
+    original, "function unpackModelData(", "GNMSec5Demo",
+    ("mount", "GNMSolver", "unpackModelData", "eulerYXZToAxisAngle"))
+ADOPTED["gnm-sec3"]["entry"] = lambda original: _gnm_widget_entry(
+    original, "global.GNMSec3Widget", "GNMSec3Widget",
+    ("mount", "PARTS_SPEC"),
+    classic_root="(typeof window !== 'undefined' ? window : this)")
 
 
 def adopted_entry(provider, original):
