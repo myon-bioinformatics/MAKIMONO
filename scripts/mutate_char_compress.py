@@ -1,14 +1,17 @@
 """Small AST mutation tester for makimonolib/char_compress.py.
 
-Each mutant temporarily rewrites the real source file, runs the char_compress
-tests, and restores the original (always, via ``finally``). A mutant "survives"
-when the tests still pass. Usage: ``uv run --with tiktoken --extra test python
-scripts/mutate_char_compress.py``. Exit code 1 when any mutant survives.
+Each mutant runs the existing tests against a private source file in a fresh
+Python process. The real checkout and its bytecode are never rewritten.
+Usage: ``uv run --with tiktoken --extra test python
+scripts/mutate_char_compress.py --workers 2``. Exit 1 for survivors and 2
+for incomplete/invalid test evidence.
 """
 from __future__ import annotations
 
-import ast, copy, os, subprocess, sys
+import argparse, ast, copy, os, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "makimonolib/char_compress.py"
@@ -76,36 +79,121 @@ def mutant_source(tree: ast.Module) -> str:
     return code
 
 
+# Load the mutant under its one real import name, in the child only. Its
+# package, test files and conftest still come from the original checkout.
+_CHILD = """
+import importlib.util
+import sys
+import makimonolib
+spec = importlib.util.spec_from_file_location("makimonolib.char_compress", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
+makimonolib.char_compress = module
+spec.loader.exec_module(module)
+import pytest
+raise SystemExit(pytest.main(sys.argv[2:]))
+"""
+
+
+def _receipt(result, junit, baseline=None):
+    """Do not count a runner/collection failure or skipped coverage as a kill."""
+    if result.timed_out or result.output_limited or result.returncode not in (0, 1):
+        return "ERROR", (), f"incomplete pytest (exit={result.returncode}, timeout={result.timed_out})"
+    try:
+        cases = ET.parse(junit).getroot().findall(".//testcase")
+    except (OSError, ET.ParseError) as exc:
+        return "ERROR", (), f"invalid JUnit: {exc}"
+    observations = tuple(
+        (case.get("classname"), case.get("name"),
+         "error" if case.find("error") is not None else
+         "failed" if case.find("failure") is not None else
+         "skipped" if case.find("skipped") is not None else "passed")
+        for case in cases
+    )
+    if not observations or any(row[2] == "error" for row in observations):
+        return "ERROR", observations, "empty test evidence or test infrastructure error"
+    if result.returncode == 1 and any(row[2] == "failed" for row in observations):
+        if baseline is not None:
+            known = {(row[0], row[1]): row[2] for row in baseline}
+            if any(known.get(row[:2]) not in
+                   (("passed",) if row[2] == "failed" else (row[2],))
+                   for row in observations):
+                return "ERROR", observations, "failure or coverage not present in baseline"
+        return "KILLED", observations, ""
+    if result.returncode == 0 and any(row[2] == "passed" for row in observations):
+        if any(row[2] == "failed" for row in observations):
+            return "ERROR", observations, "JUnit contradicts pytest exit"
+        if baseline is not None and observations != baseline:
+            return "ERROR", observations, "test names or skip/pass coverage differ from baseline"
+        return "SURVIVED", observations, ""
+    return "ERROR", observations, "pytest exit and JUnit disagree"
+
+
+def evaluate(cli, source: Path, junit: Path, baseline=None):
+    command = cli.Command((sys.executable, "-B", "-c", _CHILD, str(source),
+                           "-x", "-q", "-p", "no:cacheprovider",
+                           "--junitxml", str(junit), TEST))
+    try:
+        result = cli.run_command(command, cwd=ROOT, timeout=120,
+                                 env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    except OSError as exc:
+        return "ERROR", (), str(exc)
+    verdict, observations, detail = _receipt(result, junit, baseline)
+    if verdict == "ERROR":
+        detail += "\n" + (result.stdout + "\n" + result.stderr)[-2000:]
+    return verdict, observations, detail
+
+
+def run_mutants(cli, variants, *, workers, baseline):
+    """Bound the independent child processes; return results in input order."""
+    with tempfile.TemporaryDirectory(prefix="makimono-mutations-") as directory:
+        root = Path(directory)
+
+        def run(item):
+            index, (description, code) = item
+            trial = root / str(index)
+            trial.mkdir()
+            source = trial / TARGET.name
+            source.write_text(code, encoding="utf-8")
+            verdict, _, detail = evaluate(cli, source, trial / "junit.xml", baseline)
+            return description, verdict, detail
+
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            return list(executor.map(run, enumerate(variants)))
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--workers", type=int, choices=range(1, 5),
+                        default=min(2, os.cpu_count() or 1),
+                        help="simultaneous isolated pytest children (default: up to 2)")
+    args = parser.parse_args()
+    sys.path.insert(0, str(ROOT))
+    from makimonolib.vendor_support import load_cli_args
+
+    cli = load_cli_args()
+    with tempfile.TemporaryDirectory(prefix="makimono-mutation-baseline-") as directory:
+        verdict, baseline, detail = evaluate(cli, TARGET, Path(directory) / "junit.xml")
+    if verdict != "SURVIVED":
+        print("BASELINE ERROR", detail or verdict)
+        return 2
+
     original = TARGET.read_text(encoding="utf-8")
     tree = ast.parse(original)
     original_ast = ast.dump(tree)
-    killed, survived = 0, []
-    try:
-        for desc, new in mutants(tree, original):
-            if ast.dump(new) == original_ast:
-                continue
-            code = mutant_source(new)
-            TARGET.write_text(code, encoding="utf-8")
-            # Same-size rewrites within one second would reuse a stale .pyc.
-            for pyc in (TARGET.parent / "__pycache__").glob(f"{TARGET.stem}.*.pyc"):
-                pyc.unlink()
-            proc = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p",
-                                   "no:cacheprovider", TEST], cwd=ROOT,
-                                  capture_output=True, text=True,
-                                  env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
-            if proc.returncode == 0:
-                survived.append(desc)
-            else:
-                killed += 1
-    finally:
-        TARGET.write_text(original, encoding="utf-8")
-    total = killed + len(survived)
-    print(f"mutants={total} killed={killed} survived={len(survived)}")
-    for desc in survived:
-        print("SURVIVED", desc)
-    return 1 if survived else 0
+    variants = [(desc, mutant_source(new)) for desc, new in mutants(tree, original)
+                if ast.dump(new) != original_ast]
+    results = run_mutants(cli, variants, workers=args.workers, baseline=baseline)
+    killed = sum(verdict == "KILLED" for _, verdict, _ in results)
+    survived = sum(verdict == "SURVIVED" for _, verdict, _ in results)
+    errors = len(results) - killed - survived
+    print(f"mutants={len(results)} killed={killed} survived={survived} errors={errors}")
+    for desc, verdict, detail in results:
+        if verdict != "KILLED":
+            print(verdict, desc, detail)
+    return 2 if errors else 1 if survived else 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
