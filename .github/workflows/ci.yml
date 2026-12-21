@@ -74,7 +74,7 @@ jobs:
       contents: read
     needs: changes
     if: needs.changes.outputs.product_changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -153,9 +153,15 @@ jobs:
             btklib/__init__.py
             btklib/element_overlay.py
           persist-credentials: false
+      # Ubuntu 26.04's hosted image already supplies Chromium's OS libraries.
+      # Keep the exact Playwright full profile and real browser tests; no apt mirror dependency.
       - name: Install Chromium for existing optional browser tests
         if: matrix.python-version == '3.15'
-        run: uv run --locked --extra test --extra browser-test python -m playwright install --with-deps chromium
+        uses: myon-bioinformatics/myon-bioinformatics/.github/actions/setup-chromium@main
+        with:
+          cli: uv run --locked --extra test --extra browser-test python -m playwright
+          profile: full
+          install-deps: "false"
       - name: Test
         env:
           PYTHONPATH: ${{ matrix.python-version == '3.15' && format('{0}/.browsertestkit', github.workspace) || '' }}
