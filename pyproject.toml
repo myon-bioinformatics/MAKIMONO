@@ -43,7 +43,7 @@ mcp = [
 ]
 galleria = [
     "fastapi>=0.162.0",
-    "gradio>=6.30.0",
+    "gradio>=6.32.0",
 ]
 test = [
     "makimono[mcp]",
