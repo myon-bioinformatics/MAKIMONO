@@ -78,3 +78,18 @@ jobs:
       # name: the pinned CaChereCyCle commit in the reusable workflow carries `MAKIMONO.icon` and `MAKIMONO.favicon`.
       guide_brand: MAKIMONO
       guide_features: makimonolib/catalog.py
+
+  evidence:
+    # 🎞️ A main push re-records the README's browser.gif from its receipt's plan and commits it (no manual runs).
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-evidence-commit.yml@main
+    with:
+      gif: docs/evidence/browser.gif
+      receipt: docs/evidence/browser.json
+      record: --serve /tmp/site
+      prepare: |
+        PYTHONPATH=. uv run --locked --only-group pages python -m makimonolib.stub_front pages --out /tmp/site
+        PYTHONPATH=. uv run --locked --only-group pages python -m makimonolib.makimono_repository_diagnostics /tmp/site
+        PYTHONPATH=. python -S scripts/build_portable_pages.py --out /tmp/site/MAKIMONO --source-sha "$GITHUB_SHA"
