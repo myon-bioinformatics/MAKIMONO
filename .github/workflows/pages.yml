@@ -89,7 +89,8 @@ jobs:
       gif: docs/evidence/browser.gif
       receipt: docs/evidence/browser.json
       record: --serve /tmp/site
+      node: "26.15.1"   # ⚙️ the portable pages' log-analysis bridge runs Node, as in the build job above
       prepare: |
-        PYTHONPATH=. uv run --locked --only-group pages python -m makimonolib.stub_front pages --out /tmp/site
-        PYTHONPATH=. uv run --locked --only-group pages python -m makimonolib.makimono_repository_diagnostics /tmp/site
-        PYTHONPATH=. python -S scripts/build_portable_pages.py --out /tmp/site/MAKIMONO --source-sha "$GITHUB_SHA"
+        PYTHONPATH=.:vendor uv run --locked --only-group pages python -m makimonolib.stub_front pages --out /tmp/site
+        PYTHONPATH=.:vendor uv run --locked --only-group pages python -m makimonolib.makimono_repository_diagnostics /tmp/site
+        PYTHONPATH=.:vendor python3 -S scripts/build_portable_pages.py --out /tmp/site/MAKIMONO --source-sha "$GITHUB_SHA"
