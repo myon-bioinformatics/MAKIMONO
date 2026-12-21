@@ -838,7 +838,7 @@ def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
     assert job["runs-on"] == "ubuntu-26.04"
     chromium = steps["Install Chromium for existing optional browser tests"]
     assert chromium["if"] == "matrix.python-version == '3.15'"
-    assert chromium["uses"] == "myon-bioinformatics/myon-bioinformatics/.github/actions/setup-chromium@main"
+    assert chromium["uses"] == "myon-bioinformatics/myon-bioinformatics/.github/actions/setup-chromium@88f471ce210cf719a187fdcee9cd444bfea007ec"
     assert chromium["with"] == {
         "cli": "uv run --locked --extra test --extra browser-test python -m playwright",
         "profile": "full",
