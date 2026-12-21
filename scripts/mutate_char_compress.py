@@ -110,15 +110,19 @@ def _receipt(result, junit, baseline=None):
          "skipped" if case.find("skipped") is not None else "passed")
         for case in cases
     )
-    if not observations or any(row[2] == "error" for row in observations):
-        return "ERROR", observations, "empty test evidence or test infrastructure error"
+    identities = [row[:2] for row in observations]
+    if (not observations or any(not all(identity) for identity in identities)
+            or len(set(identities)) != len(identities)
+            or any(row[2] == "error" for row in observations)):
+        return "ERROR", observations, "empty, ambiguous or erroneous test evidence"
     if result.returncode == 1 and any(row[2] == "failed" for row in observations):
-        if baseline is not None:
-            known = {(row[0], row[1]): row[2] for row in baseline}
-            if any(known.get(row[:2]) not in
-                   (("passed",) if row[2] == "failed" else (row[2],))
-                   for row in observations):
-                return "ERROR", observations, "failure or coverage not present in baseline"
+        # This runner uses pytest -x: only the exact baseline prefix may end
+        # in one newly failing call. A skipped or missing earlier case is not a kill.
+        if (baseline is None or observations[-1][2] != "failed"
+                or observations[:-1] != baseline[:len(observations) - 1]
+                or len(observations) > len(baseline)
+                or (*observations[-1][:2], "passed") != baseline[len(observations) - 1]):
+            return "ERROR", observations, "failure is not the first changed outcome of the baseline prefix"
         return "KILLED", observations, ""
     if result.returncode == 0 and any(row[2] == "passed" for row in observations):
         if any(row[2] == "failed" for row in observations):
@@ -183,6 +187,9 @@ def main() -> int:
     original_ast = ast.dump(tree)
     variants = [(desc, mutant_source(new)) for desc, new in mutants(tree, original)
                 if ast.dump(new) != original_ast]
+    if not variants:
+        print("ERROR no effective mutation candidates")
+        return 2
     results = run_mutants(cli, variants, workers=args.workers, baseline=baseline)
     killed = sum(verdict == "KILLED" for _, verdict, _ in results)
     survived = sum(verdict == "SURVIVED" for _, verdict, _ in results)

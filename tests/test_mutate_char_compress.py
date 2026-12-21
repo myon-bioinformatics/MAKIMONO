@@ -46,10 +46,47 @@ def test_invalid_receipts_are_not_killed(tmp_path):
     junit.write_text('<testsuite><testcase name="x"><error/></testcase></testsuite>')
     assert runner._receipt(result, junit)[0] == "ERROR"
     junit.write_text('<testsuite><testcase name="x"><failure/></testcase></testsuite>')
-    assert runner._receipt(result, junit)[0] == "KILLED"
+    assert runner._receipt(result, junit)[0] == "ERROR"
+    junit.write_text('<testsuite><testcase classname="t" name="x"><failure/></testcase></testsuite>')
+    assert runner._receipt(result, junit, (("t", "x", "passed"),))[0] == "KILLED"
     result.returncode = 0
     junit.write_text('<testsuite><testcase name="x"/></testsuite>')
     assert runner._receipt(result, junit, ((None, "y", "passed"),))[0] == "ERROR"
     result.timed_out = True
     assert runner._receipt(result, junit)[0] == "ERROR"
 
+
+def test_fail_fast_receipt_must_match_baseline_prefix(tmp_path):
+    result = SimpleNamespace(returncode=1, timed_out=False, output_limited=False)
+    junit = tmp_path / "junit.xml"
+    baseline = (("t", "a", "passed"), ("t", "b", "skipped"),
+                ("t", "c", "passed"), ("t", "d", "passed"))
+    cases = [
+        ([("a", "failure")], "KILLED"),
+        ([("a", ""), ("b", "skipped"), ("c", "failure")], "KILLED"),
+        ([("c", "failure")], "ERROR"),
+        ([("b", "skipped"), ("a", ""), ("c", "failure")], "ERROR"),
+        ([("a", ""), ("a", ""), ("c", "failure")], "ERROR"),
+        ([("a", "failure"), ("b", "skipped"), ("c", "")], "ERROR"),
+        ([("a", "failure"), ("b", "skipped"), ("c", "failure")], "ERROR"),
+    ]
+    for rows, expected in cases:
+        junit.write_text("<testsuite>" + "".join(
+            f'<testcase classname="t" name="{name}">' +
+            (f"<{outcome}/>" if outcome else "") + "</testcase>"
+            for name, outcome in rows) + "</testsuite>")
+        assert runner._receipt(result, junit, baseline)[0] == expected, rows
+
+
+def test_empty_effective_campaign_is_error(monkeypatch, capsys):
+    monkeypatch.setattr(runner.sys, "argv", [str(SCRIPT), "--workers", "1"])
+    monkeypatch.setattr(runner, "evaluate", lambda *a, **k:
+                        ("SURVIVED", (("t", "a", "passed"),), ""))
+    monkeypatch.setattr(runner, "mutants", lambda *a: iter(()))
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("empty campaign must not run workers")
+
+    monkeypatch.setattr(runner, "run_mutants", unexpected)
+    assert runner.main() == 2
+    assert "no effective mutation candidates" in capsys.readouterr().out
