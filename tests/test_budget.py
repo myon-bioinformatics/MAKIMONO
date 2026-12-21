@@ -833,6 +833,19 @@ def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
             assert "\ndef test_real_browser_modules(" in (ROOT / f"tests/test_{row['lane']}.py").read_text(encoding="utf-8")
     assert reports.count("junit-python-") == len(job["strategy"]["matrix"]["include"])  # no report outside the rows
     steps = {step.get("name"): step for step in job["steps"]}
+    # The verified Ubuntu image supplies Chromium libraries; the shared installer still
+    # installs the locked full browser and must fail if installation fails.
+    assert job["runs-on"] == "ubuntu-26.04"
+    chromium = steps["Install Chromium for existing optional browser tests"]
+    assert chromium["if"] == "matrix.python-version == '3.15'"
+    assert chromium["uses"] == "myon-bioinformatics/myon-bioinformatics/.github/actions/setup-chromium@main"
+    assert chromium["with"] == {
+        "cli": "uv run --locked --extra test --extra browser-test python -m playwright",
+        "profile": "full",
+        "install-deps": "false",
+    }
+    assert not chromium.get("continue-on-error", False)
+    assert job["steps"].index(chromium) < job["steps"].index(steps["Test"])
     lane_only = "matrix.lane == 'browser_modules'"
     assert steps["Check out the JS adoption provider"]["if"] == lane_only
     assert steps["Preserve generated browser modules and receipts"]["if"] == lane_only + " && success()"
