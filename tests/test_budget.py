@@ -817,8 +817,10 @@ def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
         if step.get("run", "").lstrip().startswith("python "):
             assert setup_index < index
     assert job["strategy"]["matrix"]["include"] == [
-        {"python-version": "3.12.15", "node-version": "26.15.1"},
-        {"python-version": "3.15", "node-version": "26.15.1"},
+        {"python-version": "3.12.15", "node-version": "26.15.1", "select": "--ignore=tests/test_portable_summary.py"},
+        {"python-version": "3.15", "node-version": "26.15.1", "select": "--ignore=tests/test_portable_summary.py"},
+        {"python-version": "3.12.15", "node-version": "26.15.1", "lane": "portable_summary"},
+        {"python-version": "3.15", "node-version": "26.15.1", "lane": "portable_summary"},
         {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
          "part": "real", "select": "-k test_real_browser_modules"},
         {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
@@ -827,9 +829,13 @@ def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
     assert workflows["jsonl-archive.yml"]["jobs"]["archive"]["strategy"]["matrix"]["python"] == ["3.12.15", "3.13.17", "3.14.9"]
     reports = workflows["ci.yml"]["jobs"]["failure-identity"]["with"]["expected-reports"]
     for row in job["strategy"]["matrix"]["include"]:
-        lane = f"-{row['lane']}-{row['part']}" if "lane" in row else ""
+        lane = f"-{row['lane']}" if "lane" in row else ""
+        if "part" in row:
+            lane += f"-{row['part']}"
         assert f"\"junit-python-{row['python-version']}-node-{row['node-version']}{lane}/pytest.xml\"" in reports
-        if lane:  # 🧵 the lane is one real test module, run with the real npm asset provider, split in two parts
+        if row.get("lane"):
+            assert (ROOT / f"tests/test_{row['lane']}.py").is_file()
+        if row.get("lane") == "browser_modules":
             assert "\ndef test_real_browser_modules(" in (ROOT / f"tests/test_{row['lane']}.py").read_text(encoding="utf-8")
     assert reports.count("junit-python-") == len(job["strategy"]["matrix"]["include"])  # no report outside the rows
     steps = {step.get("name"): step for step in job["steps"]}
@@ -837,7 +843,9 @@ def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
     # installs the locked full browser and must fail if installation fails.
     assert job["runs-on"] == "ubuntu-26.04"
     chromium = steps["Install Chromium for existing optional browser tests"]
-    assert chromium["if"] == "matrix.python-version == '3.15'"
+    assert chromium["if"] == "matrix.python-version == '3.15' && matrix.lane != 'portable_summary'"
+    assert steps["Verify standalone public resolver without site packages"]["if"] == "matrix.lane != 'portable_summary'"
+    assert next(step for step in job["steps"] if step.get("id") == "deno")["if"] == "matrix.lane != 'portable_summary'"
     assert chromium["uses"] == "myon-bioinformatics/myon-bioinformatics/.github/actions/setup-chromium@88f471ce210cf719a187fdcee9cd444bfea007ec"
     assert chromium["with"] == {
         "cli": "uv run --locked --extra test --extra browser-test python -m playwright",

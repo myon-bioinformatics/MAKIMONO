@@ -210,7 +210,7 @@ def test_main_ci_reuses_the_chat_contract_without_a_separate_runner() -> None:
                     "deno check deploy/chat-stub/main.ts deploy/chat-stub/test_main.ts",
                     "deno test --allow-read deploy/chat-stub/test_main.ts"):
         assert test.count(
-            "if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.15' }}\n"
+            "if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.15' && matrix.lane == '' }}\n"
             f"        run: {command}\n"
         ) == 1
     assert "pull_request:\n  push:\n    branches: [main]" in workflow
