@@ -19,7 +19,7 @@ from makimonolib.vendor_support import load_cli_args
 fleet = load_cli_args().load_vendored("makimono_fleet_check", Path(__file__).resolve().parents[1] / "vendor/fleet_check.py")
 
 ROOT = fleet.repo_root(__file__)
-PARENT_WORKFLOW_PIN = "main"  # 🔁 own sources follow main (2026-11-28)
+PARENT_WORKFLOW_PINS = {"main", "88f471ce210cf719a187fdcee9cd444bfea007ec"}  # 🔁 own sources follow main; Chromium uses reviewed immutable provider
 ACCEPTED = {"vendor/fleet_check.py"}  # 🔁 locked destinations; they follow main
 
 
@@ -36,7 +36,7 @@ def test_parent_workflow_references_use_reviewed_rollout_commit():
     # Local rollout contract; adopted vendor locks are deliberately independent.
     pins = fleet.parent_refs(ROOT, skip=(".vendor-sync-tools",))
     assert pins, "shared parent references must remain observable"
-    assert set(pins) == {PARENT_WORKFLOW_PIN}, pins
+    assert set(pins) == PARENT_WORKFLOW_PINS, pins
 
 
 def test_pysaiyanweboo_is_one_pin_and_not_vendored():
