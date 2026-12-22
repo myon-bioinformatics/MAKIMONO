@@ -31,6 +31,66 @@ have separate terms. No Jasna source, models, or runtime are used in this recipe
 Jasna's crop/paste and mask-blending pipeline may inform comparisons but
 does not itself give lossless inversion of downsampled or obscured pixels.
 
+## Robot body model data (no hardware or engine)
+
+The optional recipes below preserve the upstream XML and model geometry, with
+their original licenses, fixed Git blobs and file-by-file build receipts.
+They are **asset-only**: no device access, controls, radio, policy weights,
+ROS, MuJoCo, GPU, or new runtime is summoned.
+
+| Recipe | Original model and terms | Delivered data |
+| --- | --- | --- |
+| `so100-model` | [SO-ARM100 model](https://github.com/TheRobotStudio/SO-ARM100/tree/141aea7bcac2744d92998e30268c413202a56f96/Simulation/SO100), [Apache-2.0](https://github.com/TheRobotStudio/SO-ARM100/blob/141aea7bcac2744d92998e30268c413202a56f96/LICENSE) | `so100.urdf` and all 13 referenced STL files under the original `assets/` path. Six revolute joint records. |
+| `bittle-model` | [OpenCat Bittle simplified MJCF](https://github.com/PetoiCamp/OpenCat-Quadruped-Robot/blob/314a011944a43ffcc2d61f530b3f0977cbdc3792/Resources/SimulationModels/bittle_simple.xml), [MIT](https://github.com/PetoiCamp/OpenCat-Quadruped-Robot/blob/314a011944a43ffcc2d61f530b3f0977cbdc3792/LICENSE) | `bittle_simple.xml` with primitive robot body geometry, articulated joints and no external mesh files. |
+
+```sh
+for name in so100-model bittle-model; do
+  python -S tools/build/browser-modules/build.py "$name" /tmp/models --plan
+  python -S tools/build/browser-modules/build.py "$name" /tmp/models --adopt-tool "$JS_ADOPT"
+done
+```
+
+The first model preserves link, joint, inertia and material declarations and
+their mesh references; the second is an explicitly simplified model, not a
+calibrated physical twin. Use Ironmate for XML structure conversion, and
+existing mathematical and rendering providers for a later consumer.
+The asset receipts do not establish physical accuracy, mesh import in a
+particular viewer, or a successful dynamics simulation.
+Local acquisition and repeat builds verified the original content hashes,
+licenses and all relative mesh references: SO-100 3,044,302 data bytes across
+14 files (7 links, 6 joints), Bittle 6,208 data bytes (9 bodies, 8 hinge
+joints), excluding licenses and receipts. Ironmate
+[`65a45598`](https://github.com/myon-bioinformatics/Ironmate/tree/65a455984513c4daa6ed7c8c05758974474bceaf)
+`xml to-toon` → `from-toon` → `diff` reported structural equality with zero
+changes for both original XML files; serialization bytes were not identical.
+
+Other reviewed robot projects remain upstream references: [Koch low-cost arm](https://github.com/AlexanderKoch-Koch/low_cost_robot/tree/0602b0c1e6a67d8f6ab96f81d1378639018d98af)
+(MIT), [LeKiwi](https://github.com/SIGRobotics-UIUC/LeKiwi/tree/efa608d7ee5a495a4803b1d28cd0c955b4f1e033)
+and [TurtleBot3](https://github.com/ROBOTIS-GIT/turtlebot3/tree/328f6c97d369e60ee237a49ee5362946e169954b) (Apache-2.0) have device/simulation-specific
+implementations; [StanfordQuadruped](https://github.com/stanfordroboticsclub/StanfordQuadruped/tree/dc0c5e2089cf2c0aac3c59982a4f140c31803175)
+and [ToddlerBot](https://github.com/hshi74/toddlerbot/tree/6258f95d23d86c02f01e6d3e6763a9986c2cf8ec)
+(MIT), [Solo properties](https://github.com/open-dynamic-robot-initiative/robot_properties_solo/tree/2201f454f4caffa0cad307fa8cbd1d64dd844008)
+(BSD-3-Clause), and [Open Duck Mini](https://github.com/apirrone/Open_Duck_Mini/tree/b23317a485b3cec7d8417f352478778b3475173c)
+(Apache-2.0) rely on robot-specific numerical or
+simulation stacks. [Reachy Mini](https://github.com/pollen-robotics/reachy_mini/tree/67514b7b4e622db14cc9710f002a27bc70901f6d) (Apache-2.0) has useful pose and interpolation
+concepts, but its scaled-duration helper intentionally combines unlike units
+as a robot-specific heuristic, not a general motion metric. FFSS and SSIS
+already provide gait and kinematics seams. [OpenBot](https://github.com/ob-f/OpenBot/tree/75e7f8323c3be0e3e9360f5ca57d511eedbd34a6)
+(MIT) is an Android and robot-specific stack; [PAROL6](https://github.com/Source-Robotics/PAROL6-Desktop-robot-arm/tree/bfa5555cc62ea340061f306b27c4a5f291823e39)
+hardware is CERN-OHL-S-2.0 with different software
+terms, [Thor](https://github.com/AngelLM/Thor/tree/286b081fe6f056d87c379b884781ef77ff6a0159)
+is CC-BY-SA-4.0, and [Dummy-Robot](https://github.com/peng-zhihui/Dummy-Robot/tree/84453f1391c4442b5387a799571b7f67418afa2d) has no repository-level SPDX
+license identified in the review. None of those sources are adopted here.
+[HybridRobotics car-racing](https://github.com/HybridRobotics/car-racing/tree/07a657b06bb474d26c75a80a4f3d4e2f7541f158) (MIT) is a vehicle-specific optimization toolkit,
+not a lightweight generic browser part.
+
+[Betaflight](https://github.com/betaflight/betaflight/blob/a37037d6008d54b89873f3e346c21c99a5e5448c/LICENSE)
+and [ExpressLRS](https://github.com/ExpressLRS/ExpressLRS/blob/df291e7cee2605d6af7afb775f8a4af5be651e51/LICENSE)
+are GPLv3 device firmware and radio-link software. They remain reference links;
+no firmware or communications component is imported. For generic offline
+log presentation, existing parsing, table, graph and waveform facilities
+remain the first choice.
+
 ## CPU geometry and fitting from the December character posts
 
 These optional recipes keep logic that already runs on the CPU. They do not

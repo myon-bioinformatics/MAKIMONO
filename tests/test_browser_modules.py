@@ -48,6 +48,9 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("instantmesh", out)["decision"] == "no-standalone-esm"
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
+    for name in ("so100-model", "bittle-model"):
+        assert plan(name, out)["route"] == "asset-only"
+        assert plan(name, out)["decision"] == "no-standalone-esm"
     assert plan("sculta", out)["route"] == "esm-plus-assets"
     assert plan("archify-viewer", out)["route"] == "esm"
     assert plan("archify-svg", out)["route"] == "esm"
@@ -125,6 +128,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
                                   "mediabunny", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
+                                  "so100-model", "bittle-model",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -160,6 +164,8 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("osmd", "add-npm", "BSD-3-Clause"),
     ("gifenc", "add", "MIT"),
     ("qoi", "add", "MIT"),
+    ("so100-model", "add", "Apache-2.0"),
+    ("bittle-model", "add", "MIT"),
     ("crunch-glass", "add", "MIT"),
     ("threadfit-patterns", "add", "MIT"),
     ("threadfit-cut", "add", "MIT"),
@@ -219,6 +225,54 @@ def test_prepare_adopted_uses_declared_paths_and_canonical_provider(name, comman
             *(("--allow-license",) if origin.get("license_reviewed") else ()))   # 🎸 CC-BY 3.0: reviewed, so allowed
         assert call.kwargs == {"cwd": root.resolve(), "timeout": 180, "check": True, "max_output_bytes": 4_000_000}
 
+
+
+def test_robot_model_assets_use_original_xml_without_a_runtime(tmp_path):
+    """Opt-in original data and license receipts; no robot SDK or simulator."""
+    from xml.etree import ElementTree as ET
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real asset adoption lane not requested")
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    for name, filename, tag, license_id in (
+        ("so100-model", "so100.urdf", "robot", "Apache-2.0"),
+        ("bittle-model", "bittle_simple.xml", "mujoco", "MIT"),
+    ):
+        adopt = tmp_path / name
+        out = tmp_path / "out"
+        builder["prepare_adopted"](name, adopt, tool)
+        report = builder["build_adopted"](name, out, adopt, tool)
+        assert builder["build_adopted"](name, tmp_path / "repeat", adopt, tool) == report
+        raw = (out / name / filename).read_bytes()
+        assert raw == (adopt / "assets" / name / filename).read_bytes()
+        assert report["files"][filename] == {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        assert report["sources"][name]["license"] == license_id
+        assert (out / (name + ".LICENSE.txt")).read_bytes() == (adopt / "assets" / name / "LICENSE").read_bytes()
+        assert builder["summoning_plan"](name, out)["artifact"]["raw_bytes"] == sum(
+            item["bytes"] for item in report["files"].values())
+        for relative, item in report["files"].items():
+            data = (out / name / relative).read_bytes()
+            assert data == (adopt / "assets" / name / relative).read_bytes()
+            assert item == {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        root = ET.fromstring(raw)
+        assert root.tag == tag
+        if name == "so100-model":
+            links = {link.attrib["name"] for link in root.findall("link")}
+            joints = root.findall("joint")
+            assert links and joints
+            assert all(joint.find("parent").attrib["link"] in links and
+                       joint.find("child").attrib["link"] in links for joint in joints)
+            refs = {node.attrib["filename"] for node in root.findall(".//mesh[@filename]")}
+            assert len(refs) == 13 and set(report["files"]) == refs | {filename}
+            for relative in refs:
+                mesh = (out / name / relative).read_bytes()
+                count = int.from_bytes(mesh[80:84], "little")
+                assert count > 0 and len(mesh) == 84 + 50 * count  # complete binary STL
+        else:
+            assert root.findall(".//body/joint[@type='hinge']")
+            assert not root.findall(".//mesh") and not root.findall(".//include")
+            assert not any("file" in node.attrib for node in root.iter())
+            assert set(report["files"]) == {filename}
 
 
 def test_recast_adoption_uses_pinned_upstream_members(tmp_path):

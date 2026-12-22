@@ -192,6 +192,50 @@ ADOPTED = {
         "output": "osmd.mjs", "exports": ("OpenSheetMusicDisplay",),
         "entry": "export {OpenSheetMusicDisplay} from './assets/osmd/opensheetmusicdisplay.min.js';\n",
     },
+    "so100-model": {
+        "origin": {"source": None, "repository": "TheRobotStudio/SO-ARM100", "license": "Apache-2.0",
+                   "ref": "141aea7bcac2744d92998e30268c413202a56f96"},
+        "files": {"so100-model": ("Simulation/SO100/so100.urdf", "assets/so100-model/so100.urdf"),
+                  "so100-model-base": ("Simulation/SO100/assets/Base.stl", "assets/so100-model/assets/Base.stl"),
+                  "so100-model-base-motor": ("Simulation/SO100/assets/Base_Motor.stl", "assets/so100-model/assets/Base_Motor.stl"),
+                  "so100-model-fixed-jaw": ("Simulation/SO100/assets/Fixed_Jaw.stl", "assets/so100-model/assets/Fixed_Jaw.stl"),
+                  "so100-model-fixed-jaw-motor": ("Simulation/SO100/assets/Fixed_Jaw_Motor.stl", "assets/so100-model/assets/Fixed_Jaw_Motor.stl"),
+                  "so100-model-lower-arm": ("Simulation/SO100/assets/Lower_Arm.stl", "assets/so100-model/assets/Lower_Arm.stl"),
+                  "so100-model-lower-arm-motor": ("Simulation/SO100/assets/Lower_Arm_Motor.stl", "assets/so100-model/assets/Lower_Arm_Motor.stl"),
+                  "so100-model-moving-jaw": ("Simulation/SO100/assets/Moving_Jaw.stl", "assets/so100-model/assets/Moving_Jaw.stl"),
+                  "so100-model-rotation-pitch": ("Simulation/SO100/assets/Rotation_Pitch.stl", "assets/so100-model/assets/Rotation_Pitch.stl"),
+                  "so100-model-rotation-pitch-motor": ("Simulation/SO100/assets/Rotation_Pitch_Motor.stl", "assets/so100-model/assets/Rotation_Pitch_Motor.stl"),
+                  "so100-model-upper-arm": ("Simulation/SO100/assets/Upper_Arm.stl", "assets/so100-model/assets/Upper_Arm.stl"),
+                  "so100-model-upper-arm-motor": ("Simulation/SO100/assets/Upper_Arm_Motor.stl", "assets/so100-model/assets/Upper_Arm_Motor.stl"),
+                  "so100-model-wrist-pitch-roll": ("Simulation/SO100/assets/Wrist_Pitch_Roll.stl", "assets/so100-model/assets/Wrist_Pitch_Roll.stl"),
+                  "so100-model-wrist-pitch-roll-motor": ("Simulation/SO100/assets/Wrist_Pitch_Roll_Motor.stl", "assets/so100-model/assets/Wrist_Pitch_Roll_Motor.stl"),
+                  "so100-model-license": ("LICENSE", "assets/so100-model/LICENSE")},
+        "git_blobs": {"so100-model": "e0644032d1769660f133a37483776ac2400f28ce",
+                      "so100-model-base": "14e6ba55e0618928b4438e8a3cf4aa70a22cfbc1",
+                      "so100-model-base-motor": "748c29e701b65b7d59501000ea6de01d98272097",
+                      "so100-model-fixed-jaw": "aa59a12258289f80084afc2b47ec8b3c2458a85f",
+                      "so100-model-fixed-jaw-motor": "862a8c1fbb91475558031f6d1561deb1748497b3",
+                      "so100-model-lower-arm": "6187f7dab64d9bc295179fe1491808004aa19594",
+                      "so100-model-lower-arm-motor": "50918d6f35eeca3adacfac2502e2ccda4f2efa56",
+                      "so100-model-moving-jaw": "af246df6f45aa9ecc78d78e83f94e2e0eac1ef39",
+                      "so100-model-rotation-pitch": "05f648ccbd04941b757ab76552768d06108b66b3",
+                      "so100-model-rotation-pitch-motor": "da9641ffcb4a6b22698a89e8e70a6412e347bbda",
+                      "so100-model-upper-arm": "7675a218c15528c8916af7d4e565f7294fe6ddd6",
+                      "so100-model-upper-arm-motor": "6a86c1994c158d454ec26ee4323d2a74928a0148",
+                      "so100-model-wrist-pitch-roll": "a1512f71e3c62f287ead27d352982e55a826a47a",
+                      "so100-model-wrist-pitch-roll-motor": "84fd094181d86fb569957110418fe945d877d373",
+                      "so100-model-license": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"},
+        "output": "so100-model", "folder": True, "keep_tree": True,
+    },
+    "bittle-model": {
+        "origin": {"source": None, "repository": "PetoiCamp/OpenCat-Quadruped-Robot", "license": "MIT",
+                   "ref": "314a011944a43ffcc2d61f530b3f0977cbdc3792"},
+        "files": {"bittle-model": ("Resources/SimulationModels/bittle_simple.xml", "assets/bittle-model/bittle_simple.xml"),
+                  "bittle-model-license": ("LICENSE", "assets/bittle-model/LICENSE")},
+        "git_blobs": {"bittle-model": "eb574af301a3e83cf311953cd296f4843d41f140",
+                      "bittle-model-license": "10a746b35e55d58115d5d504f2915e639b97f8f5"},
+        "output": "bittle-model", "folder": True,
+    },
     "qoi": {
         "origin": {"source": None, "repository": "kchapelier/qoijs", "license": "MIT",
                    "ref": "1796db56e18bfe6787b92f0b696bc0aa9e9b4566"},
@@ -1430,8 +1474,15 @@ def build_adopted(name, out, adopt_root, adopt_tool):
         for key, row in sources.items():
             if key != f"{name}-license":
                 data = (adopt_root / row["destination"]).read_bytes()
-                (folder / Path(row["destination"]).name).write_bytes(data)
-                files[Path(row["destination"]).name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                destination = Path(row["destination"])
+                relative = (destination.relative_to(Path("assets") / name)
+                            if provider.get("keep_tree") else Path(destination.name))
+                if ".." in relative.parts:
+                    raise ValueError("invalid asset folder path")
+                target_file = folder / relative
+                target_file.parent.mkdir(parents=True, exist_ok=True)
+                target_file.write_bytes(data)
+                files[relative.as_posix()] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
         return _write_report(out / f"{name}.build.json", {
             "schema": f"makimono-{name}-build/1", "folder": provider["output"], "files": files,
             "sources": sources, "git_blobs": provider["git_blobs"]})
