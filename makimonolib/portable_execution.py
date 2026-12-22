@@ -1,7 +1,7 @@
 """Portable JSON host: existing Python adapter + shared browser/Node trace core.
 
 No engine download or inference. Requests never choose executables or filesystem
-paths; the caller supplies a local adapter path out of band. See portable-execution.md.
+paths; the caller supplies a local adapter path out of band. See docs/portable-execution.md.
 """
 from __future__ import annotations
 
