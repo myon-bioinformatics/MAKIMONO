@@ -81,7 +81,7 @@ def main(argv=None):
     """Run a source request, or start the MCP server when no command is given."""
     import argparse, sys
 
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("command", nargs="?", choices=("source",),
                         help="read a source request; omit to start the MCP server")
     parser.add_argument("arguments", nargs=argparse.REMAINDER,

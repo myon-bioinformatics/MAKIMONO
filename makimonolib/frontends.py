@@ -1,4 +1,4 @@
-"""Chat-UI contracts for Playwright: LibreChat and Open WebUI.
+"""Chat-UI contracts for Playwright: LibreChat, Open WebUI, and the stdlib stub.
 
 This module is the **source of truth** for “where do I click?” and “what
 Python names mean?”. Tests, Docker smoke, and ``python -m makimonolib.chat_ui``

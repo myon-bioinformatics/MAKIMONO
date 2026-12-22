@@ -291,7 +291,7 @@ def classify_send_result(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m makimonolib.chat_ui",
-        description="Describe or drive LibreChat / Open WebUI using shared frontend defs.",
+        description="Describe or drive LibreChat / Open WebUI / stub using shared frontend defs.",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
