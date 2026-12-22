@@ -16,11 +16,11 @@
         "extract_section",
         "toon_fence_renderer"
       ],
-      "commit": "67c631dbf85aeb2a36272d8d4e4a92d724c9e898",
+      "commit": "aa7871096c191550f21708ab1248d4df3c999cf6",
       "files": [
         {
           "path": "markdown.py",
-          "blob_sha": "12b1f1145cfbb0b12bb249d5780515f5bcca6558"
+          "blob_sha": "ab8535b5bd2507afd9c2d4b28b1359f1bc9e90b9"
         }
       ]
     },
