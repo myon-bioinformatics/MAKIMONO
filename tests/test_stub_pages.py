@@ -711,7 +711,7 @@ assert.strictEqual(wiki.hasAttribute("hidden"), false);
 assert.strictEqual(pages.viewFromLocation("#pokemon"), "pokemon");
 assert.strictEqual(pages.viewFromLocation("#pokemon?x=1"), "pokemon");
 assert.strictEqual(pages.viewFromLocation("#diagnostics"), "diagnostics");
-assert.strictEqual(pages.viewFromLocation("#protocol"), "protocol");
+assert.strictEqual(pages.viewFromLocation("#protocol"), "home");
 console.log("ok");
 """
 
@@ -957,7 +957,7 @@ POKEMON_FIXTURE = Path(__file__).parents[1] / "fixtures" / "pokeapi" / "ditto.js
 def test_write_pages_has_pokemon_tab_after_wiki_and_pixiv_and_ships_the_shared_source_panel(tmp_path: Path) -> None:
     out = tmp_path / "site"
     html = write_pages(out, revision=_FAKE_REVISION).read_text(encoding="utf-8")
-    nav = [html.index(f'data-pages-nav="{name}"') for name in ("home", "wiki", "pixiv", "pokemon", "diagnostics", "protocol")]
+    nav = [html.index(f'data-pages-nav="{name}"') for name in ("home", "wiki", "pixiv", "pokemon", "diagnostics")]
     assert nav == sorted(nav)
     assert 'href="#pokemon"' in html and 'data-testid="pages-nav-pokemon"' in html
     assert 'id="pokemon" data-pages-view="pokemon" data-testid="pages-pokemon" hidden' in html
@@ -1590,12 +1590,13 @@ def test_write_observation_appends_jsonl(tmp_path: Path) -> None:
     assert "PASS" in lines[1]
 
 
-def test_write_pages_has_the_shared_in_page_mcp_server_as_the_protocol_panel(tmp_path: Path) -> None:
-    """🤝 #protocol is PySaiyanWeBoo's MCP lab (component "mcp"), a panel of the one page rather than a page of its own."""
+def test_write_pages_uses_real_mcp_route_without_retired_protocol_demo(tmp_path: Path, monkeypatch) -> None:
+    """The PSWB synthetic lab is retired; the configured real Wiki MCP mount remains."""
+    monkeypatch.setenv("MAKIMONO_PAGES_MCP_URL", "https://example.invalid/mcp")
     out = tmp_path / "site"
     html = write_pages(out, revision=_FAKE_REVISION).read_text(encoding="utf-8")
-    assert 'href="#protocol"' in html and 'data-testid="pages-nav-protocol"' in html
-    assert 'id="protocol" data-pages-view="protocol" data-testid="pages-protocol" hidden' in html
-    parts = load_pysaiyanweboo().component_parts("mcp")
-    assert parts["html"] in html and parts["css"] in html and '<script type="module" src="mcp.js?v=' in html
-    assert (out / "mcp.js").read_text(encoding="utf-8") == parts["js"] and "bindMcp()" in parts["js"]
+    assert 'data-testid="pages-nav-protocol"' not in html
+    assert 'data-pages-view="protocol"' not in html
+    assert 'src="mcp.js' not in html and not (out / "mcp.js").exists()
+    assert 'data-testid="pages-wiki-app"' in html
+    assert 'data-mcp-url="https://example.invalid/mcp"' in html

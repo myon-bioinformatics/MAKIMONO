@@ -412,7 +412,7 @@ python -m makimonolib.stub_front serve --port 8765
 python -m makimonolib.stub_front pages --out _site
 ```
 
-Pages also publishes repository diagnostics (🩺 the `#diagnostics` panel of the same page), 🤝 an in-page MCP server to try the protocol on (the `#protocol` panel, PySaiyanWeBoo's MCP lab; nothing is sent) and build/run identity. The UI shell
+Pages also publishes repository diagnostics (🩺 the `#diagnostics` panel of the same page) and build/run identity. The retired synthetic protocol lab is not shipped; the actual MCP route remains available via the configured Wiki endpoint or the local server and clients. The UI shell
 is pinned from PySaiyanWeBoo; tool execution, fixtures, traces, and protocol behavior
 remain owned here. See [Pages/stub boundaries](docs/stub-pages.md),
 [local stub roadmap](docs/stub-front-roadmap.md), and the separate

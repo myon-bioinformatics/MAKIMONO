@@ -165,9 +165,12 @@ def test_published_pages_and_shared_diagnostics_keep_readable_colors(tmp_path, p
             card.wait_for(state="visible")
             _assert_readable_colors(card)
 
-            page.get_by_test_id("pages-nav-protocol").click()      # 🤝 the in-page MCP server answers the echo demo; nothing is sent
-            page.locator("#protocol [data-mcp-demo]").click()      # one demo: PSWB dropped the 2025-03-26 era
-            page.wait_for_function("() => document.querySelector('#protocol [data-mcp-demo-status]').textContent.includes('Demo finished: ok.')")
+            assert page.get_by_test_id("pages-nav-protocol").count() == 0
+            assert page.locator("#protocol").count() == 0
+            page.get_by_test_id("pages-nav-wiki").click()
+            page.get_by_test_id("pages-wiki-app").wait_for(state="visible")
+            page.get_by_test_id("pages-nav-home").click()
+            page.get_by_test_id("pages-home").wait_for(state="visible")
             assert errors == []
         finally:
             page.close()
