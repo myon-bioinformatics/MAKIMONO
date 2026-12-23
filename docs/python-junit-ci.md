@@ -42,4 +42,9 @@ pytest's. 🎭 The next step gates the kept observation with NagoyAction's
 `role-report` on the declared propositions (`finishes`, `not_hung`; the
 optional `keeps_talking` is reported only), judged by PythDRagoras. Facts and
 the role report are the separate `sentinel-python-*` artifact; raw JUnit, its
-artifact names and the collector's expected reports are unchanged.
+artifact names and the collector's expected reports are unchanged. Both the
+fetch of the providers before `Test` and the gate with its artifact are the
+parent's shared action
+`myon-bioinformatics/myon-bioinformatics/.github/actions/sentinel@main`
+(`stage: fetch`, `stage: gate`), which owns the provider list, the
+`role-report` arguments and the artifact settings.
