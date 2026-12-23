@@ -119,8 +119,7 @@ existing vendored dependency licenses and lock are shipped alongside the UI.
 
 The existing `pages.yml` builds and verifies the portable export and publishes
 the usage guide through the parent's reusable Pages workflow. The portfolio
-publishes the execution tool from its own build. `stub-pages.yml` retains the
-separate Docker/MCP smoke and observation artifacts.
+publishes the execution tool from its own build. The Docker/MCP smokes are the LibreChat and Open WebUI workflows.
 
 Validation: `PYTHONPATH=. python -m unittest discover -s tests -p 'test_portable_execution.py'`.
 Docker export itself is a separate required CI job; source-level generation is

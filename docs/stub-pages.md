@@ -1,9 +1,9 @@
 > 🔌 Publication: the portfolio builds the Tool Lab from `main` at its deploy time
 > (`python -S -m makimonolib.stub_front pages`, no Docker) and publishes it at
 > https://myon-bioinformatics.github.io/tools/#mcp (🔌 MCP 実験室), like Ironmate's studios.
-> The page records no run; its report links this workflow's runs. The lab continues
-> producing `_site/` in `stub-pages-observations` artifacts, running Docker/MCP tests,
-> and preserving raw logs separately. This repository's own Pages is its usage guide
+> The page records no run. The `stub-pages` Actions workflow (stub + MCP mock + mock model on
+> Docker, its screenshots and live Pixiv probe) was retired on 2026-12-23 with the stubs-and-mocks
+> layer; the compose files below stay for local runs. This repository's own Pages is its usage guide
 > (`pages.yml`, whose `build` job runs the portfolio's commands).
 > Earlier deployment descriptions below document the pre-transfer layout.
 
@@ -45,7 +45,6 @@ missing, never the string `"None"`.
 
 ```bash
 docker compose -f docker/stub-pages/docker-compose.yml up --build
-python scripts/stub_pages_smoke.py
 python -m makimonolib.stub_front pages --out _site --last-run test-results/last-run.json
 ```
 
@@ -89,7 +88,7 @@ instead of trying to tag a built stand-in as `image@sha256:...`.
 Pages deploy runs only from `main` (`github.ref == 'refs/heads/main'`).
 A feature-branch run must not enter the `github-pages` environment.
 
-`scripts/stub_pages_smoke.py` also calls `/v1/chat/completions` for real
+The retired smoke also called `/v1/chat/completions` for real
 (not just `/health`) — a process can be "up" while inference itself is
 broken (OOM, bad model args, a GGUF that never finished loading). A miss
 there is logged as `CPU_LLM_COMPLETION_FAILED`, distinct from
@@ -226,7 +225,7 @@ by @myon-bioinformatics on a real iPhone against live `dic.pixiv.net`
 iOS/Safari version was not recorded and is not guessed here), which is what
 confirmed the `/a/{title}`, `/history/{title}`, and
 `/history/{title}/{revision_id}/source` shapes and the `BLEACH/8852559`
-example; and (2) **CI** coverage in `.github/workflows/stub-pages.yml`, which
+example; and (2) **CI** coverage in the retired `stub-pages` workflow, which
 runs Playwright's `webkit` browser under an `"iPhone 13"` **device
 emulation** profile — a real WebKit engine, but not real iOS hardware or
 Safari. CI emulation is what runs on every `stub-pages` build; the manual
@@ -282,7 +281,7 @@ the implementation). It replaced the multi-file web-ui theme chain with one
 stylesheet (`terminal.css`), now generated from PySaiyanWeBoo's `terminal`
 theme rather than hand-written here, keeping
 semantic HTML, readable output, and desktop/iPhone screenshot regression
-coverage (`.github/workflows/stub-pages.yml`'s chromium/webkit screenshot
-steps, unchanged by this prototype). `ascii_artist` may enhance text
+coverage (the retired `stub-pages` workflow's chromium/webkit screenshot
+steps). `ascii_artist` may enhance text
 presentation when available but is not a required UI dependency — it is
 not wired into these three surfaces.
