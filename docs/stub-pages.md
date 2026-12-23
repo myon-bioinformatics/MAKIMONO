@@ -1,77 +1,46 @@
-> 🔌 Publication: the portfolio builds the Tool Lab from `main` at its deploy time
-> (`python -S -m makimonolib.stub_front pages`, no Docker) and publishes it at
-> https://myon-bioinformatics.github.io/tools/#mcp (🔌 MCP 実験室), like Ironmate's studios.
-> The page records no run. The `stub-pages` Actions workflow (stub + MCP mock + mock model on
-> Docker, its screenshots and live Pixiv probe) was retired on 2026-12-23 with the stubs-and-mocks
-> layer; the compose files below stay for local runs. This repository's own Pages is its usage guide
-> (`pages.yml`, whose `build` job runs the portfolio's commands).
-> Earlier deployment descriptions below document the pre-transfer layout.
+> 📚 This repository's own Pages is its usage guide (`pages.yml`). `python -S -m makimonolib.stub_front pages`
+> (no Docker) builds the stub page that the README's 🎞️ browser GIF records (`pages.yml` `evidence`; the PR
+> `build` job runs the same commands). The portfolio no longer builds it. The `stub-pages` Actions workflow, its
+> Docker compose network (stub-front + MCP mock + mock CPU model), the "Last Actions summary" it fed and the Deno
+> chat stub were retired on 2026-12-23 with the stubs-and-mocks layer. 🧪 Checks run in
+> [CI](https://github.com/myon-bioinformatics/MAKIMONO/actions/workflows/ci.yml).
 
-# Serverless stub try (GitHub Actions + Pages)
+# Static stub page (GitHub Pages)
 
-GitHub Pages hosts a **static** report. It cannot keep Docker running
+GitHub Pages hosts a **static** page. It cannot keep a server running
 or the local `GET /wiki` stub backend. The Wiki panel defaults to direct
 browser → MediaWiki (`origin=*`), requiring no hosted Deno service.
 Optionally set `MAKIMONO_PAGES_MCP_URL` to a verified HTTPS endpoint
 when generating `_site/` to select Streamable HTTP MCP (JSON-RPC, SSE,
 protocol/session headers). An empty value is valid for publication; configured
 non-HTTPS values are rejected. MCP errors are shown without automatic direct
-fallback. Deno can remain a local/CI experiment. GitHub Actions
-is the compute for the Last Actions snapshot: it starts one compose
-network, sends a turn through the stub, appends anti-patterns as JSONL,
-then keeps `_site/` as a workflow artifact. The portfolio publishes the Tool Lab at
-https://myon-bioinformatics.github.io/tools/#mcp and the Execution Lab at
-https://myon-bioinformatics.github.io/tools/#mcp-execution.
+fallback.
 
-The portfolio opens the direct Wikipedia / optional MCP form at `/tools/#wiki`.
-The standalone build uses the same `#wiki` hash.
-The `/wiki` path belongs to the local stub.
+The `/wiki` path belongs to the local stub (`stub_front serve`).
 Default view (`#` / empty hash) is generation identity (Commit /
-optional Version, plus `_site/build_meta.json`), a short pointer, and a
-concise Last Actions snapshot. It does **not** embed the mock
-heading-pulldown "Try it" demo — that pulldown read
+optional Version, plus `_site/build_meta.json`) and a short pointer. It does
+**not** embed the mock heading-pulldown "Try it" demo — that pulldown read
 `fixtures/stub_front`, not Wikipedia, and looked like a stub Wiki UI.
 
 `usable_session_id()` stays on the MCP mock: a missing session is
 missing, never the string `"None"`.
 
-## Same Docker network
-
-| Service | DNS | Role |
-| --- | --- | --- |
-| `stub-front` | `:8765` | vendored `markdown.py` + stdlib chat stub |
-| `mcp-mock` | `http://mcp-mock:8000/mcp` | generated FastMCP mock |
-| `cpu-llm` | `http://cpu-llm:8080/v1` | CPU-class model (`demos/openai_toolcall_mock.py` today) |
-
 ```bash
-docker compose -f docker/stub-pages/docker-compose.yml up --build
-python -m makimonolib.stub_front pages --out _site --last-run test-results/last-run.json
+python -m makimonolib.stub_front pages --out _site
 ```
 
-Actions: workflow `stub-pages` (push / pull_request). Default `pytest -q`
-does not start this stack.
+Raw MCP / mock-model logs never reach Pages (`write_pages()` deletes any it finds).
+Pages only gets `index.html`, its scripts and stylesheet, and `build_meta.json`.
 
-Ledger: `test-results/antipatterns.jsonl` (dictionary:
-`fixtures/antipatterns/catalog.yaml`). A miss does not pretend Send failed.
-Raw MCP / cpu-llm / last-run files stay Actions artifacts. Pages only gets
-`index.html`, `pages-hash.js`, `pages-wiki.js`, allowlisted `summary.json`,
-and `build_meta.json`. Docker
-container logs are captured into `test-results/docker-logs/` on the smoke
-job; they are artifacts, not Pages content.
+## Tiny GGUF pin (portable build)
 
-## Real tiny GGUF (opt-in)
-
-`docker-compose.gguf.yml` swaps `cpu-llm` for a **digest-pinned**
-`ghcr.io/ggml-org/llama.cpp:server-b11669` (`v0.7.0`, build `b11669`, see
-`llama.cpp.image.provenance.json`) serving a real model instead of
-`demos/openai_toolcall_mock.py`. Healthcheck is the image's own `curl -f /health`
-(no `bash` / `/dev/tcp`).
-Off by default (never on a plain push); turn it on locally:
+`docker/stub-pages/llama.cpp.image.provenance.json` pins the digest of
+`ghcr.io/ggml-org/llama.cpp:server-b11669` (`v0.7.0`, build `b11669`), and
+`docker/stub-pages/models/model.gguf.provenance.json` the model the portable
+build-time summaries use ([build-time summaries](build-time-summaries.md)):
 
 ```bash
 python3 scripts/fetch_tiny_cpu_gguf.py docker/stub-pages/models/model.gguf
-docker compose -f docker/stub-pages/docker-compose.yml \
-  -f docker/stub-pages/docker-compose.gguf.yml up --build
 ```
 
 `scripts/fetch_tiny_cpu_gguf.py` uses a **commit-pinned URL + sha256** for
@@ -82,18 +51,7 @@ That digest was hashed on GitHub-hosted Actions run
 [35433174462](https://github.com/myon-bioinformatics/MAKIMONO/actions/runs/35433174462)
 after download. A custom `CPU_LLM_GGUF_REPO` still discovers via the HF
 API; `CPU_LLM_GGUF_URL` downloads that URL. Bytes are always re-hashed;
-a pin mismatch is a hard failure. Overlay `build: !reset` drops the lite
-Dockerfile so `up --build` pulls the digest-pinned llama.cpp image
-instead of trying to tag a built stand-in as `image@sha256:...`.
-Pages deploy runs only from `main` (`github.ref == 'refs/heads/main'`).
-A feature-branch run must not enter the `github-pages` environment.
-
-The retired smoke also called `/v1/chat/completions` for real
-(not just `/health`) — a process can be "up" while inference itself is
-broken (OOM, bad model args, a GGUF that never finished loading). A miss
-there is logged as `CPU_LLM_COMPLETION_FAILED`, distinct from
-`CPU_LLM_UNREACHABLE`. `cpu_llm_backend` (`lite-stub` / `real-gguf`) is
-in the published summary so the Pages report says honestly which one ran.
+a pin mismatch is a hard failure.
 
 ## Terminal page shell
 
@@ -144,10 +102,10 @@ is source-tree dirty (null when unobservable): it ignores default `_site/`
 and the chosen `--out` directory so generating (or regenerating) the Pages
 tree cannot mark a clean checkout dirty.
 
-The home view keeps Last Actions on this host. `#wiki` is a browser
+`#wiki` is a browser
 Wikipedia client (direct MediaWiki by default, optional Streamable HTTP MCP;
 heading switches reuse the in-memory extract). The Python FastMCP
-`fetch_wikipedia_*` tools and the local stub form stay on compose /
+`fetch_wikipedia_*` tools and the local stub form stay on
 `stub_front serve`.
 
 ```bash
@@ -155,17 +113,13 @@ python -m makimonolib.stub_front serve --port 8765
 # open http://127.0.0.1:8765/wiki
 ```
 
-Deep-link the wiki panel as
-`https://myon-bioinformatics.github.io/tools/#wiki`
+Deep-link the wiki panel as `index.html#wiki`
 (optionally append `?title=Mathematics&lang=en` to the fragment). `write_pages()` copies
 `pages-hash.js` and `pages-wiki.js` next to `index.html`. Do not
 confuse that with `stub-demo.js` (local/test only).
 
 Pages `#wiki` uses browser → MediaWiki `origin=*` by default, or browser →
 MCP (`POST /mcp`) when explicitly configured. It is not an OpenAI `tool_calls` loop.
-The "Last Actions summary" JSON on the home view is the last
-`stub-pages` smoke snapshot — the actual value of this host — kept
-thinner than generation + the `#wiki` form.
 
 Pages `#pixiv` is the **Open → Source → Extract** workflow, not a search box:
 unlike MediaWiki's `origin=*`, `dic.pixiv.net` is not known to send

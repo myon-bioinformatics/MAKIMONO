@@ -1,9 +1,9 @@
 name: Pages
 
-# 📚 Like Ironmate and DRAgoWing: the tools are built by the portfolio (🔌 MCP 実験室, tools/mcp/) from main at its
-# deploy time, so this repository's Pages is its usage guide (docs/guide.page.json, with 📚 機能全一覧 read from the
-# package catalog). `build` runs the portfolio's commands here (python -S, src + vendor, Node 26) so a change that
-# would break them fails in this repository first; only `guide` deploys, and only from main.
+# 📚 Like Ironmate and DRAgoWing, this repository's Pages is its usage guide (docs/guide.page.json, with 📚 機能全一覧
+# read from the package catalog); only `guide` deploys, and only from main. The stub page, diagnostics and portable
+# execution pages are what the README's 🎞️ GIF records: `evidence` builds them on a main push, and `build` runs the
+# same commands on a pull request (the portfolio no longer builds them), so a change that breaks them fails first.
 on:
   push:
     branches: [main]
@@ -34,6 +34,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,16 +51,16 @@ jobs:
           enable-cache: true
           save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           prune-cache: true
-      - name: Build static stub pages the portfolio publishes (tools/mcp/)
+      - name: Build the static stub page (the GIF's 🏠)
         env:
           PYTHONPATH: .:vendor
         # 📦 the pages group: the pinned PySaiyanWeBoo alone (pyproject.toml), not the whole lab.
         run: uv run --locked --only-group pages python -m makimonolib.stub_front pages --out site/tools
-      - name: Generate repository diagnostics (tools/mcp/)
+      - name: Generate repository diagnostics
         env:
           PYTHONPATH: .:vendor
         run: uv run --locked --only-group pages python -m makimonolib.makimono_repository_diagnostics site/tools
-      - name: Build portable execution pages (tools/mcp/execution/)
+      - name: Build portable execution pages
         env:
           PYTHONPATH: .:vendor
         run: python3 -S scripts/build_portable_pages.py --source-sha "${{ github.sha }}" --out site/lab

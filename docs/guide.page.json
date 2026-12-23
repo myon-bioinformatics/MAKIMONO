@@ -70,18 +70,14 @@
        "blocks": [
         {
          "type": "text",
-         "text": "公開のたびに、このリポジトリの main からポートフォリオの 🔌 MCP 実験室で組み立てます。🧪 検証の結果は CI の Actions に。"
+         "text": "ポートフォリオの 💬 横断チャットで /mcp と打つと、MAKIMONO の Wikipedia・PokéAPI などのツールを呼べます（/mcp log で呼び出しの記録）。🧪 検証の結果は CI の Actions に。"
         },
         {
          "type": "links",
          "items": [
           {
-           "label": "🔎 Tool Lab（Wiki・Pixiv・ニコニコ・ポケモン）",
-           "href": "https://myon-bioinformatics.github.io/tools/#mcp"
-          },
-          {
-           "label": "🧮 Execution Lab（呼び出し記録の集計）",
-           "href": "https://myon-bioinformatics.github.io/tools/#mcp-execution"
+           "label": "💬 横断チャットの 🔌 /mcp",
+           "href": "https://myon-bioinformatics.github.io/tools/#chat"
           },
           {
            "label": "🧪 CI の Actions",
@@ -152,7 +148,7 @@
       },
       {
        "label": "🧭 ポートフォリオ",
-       "href": "https://myon-bioinformatics.github.io/#mcp"
+       "href": "https://myon-bioinformatics.github.io/#projects"
       }
      ]
     }

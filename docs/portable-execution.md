@@ -1,8 +1,8 @@
 # Portable execution, built once
 
 The public `/execution/` page is a consumer of the reusable execution contract,
-not a second Python implementation or a hosted backend. The portfolio publishes it at
-https://myon-bioinformatics.github.io/tools/#mcp-execution (the standalone export serves the execution page at `execution/`). GitHub Pages serves static files only:
+not a second Python implementation or a hosted backend. The standalone export serves it at `execution/`
+(the README's 🎞️ browser GIF records it). GitHub Pages serves static files only:
 https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
 
 ## One request, explicit capabilities

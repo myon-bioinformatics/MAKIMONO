@@ -404,60 +404,6 @@ PIXIV_LOCAL_SERVE = (
 )
 BUILD_META_NAME = "build_meta.json"
 
-# Public Pages may only show these keys. Prompts, arguments, _meta, and ids stay off-site.
-PAGES_SUMMARY_KEYS = (
-    "source",
-    "verdict",
-    "antipattern_id",
-    "case",
-    "cpu_llm_ok",
-    "cpu_llm_backend",
-    "cpu_llm_completion_ok",
-    "stub_ok",
-    "turn_http",
-    "showed_expected_fragment",
-    "observation_n",
-    "antipattern_ids",
-)
-
-
-def pages_summary(
-    last_run: dict[str, Any] | None = None,
-    observations: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    """Allowlisted public summary. No prompts, arguments, `_meta`, or raw ids."""
-    last_run = last_run or {}
-    observations = observations or []
-    turn = last_run.get("turn") if isinstance(last_run.get("turn"), dict) else {}
-    obs = last_run.get("observation") if isinstance(last_run.get("observation"), dict) else {}
-    health = last_run.get("stub_health") if isinstance(last_run.get("stub_health"), dict) else {}
-    ids = sorted(
-        {
-            str(row["antipattern_id"])
-            for row in observations
-            if isinstance(row, dict) and row.get("antipattern_id")
-        }
-    )
-    if obs.get("antipattern_id") and str(obs["antipattern_id"]) not in ids:
-        ids.append(str(obs["antipattern_id"]))
-        ids.sort()
-    assistant = str(turn.get("assistant") or "")
-    return {
-        "source": "stub-pages",
-        "verdict": obs.get("verdict"),
-        "antipattern_id": obs.get("antipattern_id"),
-        "case": turn.get("case") or obs.get("case"),
-        "cpu_llm_ok": last_run.get("cpu_llm_ok"),
-        "cpu_llm_backend": last_run.get("cpu_llm_backend"),
-        "cpu_llm_completion_ok": last_run.get("cpu_llm_completion_ok"),
-        "stub_ok": health.get("status") == 200,
-        "turn_http": last_run.get("turn_http"),
-        "showed_expected_fragment": "exampleville" in assistant.lower(),
-        "observation_n": len(observations),
-        "antipattern_ids": ids,
-    }
-
-
 PAGES_OUTPUT_NAME = "_site"
 
 
@@ -546,14 +492,14 @@ def _pages_wiki_back_html() -> str:
     )
 
 
-def _pages_home_markdown(md: Any, summary_text: str) -> str:
+def _pages_home_markdown(md: Any) -> str:
     return "\n".join(
         [
             "This host's [Wiki](#wiki) panel fetches Wikipedia directly in the "
             "browser by default. An optionally configured endpoint selects "
             "Streamable HTTP MCP (`POST /mcp`, JSON-RPC 2.0, SSE, "
             "`Mcp-Session-Id`). No hosted Deno service is required. Local `GET /wiki` "
-            "still needs compose or `stub_front serve`.",
+            "still needs `stub_front serve`.",
             "",
             "[🩺 Repository diagnostics](#diagnostics) · "
             "[JSON](repository-diagnostics.json) · "
@@ -561,18 +507,7 @@ def _pages_home_markdown(md: Any, summary_text: str) -> str:
             "",
             "[🤝 MCP protocol](#protocol): an in-page MCP server (legacy and current protocol, PKCE, OAuth metadata); nothing is sent.",
             "",
-            md.heading("Last Actions summary", 2),
-            "Allowlisted snapshot from the last `stub-pages` GitHub Actions run "
-            "(stub + MCP mock + CPU-class model on one compose network). "
-            "Raw MCP logs are not on Pages. This host cannot keep Docker running.",
-            md.code_block(summary_text, lang="json"),
-            md.bullet_list(
-                [
-                    "Local: `docker compose -f docker/stub-pages/docker-compose.yml up --build`",
-                    "Actions: workflow `stub-pages`",
-                    "MCP: `http://mcp-mock:8000/mcp` · CPU model: `http://cpu-llm:8080/v1`",
-                ]
-            ),
+            "🧪 Checks: [CI](https://github.com/myon-bioinformatics/MAKIMONO/actions/workflows/ci.yml)",
         ]
     )
 
@@ -653,8 +588,7 @@ def _stub_demo_html() -> str:
         "(no server, no Docker, no MCP call) — same logic as "
         "<code>stub_front.py</code>'s <code>classify_prompt()</code>, "
         "re-implemented in vanilla JS. A prompt that would trigger a real MCP "
-        "tool call is labelled, never faked; the actual round-trip is the "
-        '"Last Actions summary" below.</p>'
+        "tool call is labelled, never faked.</p>"
         '<div id="stub-demo" data-testid="stub-demo"></div>'
         f'<script src="{STUB_DEMO_JS_NAME}"></script>'
         "<script>\n"
@@ -665,16 +599,6 @@ def _stub_demo_html() -> str:
         ");\n"
         "</script>"
     )
-
-
-def _load_json_object(path: Path | None) -> dict[str, Any]:
-    if not path or not path.is_file():
-        return {}
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return {}
-    return payload if isinstance(payload, dict) else {}
 
 
 def write_stub_demo_page(
@@ -704,8 +628,6 @@ def write_stub_demo_page(
 def write_pages(
     out_dir: Path,
     *,
-    last_run: Path | None = None,
-    observations: Path | None = None,
     corpus: Path | None = None,
     revision: Mapping[str, Any] | None = None,
 ) -> Path:
@@ -732,9 +654,7 @@ def write_pages(
         leftover = out_dir / name
         if leftover.exists():
             leftover.unlink()
-    summary = pages_summary(_load_json_object(last_run), common.read_jsonl(observations) if observations else [])
-    summary_text = json.dumps(summary, indent=2, ensure_ascii=False)
-    home_inner = md.markdown_to_html(_pages_home_markdown(md, summary_text))
+    home_inner = md.markdown_to_html(_pages_home_markdown(md))
     wiki_inner = md.markdown_to_html(_pages_wiki_markdown(md))
     wiki_inner = wiki_inner + _pages_wiki_app_html(cache_bust=_asset_cache_bust(PAGES_WIKI_JS_SOURCE))
     pixiv_inner = (
@@ -834,7 +754,6 @@ def write_pages(
     )
     (out_dir / SOURCE_JS_NAME).write_text(pswb.js_source(SOURCE_JS_NAME), encoding="utf-8")
     (out_dir / "mcp.js").write_text(pswb.component_parts("mcp")["js"], encoding="utf-8")   # 🤝 the #protocol panel's in-page MCP server
-    (out_dir / "summary.json").write_text(summary_text + "\n", encoding="utf-8")
     (out_dir / BUILD_META_NAME).write_text(
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -1220,8 +1139,6 @@ def main(argv: list[str] | None = None) -> int:
     pages = sub.add_parser("pages", help="write a static GitHub Pages tree")
     pages.add_argument("--out", default="_site")
     pages.add_argument("--corpus", default=str(DEFAULT_CORPUS))
-    pages.add_argument("--last-run", default=os.environ.get("STUB_LAST_RUN", ""))
-    pages.add_argument("--observations", default=os.environ.get("ANTIPATTERN_LOG", ""))
     args = parser.parse_args(argv)
     if args.cmd is None:
         parser.print_help()
@@ -1229,8 +1146,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "pages":
         path = write_pages(
             Path(args.out),
-            last_run=Path(args.last_run) if args.last_run else None,
-            observations=Path(args.observations) if args.observations else None,
             corpus=Path(args.corpus),
         )
         print(path)
