@@ -1511,14 +1511,42 @@ def _module_browsers():
             nonlocal playwright
             if software_gl not in browsers:
                 from playwright.sync_api import sync_playwright
-                import pysaiyanweboo as ui
                 if playwright is None:
                     playwright = stack.enter_context(sync_playwright())
                 args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
-                browsers[software_gl] = stack.enter_context(ui.launch_chromium(playwright, extra=args))
+                # Use Playwright directly, just as protocol_chromium does. PSWB owns rendering, not browser launch.
+                executable_path = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None
+                browser = playwright.chromium.launch(executable_path=executable_path, args=args)
+                stack.callback(browser.close)
+                browsers[software_gl] = browser
             return browsers[software_gl]
 
         yield browser_for
+
+
+def test_module_browser_launch_reuses_profiles_and_closes(monkeypatch):
+    sync_api = pytest.importorskip("playwright.sync_api")
+    from unittest.mock import MagicMock, call
+
+    driver = MagicMock()
+    playwright = driver.__enter__.return_value
+    plain, gl = MagicMock(), MagicMock()
+    playwright.chromium.launch.side_effect = [plain, gl]
+    monkeypatch.setattr(sync_api, "sync_playwright", lambda: driver)
+    monkeypatch.setenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/fixture/chromium")
+    with _module_browsers() as browser_for:
+        assert browser_for() is browser_for() is plain
+        assert browser_for(True) is browser_for(True) is gl
+        assert playwright.chromium.launch.call_args_list == [
+            call(executable_path="/fixture/chromium", args=[]),
+            call(executable_path="/fixture/chromium", args=[
+                "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+        ]
+        plain.close.assert_not_called()
+        gl.close.assert_not_called()
+    plain.close.assert_called_once_with()
+    gl.close.assert_called_once_with()
+    driver.__exit__.assert_called_once()
 
 
 @pytest.fixture
