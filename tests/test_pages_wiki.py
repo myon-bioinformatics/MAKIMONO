@@ -506,18 +506,6 @@ def test_write_pages_bakes_mcp_url_from_env(tmp_path: Path, monkeypatch: pytest.
 
 
 
-def test_stub_pages_workflow_wires_mcp_endpoint_before_publish() -> None:
-    workflow = (ROOT / ".github" / "workflows" / "stub-pages.yml").read_text(encoding="utf-8")
-    build = workflow.split("- name: Build static Pages tree", 1)[1].split(
-        "- name: Capture Pages screenshots", 1
-    )[0]
-    assert "MAKIMONO_PAGES_MCP_URL: ${{ vars.MAKIMONO_PAGES_MCP_URL }}" in build
-    assert "scripts/ci_checks.py stub-build-pages" in build
-    ci_checks = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
-    assert 'not endpoint.startswith("https://")' in ci_checks
-    assert '"$GITHUB_EVENT_NAME" != "pull_request"' not in build
-    assert "makimonolib.stub_front" in ci_checks
-
 def test_exampleville_fixture_is_mediawiki_extract_shape() -> None:
     payload = json.loads(FIXTURE.read_text(encoding="utf-8"))
     page = payload["query"]["pages"]["9000001"]
@@ -580,18 +568,6 @@ def test_unset_endpoint_generates_direct_mode(tmp_path: Path, monkeypatch: pytes
     html = write_pages(tmp_path / "site").read_text(encoding="utf-8")
     assert 'data-mcp-url=""' in html
     assert "disabled (direct browser → Wikipedia)" in html
-
-
-@pytest.mark.parametrize("endpoint,expected", [("", 0), ("https://mcp.example/mcp", 0), ("http://mcp.example/mcp", 1)])
-def test_public_build_endpoint_guard(endpoint: str, expected: int) -> None:
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import ci_checks
-    try:
-        ci_checks.validate_pages_mcp_url(endpoint)
-        code = 0
-    except SystemExit as exc:
-        code = exc.code if isinstance(exc.code, int) else 1
-    assert code == expected
 
 
 # ═══ · wikipedia mcp deno ════════════════════════════════════════════════════════════════════════════════

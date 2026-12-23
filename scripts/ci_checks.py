@@ -17,20 +17,9 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 from makimonolib.vendor_support import load_cli_args
 
 _cli_args = load_cli_args()
-PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
-PIXIV_URL = "http://127.0.0.1:8765/pixiv?title=NARUTO"
-
-
-def _append_file(env_name: str, text: str) -> None:
-    target = os.environ.get(env_name)
-    if target:
-        with open(target, "a", encoding="utf-8") as handle:
-            handle.write(text)
 
 
 def _python_in_env() -> str:
@@ -38,16 +27,6 @@ def _python_in_env() -> str:
     if venv_py.exists():
         return str(venv_py)
     return sys.executable
-
-
-def validate_pages_mcp_url(endpoint: str) -> None:
-    if endpoint and not endpoint.startswith("https://"):
-        print(
-            "::error title=Invalid Wikipedia MCP endpoint::"
-            "Optional MAKIMONO_PAGES_MCP_URL must be HTTPS; leave it empty for direct Wikipedia access",
-            file=sys.stderr,
-        )
-        raise SystemExit(1)
 
 
 def cmd_public_resolver_smoke() -> int:
@@ -137,14 +116,9 @@ def cmd_check_python_exact(*, expected: str) -> int:
     return 0
 
 
-def cmd_docker_smoke_up(*, compose: str, overlay: str, build_mode: str, clean_stub: bool) -> int:
+def cmd_docker_smoke_up(*, compose: str, overlay: str, build_mode: str) -> int:
     results_dir = ROOT / "test-results"
     results_dir.mkdir(parents=True, exist_ok=True)
-    if clean_stub:
-        for png in results_dir.glob("*.png"):
-            png.unlink(missing_ok=True)
-        for name in ("evidence.json", "live-evidence.json"):
-            (results_dir / name).unlink(missing_ok=True)
     base = ["docker", "compose", "-f", compose]
     if overlay:
         base.extend(shlex.split(overlay))
@@ -219,195 +193,6 @@ def cmd_verify_pages_outputs() -> int:
     return 0
 
 
-def cmd_stub_build_pages(*, endpoint: str) -> int:
-    validate_pages_mcp_url(endpoint)
-    py = _python_in_env()
-    env = {"PYTHONPATH": str(ROOT)}
-    _cli_args.run_command(_cli_args.Command([
-        py, "-m", "makimonolib.stub_front", "pages", "--out", "_site",
-        "--last-run", "test-results/last-run.json", "--observations", "test-results/antipatterns.jsonl",
-    ]), check=True, capture=False, cwd=ROOT, env=_cli_args.build_env(env))
-    _cli_args.run_command(_cli_args.Command([py, "-m", "makimonolib.makimono_repository_diagnostics", "_site"]), check=True, capture=False, cwd=ROOT, env=_cli_args.build_env(env))
-    return 0
-
-
-def _check_png_magic(path: Path) -> None:
-    if not path.is_file() or path.stat().st_size == 0:
-        raise SystemExit(f"missing or empty screenshot: {path}")
-    if path.read_bytes()[:8] != PNG_MAGIC:
-        raise SystemExit(f"invalid PNG header in {path}")
-
-
-def cmd_stub_capture_static() -> int:
-    results = ROOT / "test-results"
-    results.mkdir(parents=True, exist_ok=True)
-    log_handle = open(results / "pages-http.log", "w", encoding="utf-8")
-    server = subprocess.Popen(
-        [_python_in_env(), "-m", "http.server", "4173", "--directory", "_site"],
-        cwd=str(ROOT), stdout=log_handle, stderr=subprocess.STDOUT,
-    )
-    try:
-        cmd_wait_health(urls=["http://127.0.0.1:4173/"], attempts=20, sleep_seconds=1.0)
-        _cli_args.run_command(_cli_args.Command(["npx", "--yes", "playwright@1.65.2", "install", "--with-deps", "--only-shell", "chromium", "webkit"]), check=True, capture=False, cwd=ROOT)
-        _cli_args.run_command(_cli_args.Command(["npx", "--yes", "playwright@1.65.2", "screenshot", "--browser=chromium", "--device=Desktop Chrome",
-              "--full-page", "http://127.0.0.1:4173/#pixiv", "test-results/pixiv-pages-desktop.png"]), check=True, capture=False, cwd=ROOT)
-        _cli_args.run_command(_cli_args.Command(["npx", "--yes", "playwright@1.65.2", "screenshot", "--browser=chromium", "--device=Desktop Chrome",
-              "--full-page", "http://127.0.0.1:4173/#diagnostics", "test-results/repository-diagnostics-desktop.png"]), check=True, capture=False, cwd=ROOT)
-        with open(results / "pixiv-pages-webkit.log", "w", encoding="utf-8") as wlog:
-            proc = subprocess.run([
-                "npx", "--yes", "playwright@1.65.2", "screenshot", "--browser=webkit", "--device=iPhone 13",
-                "--full-page", "http://127.0.0.1:4173/#pixiv", "test-results/pixiv-pages-mobile.png",
-            ], cwd=str(ROOT), stdout=wlog, stderr=subprocess.STDOUT)
-        log_text = (results / "pixiv-pages-webkit.log").read_text(encoding="utf-8", errors="replace")
-        sys.stdout.write(log_text)
-        print(f"static WebKit exit status: {proc.returncode}")
-        _check_png_magic(results / "pixiv-pages-mobile.png")
-    finally:
-        server.terminate()
-        try:
-            server.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            server.kill()
-        log_handle.close()
-    return 0
-
-
-def _classify_pixiv(curl_status: int, http_status: str, stage: str, upstream: str) -> str:
-    if curl_status != 0:
-        return "stub-unreachable"
-    if http_status == "200":
-        return "ok"
-    if http_status == "503":
-        return f"upstream-rate-limited-{upstream or 'unknown'}"
-    if http_status == "502" and stage == "upstream_http":
-        return f"upstream-http-{upstream or 'unknown'}"
-    if http_status == "502":
-        return "upstream-network"
-    if http_status == "500":
-        return f"stub-internal-{stage or 'internal'}"
-    if http_status == "400":
-        return "bad-request"
-    return f"unexpected-http-{http_status or 'none'}"
-
-
-def _header_value(headers_text: str, name: str) -> str:
-    prefix = f"{name.lower()}:"
-    value = ""
-    for line in headers_text.splitlines():
-        if line.lower().startswith(prefix):
-            value = line.split(":", 1)[1].strip()
-    return value
-
-
-def _fail_live(reason: str, message: str, *, curl_status: int, http_status: str, stage: str, upstream: str) -> None:
-    print(f"::error title=Pixiv live: {reason}::{message}", file=sys.stderr)
-    _append_file(
-        "GITHUB_STEP_SUMMARY",
-        "### Pixiv live: failed\n"
-        f"- classification: {reason}\n"
-        f"- curl: {curl_status}\n"
-        f"- HTTP: {http_status or 'none'}\n"
-        f"- stage: {stage or 'none'}\n"
-        f"- upstream: {upstream or 'none'}\n",
-    )
-    _cli_args.run_command(_cli_args.Command(["docker", "compose", "-f", "docker/stub-pages/docker-compose.yml", "logs", "--tail=200", "stub-front"]), capture=False,
-         cwd=ROOT, check=False)
-    raise SystemExit(1)
-
-
-def cmd_stub_pixiv_live() -> int:
-    results = ROOT / "test-results"
-    results.mkdir(parents=True, exist_ok=True)
-    headers_path = results / "pixiv-live.headers"
-    html_path = results / "pixiv-live.html"
-    time.sleep(3)
-    classification = ""
-    curl_status = 0
-    http_status = ""
-    stage = ""
-    upstream = ""
-    cache = ""
-    for attempt in (1, 2, 3):
-        print(f"Pixiv live fetch attempt {attempt}/3: {PIXIV_URL}")
-        proc = _cli_args.run_command(_cli_args.Command([
-            "curl", "--silent", "--show-error", "--max-time", "30",
-            "--dump-header", str(headers_path), "--output", str(html_path),
-            "--write-out", "%{http_code}", PIXIV_URL,
-        ]), cwd=ROOT, check=False, capture=True)
-        curl_status = proc.returncode
-        http_status = (proc.stdout or "").strip()
-        headers_text = headers_path.read_text(encoding="utf-8", errors="replace") if headers_path.is_file() else ""
-        stage = _header_value(headers_text, "X-Pixiv-Stage")
-        upstream = _header_value(headers_text, "X-Pixiv-Upstream-Status")
-        cache = _header_value(headers_text, "X-Pixiv-Cache")
-        classification = _classify_pixiv(curl_status, http_status, stage, upstream)
-        print(f"curl exit status: {curl_status}; HTTP status: {http_status}; stage: {stage or 'none'}; upstream: {upstream or 'none'}")
-        print(f"classification: {classification}")
-        logs_proc = _cli_args.run_command(_cli_args.Command([
-            "docker", "compose", "-f", "docker/stub-pages/docker-compose.yml",
-            "logs", "--tail=200", "stub-front",
-        ]), cwd=ROOT, check=False, capture=True)
-        for line in [ln for ln in (logs_proc.stdout or "").splitlines() if "pixiv request" in ln][-3:]:
-            print(line)
-        html_text = html_path.read_text(encoding="utf-8", errors="replace") if html_path.is_file() else ""
-        if classification in ("ok", "upstream-http-403"):
-            break
-        if classification in ("stub-unreachable", "upstream-network") or classification.startswith("upstream-rate-limited-"):
-            if attempt < 3:
-                time.sleep(attempt * 3)
-                continue
-        break
-
-    html_text = html_path.read_text(encoding="utf-8", errors="replace") if html_path.is_file() else ""
-    print("--- pixiv-live.html (first 120 lines) ---")
-    for line in html_text.splitlines()[:120]:
-        print(line)
-    print()
-
-    if classification in ("upstream-http-403", "upstream-rate-limited-429"):
-        detail = f"curl={curl_status} HTTP={http_status or 'none'} stage={stage or 'none'} upstream={upstream or 'none'}"
-        print(f"::warning title=Pixiv live skipped: {classification}::{detail}")
-        _append_file(
-            "GITHUB_STEP_SUMMARY",
-            f"### Pixiv live: skipped\n- classification: {classification}\n- {detail}\n",
-        )
-        _append_file("GITHUB_OUTPUT", "live=skipped\n")
-        return 0
-
-    if classification != "ok":
-        _fail_live(classification, "live Pixiv fetch did not succeed",
-                   curl_status=curl_status, http_status=http_status, stage=stage, upstream=upstream)
-    if 'data-testid="pixiv-result"' not in html_text:
-        _fail_live("result-marker-missing", "missing pixiv-result marker",
-                   curl_status=curl_status, http_status=http_status, stage=stage, upstream=upstream)
-    if "https://dic.pixiv.net/a/NARUTO" not in html_text:
-        _fail_live("source-url-missing", "missing expected Pixiv source URL",
-                   curl_status=curl_status, http_status=http_status, stage=stage, upstream=upstream)
-
-    _append_file(
-        "GITHUB_STEP_SUMMARY",
-        f"### Pixiv live: ok\n- classification: ok\n- cache: {cache or 'unknown'}\n",
-    )
-    _append_file("GITHUB_OUTPUT", "live=ok\n")
-    return 0
-
-
-def cmd_stub_capture_live() -> int:
-    results = ROOT / "test-results"
-    results.mkdir(parents=True, exist_ok=True)
-    _cli_args.run_command(_cli_args.Command(["npx", "--yes", "playwright@1.65.2", "screenshot", "--browser=chromium", "--device=Desktop Chrome",
-          "--full-page", PIXIV_URL, "test-results/pixiv-live-desktop.png"]), check=True, capture=False, cwd=ROOT)
-    with open(results / "pixiv-live-webkit.log", "w", encoding="utf-8") as wlog:
-        proc = subprocess.run([
-            "npx", "--yes", "playwright@1.65.2", "screenshot", "--browser=webkit", "--device=iPhone 13",
-            "--full-page", PIXIV_URL, "test-results/pixiv-live-mobile.png",
-        ], cwd=str(ROOT), stdout=wlog, stderr=subprocess.STDOUT)
-    sys.stdout.write((results / "pixiv-live-webkit.log").read_text(encoding="utf-8", errors="replace"))
-    print(f"live WebKit exit status: {proc.returncode}")
-    _check_png_magic(results / "pixiv-live-mobile.png")
-    return 0
-
-
 def cmd_align_render_receipts(*, root: Path = ROOT) -> int:
     """Copy each locked provider's commit and blob into render_sources.json (the lock follows main; the scroll repeats it)."""
     import json
@@ -463,7 +248,6 @@ def main(argv: list[str] | None = None) -> int:
     du.add_argument("--compose", required=True, help="Path to docker-compose.yml.")
     du.add_argument("--overlay", default="", help="Optional overlay flags.")
     du.add_argument("--build-mode", choices=("parallel", "up-build"), default="parallel", help="Build strategy.")
-    du.add_argument("--clean-stub", action="store_true", help="Remove stale stub-pages PNG/evidence artifacts.")
 
     wh = sub.add_parser("wait-health", help="Poll one or more health URLs until HTTP <400.")
     wh.add_argument("--url", action="append", required=True, dest="urls", help="Health URL to check.")
@@ -486,12 +270,6 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("align-render-receipts", help="Rewrite render_sources.json receipts from vendor.lock.json.")
     sub.add_parser("follow-main-after", help="Follow-main after step: rebuild terminal.css, then align-render-receipts.")
 
-    sb = sub.add_parser("stub-build-pages", help="Validate MCP endpoint URL and build _site pages.")
-    sb.add_argument("--endpoint", default=os.environ.get("MAKIMONO_PAGES_MCP_URL", ""), help="Optional HTTPS MCP URL.")
-
-    sub.add_parser("stub-capture-static", help="Capture static stub Pages screenshots in Chromium and WebKit.")
-    sub.add_parser("stub-pixiv-live", help="Probe live Pixiv proxy endpoint with strict classification.")
-    sub.add_parser("stub-capture-live", help="Capture live Pixiv screenshots in Chromium and WebKit.")
 
     args = parser.parse_args(argv)
     if args.command == "public-resolver-smoke":
@@ -507,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check-python-exact":
         return cmd_check_python_exact(expected=args.expected)
     if args.command == "docker-smoke-up":
-        return cmd_docker_smoke_up(compose=args.compose, overlay=args.overlay, build_mode=args.build_mode, clean_stub=args.clean_stub)
+        return cmd_docker_smoke_up(compose=args.compose, overlay=args.overlay, build_mode=args.build_mode)
     if args.command == "wait-health":
         return cmd_wait_health(urls=args.urls, attempts=args.attempts, sleep_seconds=args.sleep)
     if args.command == "docker-logs":
@@ -522,14 +300,6 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_align_render_receipts()
     if args.command == "follow-main-after":
         return cmd_follow_main_after()
-    if args.command == "stub-build-pages":
-        return cmd_stub_build_pages(endpoint=args.endpoint)
-    if args.command == "stub-capture-static":
-        return cmd_stub_capture_static()
-    if args.command == "stub-pixiv-live":
-        return cmd_stub_pixiv_live()
-    if args.command == "stub-capture-live":
-        return cmd_stub_capture_live()
     raise SystemExit(2)
 
 

@@ -418,17 +418,10 @@ def test_stub_pages_compose_uses_service_dns() -> None:
     assert "--no-deps" in stub_df  # only the hash-pinned pip security bootstrap
     assert "pip @ https://files.pythonhosted.org/" in stub_df
     assert "vendor/markdown.py" in stub_df
-    workflow = (ROOT / ".github" / "workflows" / "stub-pages.yml").read_text(encoding="utf-8")
-    assert "actions/deploy-pages" not in workflow
-    assert "stub-pages-smoke.py" in workflow or "stub_pages_smoke.py" in workflow
-    assert "scripts/ci_checks.py docker-logs" in workflow
     ci_checks = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
     assert "makimonolib.docker_logs" in ci_checks
     assert "test-results/docker-logs" in ci_checks
-    assert "_site/mcp-toolcalls.jsonl" not in workflow
-    assert "_site/antipatterns.jsonl" not in workflow
-    # The tiny GGUF pin lives once, in the local opt-in fetch script; CI never fetches it.
-    assert "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d" not in workflow
+    # The tiny GGUF pin lives once, in the local opt-in fetch script.
     assert 'DEFAULT_SHA256 = "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d"' in (
         ROOT / "scripts" / "fetch_tiny_cpu_gguf.py").read_text(encoding="utf-8")
     assert "build: !reset" in (
@@ -1056,59 +1049,14 @@ def test_pokemon_spec_is_the_panel_s_only_consumer_data() -> None:
     assert spec["id"] == "pokemon" and spec["url"] == "https://pokeapi.co/api/v2/pokemon/{name}"
 
 
-# ═══ · stub pages smoke ══════════════════════════════════════════════════════════════════════════════════
-# scripts/stub_pages_smoke.py -- no Docker, no network in default pytest.
-
-SCRIPTS = ROOT / "scripts"
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
-
-import stub_pages_smoke as smoke  # noqa: E402
-
-
-def test_cpu_completion_ok_reads_choices(monkeypatch) -> None:
-    monkeypatch.setattr(
-        smoke,
-        "_post_json",
-        lambda *a, **kw: (200, {"choices": [{"message": {"content": "pong"}}]}),
-    )
-    ok, detail = smoke._cpu_completion_ok()
-    assert ok is True
-    assert detail == ""
-
-
-def test_cpu_completion_ok_false_on_non_200(monkeypatch) -> None:
-    monkeypatch.setattr(smoke, "_post_json", lambda *a, **kw: (500, "boom"))
-    ok, detail = smoke._cpu_completion_ok()
-    assert ok is False
-    assert "boom" in detail
-
-
-def test_cpu_completion_ok_false_on_missing_choices(monkeypatch) -> None:
-    monkeypatch.setattr(smoke, "_post_json", lambda *a, **kw: (200, {"choices": []}))
-    ok, detail = smoke._cpu_completion_ok()
-    assert ok is False
-    assert "no choices" in detail
-
-
-def test_default_backend_is_lite_stub() -> None:
-    assert smoke.CPU_LLM_BACKEND == "lite-stub"
-
-
 # ═══ · portfolio redirect ════════════════════════════════════════════════════════════
-# The export's route regression lives in test_portable_execution; stub-pages.yml stays a non-publisher.
+# The export's route regression lives in test_portable_execution.
 
-def test_stub_pages_remains_a_non_publisher():
-    workflow = (ROOT / '.github/workflows/stub-pages.yml').read_text()
-    assert 'actions/deploy-pages' not in workflow
-    # 📚 The only Pages publisher is pages.yml, and it publishes the usage guide alone (like Ironmate and DRAgoWing):
-    # the tools are the portfolio's 🔌 MCP 実験室, built from main there; `build` runs the portfolio's commands here.
+def test_pages_publishes_the_guide_alone():
+    # 📚 The only Pages publisher is pages.yml, and it publishes the usage guide alone (like Ironmate and DRAgoWing).
     pages = (ROOT / '.github/workflows/pages.yml').read_text()
     assert 'guide_page: docs/guide.page.json' in pages and 'guide_dir' not in pages and 'actions/deploy-pages' not in pages
     assert 'uv run --locked --only-group pages python -m makimonolib.stub_front pages --out site/tools' in pages and 'docker' not in pages.lower()
-    assert 'stub-pages-observations' in workflow
-    assert '            _site/' in workflow
-    assert 'scripts/stub_pages_smoke.py' in workflow
 
 
 # ═══ · stub front ════════════════════════════════════════════════════════════════════════════════════════
@@ -1483,7 +1431,8 @@ def test_librechat_smoke_workflow_tracks_the_shared_mock() -> None:
     workflow = (ROOT / ".github" / "workflows" / "librechat-docker-smoke.yml").read_text(
         encoding="utf-8"
     )
-    assert "docker/Dockerfile.mcp" in workflow
+    # Every pull request runs it (change detection gates it), so the shared mock is always covered; main does not repeat it.
+    assert "on:\n  pull_request:\n\n" in workflow and "push:" not in workflow
     assert "scripts/ci_checks.py docker-logs" in workflow
     assert "makimonolib.docker_logs" in (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
     assert "pytest -q" in workflow

@@ -122,9 +122,8 @@ def test_ci_helper_commands_launch_the_makimono_modules(monkeypatch):
     launched = []
     monkeypatch.setattr(ci_checks._cli_args, "run_command", lambda command, **_: launched.append(tuple(command.argv)))
     assert ci_checks.cmd_docker_logs(compose="compose.yml", use_browser_extra=False) == 0
-    assert ci_checks.cmd_stub_build_pages(endpoint="https://example.test/mcp") == 0
     modules = [argv[argv.index("-m") + 1] for argv in launched]
-    assert modules == ["makimonolib.docker_logs", "makimonolib.docker_logs", "makimonolib.stub_front", "makimonolib.makimono_repository_diagnostics"]
+    assert modules == ["makimonolib.docker_logs", "makimonolib.docker_logs"]
     assert [argv[argv.index("-m") + 2] for argv in launched[:2]] == ["capture", "timeline"]
 
 

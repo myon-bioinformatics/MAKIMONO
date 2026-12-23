@@ -6,8 +6,7 @@ protocol tests; deploying or subscribing to a hosted service is not required.
 Published Pages `#wiki` defaults to direct browser → MediaWiki (`origin=*`).
 To opt into MCP, set `MAKIMONO_PAGES_MCP_URL` when generating `_site/`
 (or the corresponding GitHub Actions repository variable) to a verified public
-HTTPS `/mcp` endpoint. Leave it empty for direct access. `stub-pages.yml` permits
-an empty value on main/manual runs and rejects a configured non-HTTPS URL.
+HTTPS `/mcp` endpoint. Leave it empty for direct access; use only an HTTPS URL.
 MCP errors remain visible and do not silently fall back to direct access.
 The endpoint, CORS, shared session secret and live Wikipedia retrieval must be
 verified separately before claiming that optional hosted MCP works.

@@ -444,7 +444,7 @@ offline article fixtures are synthetic.
 | `test_gradio_galleria.py` · `test_streamable_http_protocol.py` | 14 | |
 | 🎞️ evidence GIF shots | 7 | |
 
-🚫 Not run here (Docker unavailable): the GGUF / llama-server build of the portable site, `stub_pages_smoke`, and the Open WebUI / LibreChat `real_chat_ui` suite. Firefox / WebKit not installed.
+🚫 Not run here (Docker unavailable): the GGUF / llama-server build of the portable site and the Open WebUI / LibreChat `real_chat_ui` suite. Firefox / WebKit not installed.
 
 🔁 Re-record (every page is self-contained; the `#diagnostics` panel and the stub pages' `terminal.css` come from the pinned PySaiyanWeBoo dependency in the `test` extra — `scripts/build_terminal_css.py` regenerates the stylesheet):
 

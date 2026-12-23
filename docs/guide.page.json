@@ -70,7 +70,7 @@
        "blocks": [
         {
          "type": "text",
-         "text": "公開のたびに、このリポジトリの main からポートフォリオの 🔌 MCP 実験室で組み立てます。🧪 検証の結果は stub-pages の Actions に。"
+         "text": "公開のたびに、このリポジトリの main からポートフォリオの 🔌 MCP 実験室で組み立てます。🧪 検証の結果は CI の Actions に。"
         },
         {
          "type": "links",
@@ -84,8 +84,8 @@
            "href": "https://myon-bioinformatics.github.io/tools/#mcp-execution"
           },
           {
-           "label": "🧪 stub-pages の Actions",
-           "href": "https://github.com/myon-bioinformatics/MAKIMONO/actions/workflows/stub-pages.yml"
+           "label": "🧪 CI の Actions",
+           "href": "https://github.com/myon-bioinformatics/MAKIMONO/actions/workflows/ci.yml"
           }
          ]
         }

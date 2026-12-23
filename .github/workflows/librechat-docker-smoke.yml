@@ -4,23 +4,9 @@ name: LibreChat Docker smoke
 # Default `test` workflow stays `pytest -q` only (this module skips without
 # LIBRECHAT_BASE_URL). The MCP-classification test records anti-patterns
 # instead of failing the job when tools/call does not happen.
+# Pull requests only (like the Open WebUI smoke): the merged commit was already smoked on its PR.
 on:
   pull_request:
-  push:
-    branches: [main]
-    paths:
-      - "docker/runtime-requirements.txt"
-      - "docker/build-requirements.txt"
-      - "pyproject.toml"
-      - "uv.lock"
-      - "docker/librechat-smoke/**"
-      - "demos/openai_toolcall_mock.py"
-      - "docker/Dockerfile.mcp"
-      - "vendor/markdown.py"
-      - "vendor.lock.json"
-      - "makimonolib/**"
-      - "tests/real_chat_ui/**"
-      - ".github/workflows/librechat-docker-smoke.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

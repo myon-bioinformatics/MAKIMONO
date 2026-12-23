@@ -186,67 +186,13 @@ def test_article_pipeline_normalizes_observed_pixiv_tokens(monkeypatch):
 
 
 # ═══ · pixiv live evidence ═══════════════════════════════════════════════════════════════════════════════
-# Contracts for live Pixiv evidence in the stub-pages lane.
+# Contracts for the live Pixiv adapter and its page response.
 
 def test_pixiv_adapter_uses_public_article_url_without_fixture_by_default() -> None:
     source = (ROOT / "makimonolib" / "pixiv_dictionary_tool.py").read_text(encoding="utf-8")
     assert 'PIXIV_ARTICLE = "https://dic.pixiv.net/a/{title}"' in source
     assert "urllib.request.urlopen(request, timeout=TIMEOUT)" in source
     assert "MAKIMONO_PIXIV_FIXTURE" in source
-
-
-def test_stub_pages_captures_real_pixiv_result_in_chromium_and_webkit() -> None:
-    workflow = (ROOT / ".github" / "workflows" / "stub-pages.yml").read_text(encoding="utf-8")
-    ci_checks = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
-    assert "scripts/ci_checks.py stub-capture-static" in workflow
-    assert "scripts/ci_checks.py stub-pixiv-live" in workflow
-    assert "scripts/ci_checks.py stub-capture-live" in workflow
-    assert 'PIXIV_URL = "http://127.0.0.1:8765/pixiv?title=NARUTO"' in ci_checks
-    assert "https://dic.pixiv.net/a/NARUTO" in ci_checks
-    assert 'data-testid="pixiv-result"' in ci_checks
-    assert "--browser=chromium" in ci_checks and "--device=Desktop Chrome" in ci_checks
-    assert "--browser=webkit" in ci_checks and "--device=iPhone 13" in ci_checks
-    assert "pixiv-live-desktop.png" in ci_checks
-    assert "pixiv-live-mobile.png" in ci_checks
-    assert "pixiv-pages-mobile.png" in ci_checks
-    assert "static WebKit exit status:" in ci_checks
-    assert "live WebKit exit status:" in ci_checks
-    assert "pixiv-pages-webkit.log" in ci_checks
-    assert "pixiv-live-webkit.log" in ci_checks
-    assert "pixiv-live.html (first 120 lines)" in ci_checks
-    assert '"logs", "--tail=200", "stub-front"' in ci_checks
-    assert "result-marker-missing" in ci_checks
-    assert "source-url-missing" in ci_checks
-    assert workflow.count('"makimonolib/pixiv_dictionary_tool.py"') == 2
-
-
-def test_live_pixiv_fetch_is_split_and_strictly_classified() -> None:
-    workflow = (ROOT / ".github" / "workflows" / "stub-pages.yml").read_text(encoding="utf-8")
-    ci_checks = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
-    assert "name: Live Pixiv fetch (stub-front -> dic.pixiv.net)" in workflow
-    assert "id: pixiv_live" in workflow
-    assert "name: Capture live Pixiv screenshots" in workflow
-    assert "if: steps.pixiv_live.outputs.live == 'ok'" in workflow
-    assert '"--max-time", "30"' in ci_checks
-    assert "pixiv-live.headers" in ci_checks
-    assert "X-Pixiv-Stage" in ci_checks
-    assert "X-Pixiv-Upstream-Status" in ci_checks
-    assert "GITHUB_STEP_SUMMARY" in ci_checks
-    for category in (
-        "stub-unreachable",
-        "upstream-rate-limited-",
-        "upstream-http-",
-        "upstream-network",
-        "stub-internal-",
-        "bad-request",
-        "unexpected-http-",
-        "result-marker-missing",
-        "source-url-missing",
-    ):
-        assert category in ci_checks
-    assert 'if classification in ("upstream-http-403", "upstream-rate-limited-429"):' in ci_checks
-    assert ci_checks.count('live=skipped\\n') == 1
-    assert 'live=ok\\n' in ci_checks
 
 
 def test_pixiv_error_headers_are_ascii_safe_for_japanese_title(monkeypatch) -> None:
