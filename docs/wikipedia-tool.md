@@ -33,7 +33,7 @@ A tool that LibreChat / Open WebUI / the stub should call still belongs
 in the MCP catalog, where the **server process** makes the HTTP call.
 GitHub Pages remains a static host: it cannot keep the local stub
 backend or a github.io `/wiki` route (that path stays 404). The
-Portfolio uses `/tools/#wiki` to show the browser MCP form. Heading switches reuse the in-memory
+Portfolio calls it from its 💬 chat (`/tools/#chat`, `/mcp`). Heading switches reuse the in-memory
 extract (same idea as the Python process cache). The mock
 `stub_demo.js` heading pulldown is still not published.
 

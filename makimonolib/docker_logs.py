@@ -36,8 +36,6 @@ KNOWN_SERVICES = (
     "openai-mock",
     "open-webui",
     "librechat",
-    "stub-front",
-    "cpu-llm",
 )
 _LEVEL_ALIAS = {
     "debug": "DEBUG",
