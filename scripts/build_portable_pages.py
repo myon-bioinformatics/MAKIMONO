@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / 'makimonolib/static'
 
 
-PORTFOLIO_TARGET = 'https://myon-bioinformatics.github.io/tools/'
-PORTFOLIO_VIEWS = ('wiki', 'pixiv', 'niconico', 'pokemon', 'diagnostics', 'protocol')
+# 🔌 MCP now lives in the portfolio's 💬 chat (`/mcp`); the old #mcp, #wiki, #pixiv … routes are gone there.
+PORTFOLIO_TARGET = 'https://myon-bioinformatics.github.io/tools/#chat'
 
 
 def _write_redirect(out: Path) -> None:
@@ -24,18 +24,12 @@ def _write_redirect(out: Path) -> None:
     (out / 'index.html').write_text(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<meta http-equiv="refresh" content="0; url={PORTFOLIO_TARGET}">'
         '<link rel="icon" type="image/png" href="execution/assets/makimono-favicon.png">'
         '<link rel="apple-touch-icon" href="execution/assets/makimono-favicon.png">'
         '<title>Tool lab moved to portfolio</title></head><body>'
         '<img src="execution/assets/makimono-icon.png" width="150" height="150" alt="MAKIMONO icon">'
-        f'<p>Wiki, Pixiv, Pokémon and the public report moved to <a href="{PORTFOLIO_TARGET}#mcp">the portfolio</a>.</p>'
-        '<script>'
-        f'const target = new URL({PORTFOLIO_TARGET!r});'
-        'const fragment = location.hash.slice(1);'
-        'const view = fragment.split("?")[0];'
-        f'target.hash = {json.dumps(PORTFOLIO_VIEWS)}.includes(view) ? fragment : "mcp";'
-        'location.replace(target.href);'
-        '</script>'
+        f'<p>MCP tools moved to <a href="{PORTFOLIO_TARGET}">the portfolio\'s 💬 chat</a> (<code>/mcp</code>).</p>'
         '</body></html>\n', encoding='utf-8')
 
 
