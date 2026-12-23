@@ -215,7 +215,7 @@ running. Browser and Node share one log-analysis implementation; Python uses it
 through the same JSON contract, while Node delegates verified observation replay
 to the existing Python adapter. Unknown inputs never receive invented results.
 [Contract, CLI reuse, evidence limits and Docker build](docs/portable-execution.md).
-🔌 The portfolio builds both pages from `main` at its deploy time (🔌 MCP 実験室: `tools/mcp/` and `tools/mcp/execution/`); this repository's Pages is its usage guide.
+🔌 The portfolio calls these tools from its 💬 cross-repo chat (`/mcp`, [tools/#chat](https://myon-bioinformatics.github.io/tools/#chat)); this repository's Pages is its usage guide.
 
 ## Quick start
 
@@ -398,7 +398,7 @@ network opt-in, and extraction limits are documented in
 
 ### Static Pages versus local execution
 
-The [Tool Lab on the portfolio](https://myon-bioinformatics.github.io/tools/#mcp) is a static
+The stub page (`stub_front pages`, what the 🎞️ browser GIF below records) is a static
 workspace/report, not a hosted Python inference service. Its tool catalog is
 generated from the shared Python catalog; the `#wiki` panel is a browser
 Streamable HTTP MCP client of the Wikipedia-only Deno server (`POST /mcp`;
@@ -409,7 +409,7 @@ like the Python tools. The local `/wiki` endpoint is a separate stub:
 ```bash
 python -m makimonolib.stub_front turn --heading Exampleville
 python -m makimonolib.stub_front serve --port 8765
-python -m makimonolib.stub_front pages --out _site --last-run test-results/last-run.json
+python -m makimonolib.stub_front pages --out _site
 ```
 
 Pages also publishes repository diagnostics (🩺 the `#diagnostics` panel of the same page), 🤝 an in-page MCP server to try the protocol on (the `#protocol` panel, PySaiyanWeBoo's MCP lab; nothing is sent) and build/run identity. The UI shell
@@ -562,8 +562,7 @@ lock consistency and the exercised UI behavior are separate checks.
 - **MCP and UIs:** [LibreChat](docs/librechat-mcp-notes.md),
   [Open WebUI](docs/openwebui-mcp-notes.md),
   [Open WebUI schema notes](docs/openwebui-schema-notes.md),
-  [GitHub operations MCP](docs/github-ops-mcp.md),
-  [chat/stub contract](docs/chat-stub-contract.md).
+  [GitHub operations MCP](docs/github-ops-mcp.md).
 - **Software versions and trust:** [Pinned component snapshot](docs/software-components.md),
   [runtime trust receipts](docs/runtime-trust.md).
 - **Evidence and reproducibility:** [Anti-pattern catalog](docs/antipatterns.md),

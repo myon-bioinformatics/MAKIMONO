@@ -199,20 +199,19 @@ def test_archive_workflow_selects_only_group_without_shadowing_source() -> None:
         assert workflow.count(f"      - {path}\n") == 2
 
 
-def test_main_ci_reuses_the_chat_contract_without_a_separate_runner() -> None:
+def test_main_ci_runs_the_wikipedia_mcp_deno_checks_once() -> None:
     workflows = ROOT / ".github/workflows"
     workflow = (workflows / "ci.yml").read_text(encoding="utf-8")
     test = workflow.split("\n  test:\n", 1)[1].split("\n  actionlint:\n", 1)[0]
     assert test.count("uses: denoland/setup-deno@") == 1
     assert "          uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml\n" in test  # the last folded line of the sentinel-wrapped run
     for command in ("deno check deploy/wikipedia-mcp/main.ts",
-                    "deno test --allow-env --allow-read deploy/wikipedia-mcp",
-                    "deno check deploy/chat-stub/main.ts deploy/chat-stub/test_main.ts",
-                    "deno test --allow-read deploy/chat-stub/test_main.ts"):
+                    "deno test --allow-env --allow-read deploy/wikipedia-mcp"):
         assert test.count(
             "if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.15' && matrix.lane == '' }}\n"
             f"        run: {command}\n"
         ) == 1
+    assert "chat-stub" not in workflow                                  # 🧹 the Deno chat stub retired with the stubs layer
     assert "pull_request:\n  push:\n    branches: [main]" in workflow
     assert "uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-change-detection.yml@main" in workflow
 

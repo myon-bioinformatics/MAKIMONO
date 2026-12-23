@@ -157,7 +157,7 @@ browser → Wikipedia Streamable HTTP MCP. `#wiki` is still on
 ```bash
 python -m makimono.stub_front serve --port 8765
 # open http://127.0.0.1:8765/wiki
-# Pages browser MCP UI: https://myon-bioinformatics.github.io/tools/#wiki
+# Pages browser MCP UI: the stub page's #wiki (stub_front pages)
 ```
 
 ## Testing without live network

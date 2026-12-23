@@ -756,7 +756,7 @@ def _assert_no_automatic_models(workflows):
     assert set(_events(runtime)) == {"pull_request"}
     automatic = runtime["jobs"]["runtime"]["strategy"]["matrix"]["include"]
     assert {row["name"] for row in automatic} == {
-        "mcp-server", "openai-mock", "stub-front",
+        "mcp-server", "openai-mock",
     }
     assert all(row["dockerfile"] != PORTABLE["dockerfile"] for row in automatic)
     jobs = runtime["jobs"]

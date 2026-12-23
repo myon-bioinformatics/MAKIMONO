@@ -29,10 +29,10 @@ from makimonolib.pixiv_dictionary_tool import PixivDictionaryFetchError
 from makimonolib.stub_front import (
     AVAILABLE_TOOLS, BUILD_META_NAME, CASE_HEADING_HIT, CASE_HEADING_MISS, CASE_MCP_EMPTY, CASE_MCP_SUCCESS, DEFAULT_CORPUS,
     LIBRECHAT_INPUT, LIBRECHAT_SEND, MCP_PATTERNS, OWUI_INPUT, OWUI_RESPONSE, OWUI_SEND, PAGES_FORBIDDEN_NAMES, PAGES_HASH_JS_NAME,
-    PAGES_HASH_JS_SOURCE, PAGES_PIXIV_JS_NAME, PAGES_PIXIV_JS_SOURCE, PAGES_SUMMARY_KEYS, PAGES_WIKI_BROWSER_NOTE, PAGES_WIKI_JS_NAME,
+    PAGES_HASH_JS_SOURCE, PAGES_PIXIV_JS_NAME, PAGES_PIXIV_JS_SOURCE, PAGES_WIKI_BROWSER_NOTE, PAGES_WIKI_JS_NAME,
     PAGES_WIKI_JS_SOURCE, PAGES_WIKI_SERVE, PIXIV_LOCAL_SERVE, SOURCE_JS_NAME, STUB_DEMO_DATA_NAME, STUB_DEMO_JS_NAME, STUB_DEMO_JS_SOURCE,
     StubState, TERMINAL_CSS_NAME, TERMINAL_CSS_SOURCE, _assistant_html, classify_prompt, collect_revision, load_corpus,
-    load_pysaiyanweboo, lookup_heading, main, make_handler, pages_summary, parse_sections, pixiv_page_response, pokemon_spec,
+    load_pysaiyanweboo, lookup_heading, main, make_handler, parse_sections, pixiv_page_response, pokemon_spec,
     render_rows, render_wiki_page, reply, write_pages, write_stub_demo_page,
 )
 
@@ -249,17 +249,16 @@ _FAKE_REVISION = {
 
 
 def test_write_pages_is_static(tmp_path: Path) -> None:
-    last = tmp_path / "last-run.json"
-    last.write_text('{"cpu_llm_ok": true, "stub_health": {"status": 200}}\n', encoding="utf-8")
     # A fixed revision: otherwise the page carries HEAD's commit subject, and a subject that
     # merely mentions the shared-UI repository would trip the "no CDN chain" check below.
-    index = write_pages(tmp_path / "site", last_run=last, revision=_FAKE_REVISION)
+    index = write_pages(tmp_path / "site", revision=_FAKE_REVISION)
     html = index.read_text(encoding="utf-8")
     assert "MAKIMONO stub" in html
-    assert "mcp-mock:8000/mcp" in html
+    assert "mcp-mock:8000/mcp" not in html and "Last Actions" not in html   # 🧹 the retired stub-pages snapshot
+    assert "actions/workflows/ci.yml" in html
     assert "Commit " in html
     assert 'id="build-meta"' in html
-    assert (tmp_path / "site" / "summary.json").is_file()
+    assert not (tmp_path / "site" / "summary.json").exists()
     assert (tmp_path / "site" / BUILD_META_NAME).is_file()
     assert 'class="ui-page term-shell"' in html
     assert 'class="term-header"' in html
@@ -345,51 +344,16 @@ def test_lab_source_does_not_reimplement_vendor_converters() -> None:
 
 
 def test_pages_tree_excludes_raw_mcp_logs(tmp_path: Path) -> None:
-    last = tmp_path / "last-run.json"
-    last.write_text(
-        json.dumps(
-            {
-                "turn": {
-                    "case": "MCP_SUCCESS",
-                    "assistant": "Exampleville",
-                    "arguments": {"query": "secret-prompt"},
-                    "chat_id": "chat_secret",
-                    "meta": {"chat_id": "chat_secret"},
-                },
-                "observation": {"verdict": "PASS", "antipattern_id": None},
-                "cpu_llm_ok": True,
-                "cpu_llm_backend": "lite-stub",
-                "cpu_llm_completion_ok": True,
-                "stub_health": {"status": 200, "body": "ok"},
-                "turn_http": 200,
-            }
-        ),
-        encoding="utf-8",
-    )
-    anti = tmp_path / "antipatterns.jsonl"
-    anti.write_text(
-        '{"verdict":"PASS","detail":"reached MCP","chat_id":"chat_secret"}\n',
-        encoding="utf-8",
-    )
     out = tmp_path / "site"
     out.mkdir()
-    (out / "mcp-toolcalls.jsonl").write_text("{}\n", encoding="utf-8")
-    write_pages(out, last_run=last, observations=anti)
+    for name in PAGES_FORBIDDEN_NAMES:
+        (out / name).write_text('{"chat_id":"chat_secret","arguments":{"query":"secret-prompt"}}\n', encoding="utf-8")
+    write_pages(out)
     names = {path.name for path in out.iterdir()}
     assert names.isdisjoint(PAGES_FORBIDDEN_NAMES)
-    public = (out / "index.html").read_text(encoding="utf-8") + (out / "summary.json").read_text(
-        encoding="utf-8"
-    )
+    public = (out / "index.html").read_text(encoding="utf-8")
     assert "secret-prompt" not in public
     assert "chat_secret" not in public
-    assert '"arguments"' not in public
-    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
-    assert set(summary) == set(PAGES_SUMMARY_KEYS)
-    assert summary["verdict"] == "PASS"
-    assert summary["showed_expected_fragment"] is True
-    assert summary["cpu_llm_backend"] == "lite-stub"
-    assert summary["cpu_llm_completion_ok"] is True
-    assert pages_summary({"turn": {"case": "HEADING_MISS"}}, [])["case"] == "HEADING_MISS"
 
 
 def test_classify_stub_turn_pass_and_miss() -> None:
@@ -407,44 +371,19 @@ def test_classify_stub_turn_pass_and_miss() -> None:
     assert CPU_LLM_UNREACHABLE != down["antipattern_id"]
 
 
-def test_stub_pages_compose_uses_service_dns() -> None:
-    compose = (ROOT / "docker" / "stub-pages" / "docker-compose.yml").read_text(encoding="utf-8")
-    assert "name: makimono-pages" in compose
-    assert "STUB_MCP_URL: http://mcp-mock:8000/mcp" in compose
-    assert "STUB_CPU_LLM_URL: http://cpu-llm:8080/v1" in compose
-    assert "host.docker.internal" not in compose
-    stub_df = (ROOT / "docker" / "stub-pages" / "Dockerfile.stub").read_text(encoding="utf-8")
-    assert "runtime-requirements" not in stub_df
-    assert "--no-deps" in stub_df  # only the hash-pinned pip security bootstrap
-    assert "pip @ https://files.pythonhosted.org/" in stub_df
-    assert "vendor/markdown.py" in stub_df
+def test_ci_checks_dump_docker_logs_and_gguf_pins() -> None:
     ci_checks = (ROOT / "scripts" / "ci_checks.py").read_text(encoding="utf-8")
     assert "makimonolib.docker_logs" in ci_checks
     assert "test-results/docker-logs" in ci_checks
-    # The tiny GGUF pin lives once, in the local opt-in fetch script.
+    # The tiny GGUF pin lives once, in the local opt-in fetch script; the portable build's image pin beside it.
     assert 'DEFAULT_SHA256 = "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d"' in (
         ROOT / "scripts" / "fetch_tiny_cpu_gguf.py").read_text(encoding="utf-8")
-    assert "build: !reset" in (
-        ROOT / "docker" / "stub-pages" / "docker-compose.gguf.yml"
-    ).read_text(encoding="utf-8")
-
-
-def test_gguf_overlay_pins_image_digest_and_uses_curl_healthcheck() -> None:
-    overlay = (ROOT / "docker" / "stub-pages" / "docker-compose.gguf.yml").read_text(
-        encoding="utf-8"
-    )
     provenance = json.loads(
         (ROOT / "docker" / "stub-pages" / "llama.cpp.image.provenance.json").read_text(
             encoding="utf-8"
         )
     )
-    digest = provenance["digest"]
-    assert digest.startswith("sha256:")
-    assert f"ghcr.io/ggml-org/llama.cpp:{provenance['tag']}@{digest}" in overlay
-    assert "build: !reset" in overlay
-    assert "environment: !reset" in overlay
-    assert "/dev/tcp" not in overlay
-    assert 'test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health"]' in overlay
+    assert provenance["digest"].startswith("sha256:")
     assert provenance["healthcheck"] == ["CMD", "curl", "-f", "http://localhost:8080/health"]
     model_pin = json.loads(
         (ROOT / "docker" / "stub-pages" / "models" / "model.gguf.provenance.json").read_text(
@@ -682,8 +621,7 @@ def test_write_pages_has_hash_routed_home_and_wiki_panels(tmp_path: Path) -> Non
     wiki_idx = html.index('data-pages-view="wiki"')
     assert html.index('id="build-meta"') > home_idx
     assert html.index('id="build-meta"') < wiki_idx
-    assert html.index("<h2>Last Actions summary</h2>") > home_idx
-    assert html.index("<h2>Last Actions summary</h2>") < wiki_idx
+    assert home_idx < html.index("actions/workflows/ci.yml") < wiki_idx
     assert html.index(PAGES_WIKI_SERVE.splitlines()[0]) > wiki_idx
     assert "stays 404" in html[wiki_idx:]
     assert "http://127.0.0.1:8765/wiki" in html[wiki_idx:]
@@ -811,8 +749,6 @@ def test_write_pages_emits_build_meta_and_commit(tmp_path: Path) -> None:
     assert "python -m makimonolib.stub_front serve --port 8765" in html
     assert PAGES_WIKI_SERVE.splitlines()[0] in html
     assert "/wiki" in html
-    assert "<h2>Last Actions summary</h2>" in html
-    assert "not live Wikipedia.## Last Actions" not in html
     meta_path = out / BUILD_META_NAME
     assert meta_path.is_file()
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -919,7 +855,7 @@ def test_collect_revision_ignores_default_site_output(monkeypatch) -> None:
 
 
 def test_collect_revision_ignores_custom_out_dir(monkeypatch) -> None:
-    _stub_identity(monkeypatch, paths=("tmp-pages/index.html", "tmp-pages/summary.json"))
+    _stub_identity(monkeypatch, paths=("tmp-pages/index.html", "tmp-pages/build_meta.json"))
     meta = collect_revision({}, ignore_paths=(Path("tmp-pages"),))
     assert meta["dirty"] is False
 

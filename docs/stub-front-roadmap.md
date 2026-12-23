@@ -19,16 +19,14 @@ split. It is not a product clone and not a CommonMark engine.
   chat headers, SSE close). MCP log schema and OpenAI `tool_calls`
   decision stay in their own files
 - `dispatch_tool`, stdlib `McpStdlibSession`
-- Serverless stub try: Actions boots `docker/stub-pages` (stub + MCP +
-  CPU-class `cpu-llm`), JSONL anti-patterns, GitHub Pages static report
+- Serverless stub try (retired 2026-12-23 with the stubs-and-mocks layer): Actions booted a stub + MCP +
+  CPU-class `cpu-llm` compose network, JSONL anti-patterns, GitHub Pages static report
 - Vendored `markdown.py` (revision and digest in [vendor.lock.json](../vendor.lock.json)): current stdlib helper surface,
   including Markdown ↔ HTML/CSS/Kramdown, structured conversions, py:percent,
   structural diagram generators, and API/CLI/package reference generation.
   The stub calls the helpers it needs; it does not reimplement them.
-- Real tiny GGUF overlay (`docker-compose.gguf.yml`, local opt-in via
-  `scripts/fetch_tiny_cpu_gguf.py`): auto-discovered + checksummed
-  fetch script, `/v1/chat/completions` smoke check distinct from `/health`,
-  `cpu_llm_backend` in the published summary
+- Real tiny GGUF (`scripts/fetch_tiny_cpu_gguf.py`): auto-discovered + checksummed
+  fetch script, now the portable build's model pin
 - GitHub Pages report: generation identity (`build_meta.json` / Commit)
   + same-origin `#wiki` browser Wikipedia form (direct / optional MCP) + Last
   Actions snapshot. The mock "Try it" heading pulldown is **not** on the

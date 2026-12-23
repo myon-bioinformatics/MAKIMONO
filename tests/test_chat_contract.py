@@ -1,8 +1,7 @@
-"""Cross-runtime contract checks for the deterministic Deno chat stub.
+"""Contract checks for the offline prompt-experiment fixtures (makimonolib.prompt_experiment).
 
-The Deno handler and this test deliberately consume the existing official
-OpenAI tools/tool_calls and MCP Streamable HTTP fixtures. No socket, model,
-API key, or product-specific wire is added here.
+They are the existing official OpenAI tools/tool_calls and MCP Streamable HTTP
+wires. No socket, model, API key, or product-specific wire is added here.
 """
 
 from __future__ import annotations
@@ -27,10 +26,7 @@ def fixture(name: str) -> dict[str, Any]:
     return case
 
 
-def test_deno_and_python_use_the_same_fixture_ids() -> None:
-    source = (ROOT / "deploy" / "chat-stub" / "main.ts").read_text(encoding="utf-8")
-    assert '"available_tool_success"' in source
-    assert '"fictional_tool_reject"' in source
+def test_fixture_ids_are_the_success_and_reject_cases() -> None:
     assert {row["id"] for row in fixture_records(FIXTURES)} == {
         "available_tool_success",
         "fictional_tool_reject",
