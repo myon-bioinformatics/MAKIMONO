@@ -406,7 +406,7 @@ def test_python_junit_workflow_keeps_failed_producer_visible():
     assert "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2" in producer
     assert "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0" in producer
     assert "node-version: ${{ matrix.node-version }}" in producer
-    assert "run: uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml" in producer
+    assert "          uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml\n" in producer  # the last folded line of the sentinel-wrapped run
     assert "continue-on-error" not in producer
     assert "|| true" not in producer
     assert "if: always()" in producer
@@ -425,6 +425,64 @@ def test_python_junit_workflow_keeps_failed_producer_visible():
     assert "artifact-pattern: junit-python-*-node-*" in collector
     assert "actions: read" in collector
     assert "pages:" not in collector
+
+
+def _assert_sentinel_gate(job):
+    # 🐺 Err-o-RoadRunner watches each row's one pytest run; 🎭 NagoyAction gates the declared propositions on its observation.
+    deps, facts = ".sentinel-deps", "reports/sentinel/sentinel-facts.json"
+    suite = ("uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q "
+             "${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml")
+    suffix = "${{ matrix.lane && format('-{0}', matrix.lane) || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}"
+    observed = "${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}"
+    steps = job["steps"]
+    run = next(i for i, step in enumerate(steps) if step.get("name") == "Test")
+    assert steps[run]["run"] == (  # default --exit-mode child: the step's exit code is pytest's
+        f"python -S {deps}/erroroadrunner/erroroadrunner.py run --timeout 900 --summary"
+        f" --junit reports/pytest.xml --report-json reports/sentinel/sentinel.json --facts-json {facts}"
+        ' --require "finishes=timed_out == false" --require "not_hung=hung == false"'
+        f' --expect "keeps_talking=longest_silence_seconds < 300" -- {suite}')
+    assert set(steps[run]) == {"name", "env", "run"} and job["timeout-minutes"] == 30
+    gate, keep = steps[run + 1], steps[run + 2]
+    assert set(gate) == {"name", "if", "run"} and gate["if"] == observed
+    assert gate["run"] == (
+        f"python -S {deps}/nagoyaction/nagoyaction.py role-report {facts} --observation run={facts}"
+        ' --scope "${{ github.run_id }}/attempt-${{ github.run_attempt }}/python-${{ matrix.python-version }}' + suffix + '"'
+        f" --onto-source {deps}/onto/onto.py --pyth-source {deps}/pythdragoras/pythlib/conditions.py"
+        f" --saka-source {deps}/sakanalytics/sakalib/metrics.py --report reports/sentinel/role-report.json")
+    # Not junit-python-*-node-*: the collector's expected reports and artifact pattern stay exact.
+    assert keep["uses"].startswith("actions/upload-artifact@") and keep["if"] == observed
+    assert keep["with"] == {"name": "sentinel-python-${{ matrix.python-version }}" + suffix, "path": "reports/sentinel/",
+                            "if-no-files-found": "error", "retention-days": 14}
+    raw = next(step for step in steps[run + 3:] if step.get("name") == "Preserve raw Python JUnit")
+    assert raw["if"] == "always()" and raw["with"]["path"] == "reports/pytest.xml"
+    providers = {step["with"]["repository"]: step for step in steps[:run]
+                 if step.get("with", {}).get("path", "").startswith(deps + "/")}
+    assert sorted(providers) == [f"myon-bioinformatics/{name}" for name in (
+        "Err-o-RoadRunner", "NagoyAction", "ONTO", "PythDRagoras", "SakAnalytics")]
+    for step in providers.values():  # 🔁 own sources follow main; only the files the two commands load
+        assert "if" not in step and step["with"]["ref"] == "main" and step["with"]["persist-credentials"] is False
+        assert step["with"]["sparse-checkout"].strip() and step["with"]["sparse-checkout-cone-mode"] is False
+
+
+def test_suite_runs_under_the_sentinel_and_its_propositions_gate_the_job():
+    root = Path(__file__).parents[1]
+    workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    _assert_sentinel_gate(yaml.safe_load(workflow)["jobs"]["test"])
+    assert ".sentinel-deps/" in (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    gate_if = ("      - name: Gate the suite observation on its declared propositions\n"
+               "        if: ${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}")
+    for old, new in (
+            (' --require "not_hung=hung == false"', ""),
+            ("run --timeout 900 --summary", "run --timeout 900 --summary --exit-mode signal"),
+            (gate_if, gate_if + "\n        continue-on-error: true"),
+            ("--observation run=reports/sentinel/sentinel-facts.json", "--observation run=reports/other.json"),
+            ("name: sentinel-python-${{ matrix.python-version }}", "name: junit-python-${{ matrix.python-version }}-node-sentinel"),
+            ("--junitxml=reports/pytest.xml\n", "--junitxml=reports/pytest.xml || true\n"),
+            ("repository: myon-bioinformatics/PythDRagoras\n          ref: main", "repository: myon-bioinformatics/PythDRagoras\n          ref: v1")):
+        mutated = workflow.replace(old, new)
+        assert mutated != workflow, old
+        with pytest.raises(AssertionError):
+            _assert_sentinel_gate(yaml.safe_load(mutated)["jobs"]["test"])
 
 
 def test_stub_browser_uses_same_verified_provider_in_both_lanes():

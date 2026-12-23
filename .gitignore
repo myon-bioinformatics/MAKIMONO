@@ -9,6 +9,7 @@ test-results/
 docker/stub-pages/models/*.gguf
 docker/stub-pages/models/*.gguf.part
 .vendor-sync-tools/
+.sentinel-deps/
 
 # --- common ignores (shared) ---
 *.py[cod]

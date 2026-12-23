@@ -174,11 +174,96 @@ jobs:
           cli: uv run --locked --extra test --extra browser-test python -m playwright
           profile: full
           install-deps: "false"
+      # 🐺 Err-o-RoadRunner's sentinel watches the suite, 🎭 NagoyAction gates its observation and PythDRagoras judges
+      # each condition (ONTO: graph, SakAnalytics: proportions). Own sources follow main.
+      - name: Fetch the sentinel (Err-o-RoadRunner)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/Err-o-RoadRunner
+          ref: main
+          path: .sentinel-deps/erroroadrunner
+          persist-credentials: false
+          sparse-checkout: |
+            /erroroadrunner.py
+            /errlib/
+            /pyproject.toml
+          sparse-checkout-cone-mode: false
+      - name: Fetch the gate (NagoyAction role-report)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/NagoyAction
+          ref: main
+          path: .sentinel-deps/nagoyaction
+          persist-credentials: false
+          sparse-checkout: |
+            /nagoyaction.py
+            /nagoyalib/__init__.py
+            /nagoyalib/role_tests.py
+            /nagoyalib/parallel.py
+            /vendor/cli_args.py
+          sparse-checkout-cone-mode: false
+      - name: Fetch the graph provider (ONTO)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/ONTO
+          ref: main
+          path: .sentinel-deps/onto
+          persist-credentials: false
+          sparse-checkout: |
+            /onto.py
+          sparse-checkout-cone-mode: false
+      - name: Fetch the condition judge (PythDRagoras)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/PythDRagoras
+          ref: main
+          path: .sentinel-deps/pythdragoras
+          persist-credentials: false
+          sparse-checkout: |
+            /pythlib/conditions.py
+          sparse-checkout-cone-mode: false
+      - name: Fetch the proportion provider (SakAnalytics)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: myon-bioinformatics/SakAnalytics
+          ref: main
+          path: .sentinel-deps/sakanalytics
+          persist-credentials: false
+          sparse-checkout: |
+            /sakalib/metrics.py
+          sparse-checkout-cone-mode: false
       - name: Test
         env:
           PYTHONPATH: ${{ matrix.python-version == '3.15' && matrix.lane != 'portable_summary' && format('{0}/.browsertestkit', github.workspace) || '' }}
           MAKIMONO_JS_ADOPT: ${{ matrix.lane == 'browser_modules' && format('{0}/.js-adopt-provider/tools/js_adopt.py', github.workspace) || '' }}
-        run: uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml
+        # 🐺 A hang is stopped at 900 s, before the 30-minute job limit, with its last words kept; the exit code is pytest's.
+        run: >-
+          python -S .sentinel-deps/erroroadrunner/erroroadrunner.py run --timeout 900 --summary
+          --junit reports/pytest.xml
+          --report-json reports/sentinel/sentinel.json --facts-json reports/sentinel/sentinel-facts.json
+          --require "finishes=timed_out == false" --require "not_hung=hung == false"
+          --expect "keeps_talking=longest_silence_seconds < 300" --
+          uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q ${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml
+      # 🎭 NagoyAction gates that observation on the propositions declared above; PythDRagoras judges each condition.
+      - name: Gate the suite observation on its declared propositions
+        if: ${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}
+        run: >-
+          python -S .sentinel-deps/nagoyaction/nagoyaction.py role-report reports/sentinel/sentinel-facts.json
+          --observation run=reports/sentinel/sentinel-facts.json
+          --scope "${{ github.run_id }}/attempt-${{ github.run_attempt }}/python-${{ matrix.python-version }}${{ matrix.lane && format('-{0}', matrix.lane) || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}"
+          --onto-source .sentinel-deps/onto/onto.py
+          --pyth-source .sentinel-deps/pythdragoras/pythlib/conditions.py
+          --saka-source .sentinel-deps/sakanalytics/sakalib/metrics.py
+          --report reports/sentinel/role-report.json
+      # Not junit-python-*-node-*: the collector's expected reports and artifact pattern stay as they are.
+      - name: Preserve sentinel observation
+        if: ${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sentinel-python-${{ matrix.python-version }}${{ matrix.lane && format('-{0}', matrix.lane) || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}
+          path: reports/sentinel/
+          if-no-files-found: error
+          retention-days: 14
       - name: Preserve generated browser modules and receipts
         if: matrix.lane == 'browser_modules' && success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
