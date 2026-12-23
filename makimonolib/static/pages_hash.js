@@ -1,6 +1,6 @@
 /*
  * Same-origin hash router for the published GitHub Pages index.
- * Switches the home report and the #wiki / #pixiv / #pokemon / #diagnostics / #protocol panels (browser
+ * Switches the home report and the #wiki / #pixiv / #pokemon / #diagnostics panels (browser
  * Streamable HTTP MCP client in pages-wiki.js). Not the local stub-demo.js heading pulldown.
  *
  * Vanilla JS, no build step. write_pages() copies this file next to
@@ -26,8 +26,7 @@
   var PIXIV = "pixiv";
   var POKEMON = "pokemon";
   var DIAGNOSTICS = "diagnostics";
-  var PROTOCOL = "protocol";
-  var PANELS = [WIKI, PIXIV, POKEMON, DIAGNOSTICS, PROTOCOL];   // #name opens the panel of that name
+  var PANELS = [WIKI, PIXIV, POKEMON, DIAGNOSTICS];   // #name opens the panel of that name
 
   function fragmentName(hash) {
     var raw = String(hash || "");
@@ -98,7 +97,6 @@
     PIXIV: PIXIV,
     POKEMON: POKEMON,
     DIAGNOSTICS: DIAGNOSTICS,
-    PROTOCOL: PROTOCOL,
     viewFromLocation: viewFromLocation,
     applyView: applyView,
     syncFromLocation: syncFromLocation,
