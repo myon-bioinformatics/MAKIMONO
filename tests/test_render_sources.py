@@ -44,8 +44,8 @@ class RenderSourceDefinitionTests(unittest.TestCase):
         self.assertEqual(providers["mathml"]["module"], "pswlib.mathml")
         self.assertIn("formula", providers["mathml"]["exports"])
         # The same sparse source set serves PSWB's --heatmap integration.
-        self.assertIn("vendor/ironmate/ironlib/json_structure.py",
-                      {item["path"] for item in providers["DRAgoWing"]["files"]})
+        self.assertTrue({"vendor/ironmate/ironlib/json_structure.py", "dragolib/static_svg.py"}.issubset(
+            {item["path"] for item in providers["DRAgoWing"]["files"]}))
         self.assertIn("loads", providers["toon"]["exports"])
         self.assertIn("LICENSE", [item["path"] for item in providers["toon"]["files"]])
         self.assertFalse((ROOT / "makimonolib/rich_markdown.py").exists())

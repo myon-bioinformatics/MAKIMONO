@@ -79,7 +79,8 @@ export function jobJSON(op, fields = {}) {
 
 
 # Exact ExcelJS npm identity comes from Ironmate's existing package-lock.
-# Plotly 4.1.2 is the version declared by DRAgoWing's plotly_min.py.
+# Plotly 4.1.2 is the version declared by DRAgoWing's static_svg.py
+# (DRAgoWing's own stdlib static SVG renderer).
 # The official release commit and original Git blobs are fixed independently
 # of the js-adopt receipt; no npm Plotly dependency tree is installed.
 # Recast's three exact package integrities come from the pinned downstream
