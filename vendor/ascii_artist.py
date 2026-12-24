@@ -87,6 +87,7 @@ __all__ = [
     "figure_ansi",
     "render_figure",
     "figure_markdown",
+    "figure_toon",
     "figure_fence_html",
     "figure_fence_renderer",
     "diagram_diff",
@@ -1961,27 +1962,34 @@ def patch_flow_workspace(workspace, operations):
 # contract; every concrete figure continues to use its canonical validator
 # and renderer. Neither Markdown nor consumers need to duplicate layout code.
 FIGURE_SCHEMA = "ascii-artist-figure/1"
-FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock", "bento")
+FIGURE_KINDS = ("flow", "axis", "checklist", "diagram", "grid", "panel", "set-relation", "card-board", "frames", "chat-scene", "sequence", "bits", "icon-array", "compare", "tree", "prompt", "terminal", "algorithm", "ui-mock", "bento", "text-art", "diagram-diff")
 
 
-def _strict_json(source, *, name):
-    """Bounded JSON reader shared by axis, composed figures and JSON previews."""
+def _strict_json(source, *, name, input_format="json", toon=None):
+    """Bounded JSON reader shared by axis, composed figures, JSON previews and flow cards. input_format="toon" reads
+    the same bounded UTF-8 text as strict TOON through toon (default: the vendored codec, see _toon_codec)."""
+    label = input_format.upper()
     if type(source) is bytes:
         if len(source) > AXIS_MAX_INPUT:
             raise ValueError(f"{name} input exceeds 256KiB")
         try:
             source = source.decode("utf-8")
         except UnicodeError as exc:
-            raise ValueError(f"{name} JSON is not valid UTF-8") from exc
+            raise ValueError(f"{name} {label} is not valid UTF-8") from exc
     elif type(source) is str:
         try:
             size = len(source.encode("utf-8"))
         except UnicodeError as exc:
-            raise ValueError(f"{name} JSON is not valid UTF-8") from exc
+            raise ValueError(f"{name} {label} is not valid UTF-8") from exc
         if size > AXIS_MAX_INPUT:
             raise ValueError(f"{name} input exceeds 256KiB")
     else:
-        raise ValueError(f"{name} input must be UTF-8 JSON")
+        raise ValueError(f"{name} input must be UTF-8 {label}")
+    if input_format == "toon":
+        try:
+            return (toon if toon is not None else _toon_codec()).loads(source, strict=True)
+        except RecursionError as exc:
+            raise ValueError(f"invalid {name} TOON") from exc
 
     def unique_pairs(pairs):
         document = {}
@@ -2004,19 +2012,20 @@ def _strict_json(source, *, name):
 
 
 def json_tree(source: str | bytes, *, charset: str = "unicode",
-              validator: Callable[[Any], Any] | None = None) -> str:
+              validator: Callable[[Any], Any] | None = None, input_format: str = "json") -> str:
     """Preview parsed JSON as a tree with literal types, commas and array indices.
 
     Reuse the bounded JSON reader and existing tree renderer. The optional
     caller-owned validator must raise on rejection; its returned normalization
     is deliberately not used for the preview. No JSON Schema engine or storage
     is introduced. Preview the supplied values, not their original lexical
-    spelling; the source bytes are never replaced or rewritten.
+    spelling; the source bytes are never replaced or rewritten. input_format="toon" previews a TOON document.
     """
     _charset(charset)
     if validator is not None and not callable(validator):
         raise TypeError("validator must be callable")
-    value = _strict_json(source, name="tree")
+    input_format = _axis_choice(input_format, FIGURE_INPUT_FORMATS, "tree input format")
+    value = _strict_json(source, name="tree", input_format=input_format)
     seen = 0
 
     def literal(item):
@@ -4232,6 +4241,75 @@ def _validate_prompt(spec):
     return result
 
 
+# text-art: the plain-text generators (banner, box, table, shapes, JSON tree, branch) as a figure. "art" names the
+# generator and the other fields are its own arguments; the generator stays the owner of the drawing.
+_TEXT_ART = {"banner": (lambda **a: banner(**a), ("text",), ("char", "spacing", "fallback")),
+             "box": (lambda **a: generate_box(**a), ("text",), ("padding", "style", "align", "box_title", "width", "shadow")),
+             "table": (lambda **a: render_table(**a), ("rows",), ("headers", "style", "align", "padding")),
+             "square": (lambda **a: generate_square(**a), ("size",), ("char",)),
+             "triangle": (lambda **a: generate_triangle(**a), ("height",), ("char",)),
+             "diamond": (lambda **a: generate_diamond(**a), ("half_height",), ("char",)),
+             "json-tree": (lambda **a: json_tree(**a), ("source",), ("charset",)),
+             "branch": (lambda **a: branch(**a), ("root", "branches"), ("target", "charset"))}
+_TEXT_ART_MAX = (200, 16000)                           # lines, characters: a figure, not a file
+
+
+def _text_art_lines(data):
+    """The generator's own text for already checked fields (the box's title is box_title: title is the figure's)."""
+    draw = _TEXT_ART[data["art"]][0]
+    args = {("title" if key == "box_title" else key): value for key, value in data.items()
+            if key not in ("art", "title", "caption")}
+    return draw(**args).split("\n")
+
+
+def _validate_text_art(spec):
+    art = _axis_choice(spec.get("art") if type(spec) is dict else None, tuple(_TEXT_ART), "text-art art")
+    _, required, optional = _TEXT_ART[art]
+    _figure_fields(spec, ("art", *required), ("title", "caption", *optional))
+    result = {"art": art}
+    for key in ("title", "caption"):
+        if key in spec:
+            result[key] = _flow_label(spec[key], required=False, length=120 if key == "title" else 200)
+    for key in (*required, *optional):
+        if key not in spec:
+            continue
+        value = spec[key]
+        if key in ("size", "height", "half_height", "spacing", "padding", "width"):
+            if type(value) is not int or not 0 <= value <= 80:
+                raise ValueError(f"text-art {key} must be an integer 0..80")
+        elif key == "shadow":
+            if type(value) is not bool:
+                raise ValueError("text-art shadow must be true or false")
+        elif key in ("rows", "headers", "branches", "align") and type(value) is list:
+            if len(value) > 64 or any(type(row) is list and len(row) > 16 for row in value):
+                raise ValueError(f"text-art {key} is too long")
+        elif type(value) is not str or len(value) > 4000:
+            raise ValueError(f"text-art {key} must be text of at most 4000 characters")
+        result[key] = value
+    try:
+        lines = _text_art_lines(result)
+    except (TypeError, KeyError, IndexError) as exc:
+        raise ValueError("invalid text-art arguments") from exc
+    if len(lines) > _TEXT_ART_MAX[0] or sum(map(len, lines)) > _TEXT_ART_MAX[1]:
+        raise ValueError("text-art output exceeds 200 lines or 16000 characters")
+    return result
+
+
+def _text_art_html(spec):
+    """The generator's text, literal, in one preformatted block that scrolls sideways within the page."""
+    data = _validate_text_art(spec)
+    esc = html.escape
+    return ('<figure class="aa-text-art" style="min-width:0;max-width:100%;margin:1rem 0">'
+            + ('<figcaption style="font-weight:700">' + esc(data["title"]) + '</figcaption>' if data.get("title") else "")
+            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0">' + esc("\n".join(_text_art_lines(data))) + '</pre>'
+            + ('<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else "") + '</figure>')
+
+
+def _text_art_text(data, literal, styled):
+    return (([literal(data["title"])] if data.get("title") else []) + [literal(line) for line in _text_art_lines(data)]
+            + ([literal(data["caption"])] if data.get("caption") else []))
+
+
 def _prompt_html(spec):
     """The instructions as literal text in one selectable block; the figure never runs them."""
     data = _validate_prompt(spec)
@@ -4528,18 +4606,49 @@ def _algorithm_html(spec):
 # A small screen mock: a window, a sticky note or a bare frame holding up to ten
 # drawn parts. Nothing is a real control: buttons and fields are spans, the whole
 # mock is one image whose label reads the visible text in order. Nothing blinks.
-_MOCK_CHROMES = ("window", "note", "plain")
+_MOCK_CHROMES = ("window", "note", "plain", "phone", "browser", "dialog", "handheld")
+_MOCK_TITLED = ("window", "phone", "browser", "dialog")           # chromes with a bar that can show window_title
 _MOCK_PART_FIELDS = {
-    "text": (("text",), ()),
-    "bubble": (("text",), ("side",)),
-    "input": ((), ("text", "icon")),
+    "text": (("text",), ("look",)),
+    "statusbar": (("time",), ("icons",)),
+    "appbar": (("title",), ("leading", "avatar", "actions")),
+    "bubble": (("text",), ("side", "tone", "reaction")),
+    "input": ((), ("text", "icon", "leading", "trailing")),
     "buttons": (("items",), ()),
     "menu": (("items",), ("selected",)),
     "checklist": (("items",), ()),
     "lines": (("count",), ()),
-    "image": ((), ("text", "broken")),
+    "image": ((), ("text", "broken", "art", "lines", "dots", "faces", "face_colors", "face_wear")),
     "chip": (("text",), ()),
+    "tabs": (("items",), ("selected",)),
+    "radio": (("items",), ("selected",)),
+    "breadcrumb": (("items",), ()),
+    "stepper": (("items",), ("selected",)),
+    "pagination": (("count",), ("selected",)),
+    "toggle": (("text",), ("on",)),
+    "slider": (("value",), ("text",)),
+    "progress": (("value",), ("text",)),
+    "rating": (("value",), ("text",)),
+    "toast": (("text",), ("tone", "icon")),
+    "field": (("label",), ("text", "note", "invalid")),
+    "rows": (("items",), ()),
+    "table": (("rows",), ()),
+    "stats": (("items",), ()),
+    "nav": (("items",), ("selected",)),
+    "accordion": (("items",), ()),
+    "divider": ((), ("text",)),
+    "segments": (("items",), ("selected",)),
+    "select": (("items",), ("text",)),
+    "gallery": (("items",), ("columns", "thumb")),
+    "card": (("title",), ("text", "note", "action", "tone")),
+    "fab": (("icon",), ("label", "tone")),
+    "canvas": (("lines",), ("text", "tone")),
 }
+_MOCK_STRINGS = {"menu": (1, 6), "tabs": (2, 5), "radio": (2, 5), "breadcrumb": (2, 5), "stepper": (2, 5),
+                 "segments": (2, 4), "select": (1, 3)}  # items are strings
+_MOCK_SELECTED_FIRST = ("tabs", "stepper", "pagination", "nav", "segments")   # with no selected, the first one is current
+_MOCK_COUNTS = {"lines": (1, 6), "pagination": (2, 9)}
+_MOCK_VALUES = {"slider": 100, "progress": 100, "rating": 5}
 _MOCK_NOTE_FG, _MOCK_NOTE_BG = "#3b3000", "#fff3b0"
 
 _MOCK_CSS = """
@@ -4554,8 +4663,20 @@ _MOCK_CSS = """
 .aa-mock-dots i+i+i{background:#27865e}
 .aa-mock-body{display:flex;flex-direction:column;gap:.45rem;min-width:0;padding:.55rem}
 .aa-mock-body>*{min-width:0;max-width:100%;margin:0}
-.aa-mock-bubble{align-self:flex-start;max-width:85%!important;padding:.25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.8rem .8rem .8rem .2rem;background:var(--ui-panel,transparent)}
+.aa-mock-dark{--ui-fg:#f5f5f7;--ui-border:#4a4a52;--ui-panel:#26262c;--ui-bg:#000;color:#f5f5f7;background:#000}
+.aa-mock-light{--ui-fg:#17171c;--ui-border:#c9ced6;--ui-panel:#f2f2f5;--ui-bg:#fff;color:#17171c;background:#fff}
+.aa-mock-statusbar{display:flex;align-items:center;justify-content:space-between;gap:.55rem;min-width:0;font-size:.85em;font-weight:700}
+.aa-mock-statusbar>span{display:flex;gap:.35rem}
+.aa-mock-appbar{display:flex;align-items:center;gap:.55rem;min-width:0}
+.aa-mock-appbar>b{flex:1;min-width:0;text-align:center}
+.aa-mock-appbar>span{display:flex;flex:none;align-items:center;justify-content:center;min-width:2rem;min-height:2rem;padding:0 .35rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px}
+.aa-mock-avatar{border-radius:50%!important}
+.aa-mock-actions{gap:.7rem;padding:0 .8rem!important}
+.aa-mock-bubble{position:relative;align-self:flex-start;max-width:85%!important;padding:.25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.8rem .8rem .8rem .2rem;background:var(--ui-panel,transparent)}
 .aa-mock-bubble[data-mock-right]{align-self:flex-end;border-radius:.8rem .8rem .2rem .8rem}
+.aa-mock-bubble[data-mock-tone]{border-color:var(--aa-c);background:var(--aa-c);color:#fff}
+.aa-mock-bubble[data-mock-reaction]{margin-bottom:.45rem!important}
+.aa-mock-reaction{position:absolute;right:-.3rem;bottom:-.65rem;padding:0 .3rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px;background:var(--ui-bg,Canvas);font-size:.85em;line-height:1.35}
 .aa-mock-input{display:flex;align-items:center;gap:.4rem;padding:.25rem .3rem .25rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px}
 .aa-mock-input>span{flex:1;min-width:0}
 .aa-mock-input>i{flex:none;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--ui-fg,currentColor);opacity:.55}
@@ -4578,16 +4699,107 @@ _MOCK_CSS = """
 .aa-mock-image[data-mock-broken]{border-style:dashed;font-weight:800}
 .aa-mock-image+p{font-size:.85em}
 .aa-mock-chip{align-self:flex-start;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+.aa-mock-phone{max-width:min(100%,20rem);border-width:2px;border-radius:1.4rem}
+.aa-mock-phone>.aa-mock-bar{flex-direction:column;gap:.3rem;padding-top:.45rem;background:transparent}
+.aa-mock-notch{width:3.5rem;height:.35rem;border-radius:999px;background:currentColor;opacity:.3}
+.aa-mock-url{flex:1;min-width:0;padding:0 .6rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px;font-weight:400}
+.aa-mock-dialog{max-width:min(100%,24rem);border-width:2px;box-shadow:0 8px 24px rgba(0,0,0,.24)}
+.aa-mock-dialog>.aa-mock-bar{justify-content:space-between;background:transparent}
+.aa-mock-tabs,.aa-mock-pages,.aa-mock-nav,.aa-mock-stats,.aa-mock-steps{display:flex;gap:.3rem;margin:0;padding:0;list-style:none}
+.aa-mock-tabs{border-bottom:1px solid var(--ui-border,#c9ced6)}
+.aa-mock-tabs span{min-width:0;padding:.1rem .6rem;border-bottom:3px solid transparent}
+.aa-mock-tabs [data-mock-selected]{border-bottom-color:currentColor;font-weight:800}
+.aa-mock-crumbs i{margin:0 .35em;font-style:normal;opacity:.6}
+.aa-mock-steps li{display:flex;flex:1;flex-direction:column;align-items:center;gap:.15rem;min-width:0;font-size:.85em;text-align:center}
+.aa-mock-steps b,.aa-mock-rows b{display:grid;place-items:center;flex:none;width:1.7em;height:1.7em;border:1px solid currentColor;border-radius:50%}
+.aa-mock-steps [data-mock-selected]{font-weight:800}
+.aa-mock-steps [data-mock-selected] b{border-width:3px}
+.aa-mock-pages{flex-wrap:wrap;justify-content:center}
+.aa-mock-pages span{min-width:1.7em;padding:0 .3em;border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem;text-align:center}
+.aa-mock-pages [data-mock-selected]{border:2px solid currentColor;font-weight:800}
+.aa-mock-toggle{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.aa-mock-toggle>span{min-width:0}
+.aa-mock-toggle b{display:flex;flex:none;align-items:center;gap:.3rem;padding:.1rem .25rem;border:1px dashed currentColor;border-radius:999px;font-size:.8em}
+.aa-mock-toggle b[data-mock-on]{border:2px solid currentColor}
+.aa-mock-toggle i{width:1em;height:1em;border:2px solid currentColor;border-radius:50%}
+.aa-mock-toggle [data-mock-on] i{background:currentColor}
+.aa-mock-meter{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .5rem}
+.aa-mock-meter>span{flex:1 1 100%;min-width:0}
+.aa-mock-track{position:relative;flex:1;min-width:2rem;height:.5rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px}
+.aa-mock-track i{display:block;width:calc(var(--v)*1%);height:100%;border-radius:999px;background:currentColor;opacity:.55}
+.aa-mock-track u{position:absolute;top:50%;left:calc(var(--v)*1%);width:1rem;height:1rem;border:2px solid currentColor;border-radius:50%;background:var(--ui-bg,Canvas);translate:-50% -50%}
+.aa-mock-meter>b{flex:none;font-variant-numeric:tabular-nums}
+.aa-mock-rating b{margin-right:.4em;letter-spacing:.1em}
+.aa-mock-toast{display:flex;gap:.45rem;padding:.3rem .6rem;border:1px solid var(--ui-border,#c9ced6);border-left:4px solid var(--aa-c);border-radius:.35rem;background:var(--ui-panel,transparent)}
+.aa-mock-toast span{min-width:0}
+.aa-mock-field{display:flex;flex-direction:column;gap:.15rem}
+.aa-mock-field span{min-height:1.9em;padding:.15rem .5rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem}
+.aa-mock-field[data-mock-invalid] span{border:2px dashed currentColor}
+.aa-mock-field small{font-size:.85em}
+.aa-mock-field[data-mock-invalid] small{font-weight:800}
+.aa-mock-rows,.aa-mock-fold{margin:0;padding:0;list-style:none}
+.aa-mock-rows li{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;border-top:1px solid var(--ui-border,#c9ced6)}
+.aa-mock-rows li:first-child,.aa-mock-fold li:first-child{border-top:0}
+.aa-mock-rows span,.aa-mock-fold span{flex:1;min-width:0}
+.aa-mock-rows small{flex:0 1 auto;min-width:0;opacity:.75}
+.aa-mock-table{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem}
+.aa-mock-table>*{min-width:0;padding:.1rem .4rem;border-top:1px solid var(--ui-border,#c9ced6)}
+.aa-mock-table>b{border-top:0;background:var(--ui-panel,transparent)}
+.aa-mock-stats{flex-wrap:wrap}
+.aa-mock-stats span{display:flex;flex:1 1 5rem;flex-direction:column;min-width:0;padding:.3rem .5rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.45rem;font-size:.85em}
+.aa-mock-stats b{font-size:1.5em;line-height:1.2}
+.aa-mock-nav{justify-content:space-around;padding-top:.3rem;border-top:1px solid var(--ui-border,#c9ced6)}
+.aa-mock-nav span{display:flex;flex:1;flex-direction:column;align-items:center;min-width:0;border-top:3px solid transparent;font-size:.8em;text-align:center}
+.aa-mock-nav b{font-size:1.3em;font-weight:400}
+.aa-mock-nav [data-mock-selected]{border-top-color:currentColor;font-weight:800}
+.aa-mock-fold li{display:flex;flex-wrap:wrap;gap:.2rem .4rem;padding:.2rem 0;border-top:1px solid var(--ui-border,#c9ced6)}
+.aa-mock-fold [data-mock-open]{font-weight:700}
+.aa-mock-fold .aa-mock-lines{flex-basis:100%;padding-left:1.4em}
+.aa-mock-rule{display:flex;align-items:center;gap:.5rem;font-size:.85em}
+.aa-mock-rule i{flex:1;height:1px;background:var(--ui-border,#c9ced6)}
+.aa-mock-handheld{display:flex;align-items:center;gap:.4rem;padding:.5rem;border-width:2px;border-radius:1.2rem;background:var(--ui-panel,transparent)}
+.aa-mock-handheld>.aa-mock-body{flex:1;border:2px solid currentColor;border-radius:.5rem}
+.aa-mock-pad,.aa-mock-keys{display:flex;flex:none;flex-direction:column;align-items:center;gap:.3rem;width:1.4rem;font-size:1.3em;line-height:1}
+.aa-mock-keys i,.aa-mock-thumb i{width:.8em;height:.8em;border-radius:50%;background:currentColor;opacity:.6}
+.aa-mock-muted{font-size:.85em;opacity:.75}
+.aa-mock-heading{font-size:1.1em;font-weight:800}
+.aa-mock-art{letter-spacing:.2em}
+.aa-mock-image svg{display:block;width:100%;height:7rem;overflow:visible}
+.aa-mock-segments{display:flex;flex-wrap:wrap;gap:.2rem}
+.aa-mock-segments span{min-width:0;padding:.1rem .8rem;border:1px solid transparent;border-radius:999px}
+.aa-mock-segments [data-mock-selected]{border:2px solid currentColor;background:var(--ui-panel,transparent);font-weight:800}
+.aa-mock-selects{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.aa-mock-selects>span{flex:0 1 auto;min-width:0;opacity:.75}
+.aa-mock-selects b{display:flex;flex:1 1 5rem;justify-content:space-between;gap:.4rem;min-width:0;padding:.15rem .7rem;border:1px solid var(--ui-border,#c9ced6);border-radius:999px}
+.aa-mock-selects b i{flex:none;font-style:normal}
+.aa-mock-gallery{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.5rem;margin:0;padding:0;list-style:none}
+.aa-mock-gallery li{display:flex;flex-direction:column;gap:.1rem;min-width:0;padding:.4rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.6rem}
+.aa-mock-gallery small{opacity:.75}
+.aa-mock-thumb{display:flex;align-items:center;justify-content:center;gap:.3rem;min-height:3rem;padding:.3rem;border:2px solid var(--aa-c);border-radius:.6rem;background:var(--ui-panel,transparent)}
+.aa-mock-thumb em{flex:1;min-width:0;padding:.3rem .1rem;border-radius:.3rem;font-style:normal;text-align:center;letter-spacing:.15em;overflow:hidden}
+.aa-mock-thumb[data-mock-handheld] em{border:2px solid currentColor}
+.aa-mock-card{display:flex;flex-direction:column;gap:.25rem;padding:.65rem;border:1px solid var(--ui-border,#c9ced6);border-left:4px solid var(--aa-c);border-radius:.8rem;background:var(--ui-panel,transparent)}
+.aa-mock-card>b{font-size:1.05em}
+.aa-mock-card>small{opacity:.75}
+.aa-mock-card>span{align-self:flex-end;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+.aa-mock-fab{align-self:flex-end;display:flex;align-items:center;gap:.4rem;min-width:3rem;min-height:3rem;justify-content:center;padding:.4rem .8rem;border-radius:999px;background:var(--aa-c);color:#fff;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.aa-mock-canvas{padding:.65rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.8rem;background:var(--ui-panel,transparent)}
+.aa-mock-canvas pre{margin:0;overflow:hidden;color:var(--aa-c);font:700 1em/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.aa-mock-canvas small{display:block;margin-top:.35rem;opacity:.75}
 """
 
 
 def _validate_ui_mock(spec):
-    _figure_fields(spec, ("title", "parts"), ("chrome", "window_title"))
+    _figure_fields(spec, ("title", "parts"), ("chrome", "window_title", "theme"))
     result = {"title": _flow_label(spec["title"], length=120),
               "chrome": "window" if _strip_unset(spec, "chrome") else _axis_choice(
                   spec["chrome"], _MOCK_CHROMES, "ui-mock chrome")}
+    if not _strip_unset(spec, "theme"):
+        if result["chrome"] == "note":
+            raise ValueError("ui-mock theme does not apply to a note")
+        result["theme"] = _axis_choice(spec["theme"], ("light", "dark"), "ui-mock theme")
     if not _strip_unset(spec, "window_title"):
-        if result["chrome"] != "window":
+        if result["chrome"] not in _MOCK_TITLED:
             raise ValueError("ui-mock window_title needs chrome window")
         result["window_title"] = _flow_label(spec["window_title"], length=120)
     parts = spec["parts"]
@@ -4604,11 +4816,96 @@ def _mock_flag(raw, key):
     return value
 
 
-def _mock_items(raw, limit):
-    items = raw["items"]
-    if type(items) is not list or not 1 <= len(items) <= limit:
-        raise ValueError(f"ui-mock {raw['kind']} needs 1..{limit} items")
+def _mock_items(raw, limit, least=1, key="items"):
+    items = raw[key]
+    if type(items) is not list or not least <= len(items) <= limit:
+        raise ValueError(f"ui-mock {raw['kind']} needs {least}..{limit} {key}")
     return items
+
+
+def _mock_tone(raw, kind):
+    return "neutral" if _strip_unset(raw, "tone") else _axis_choice(raw["tone"], tuple(_BOARD_SOLID), f"ui-mock {kind} tone")
+
+
+_MOCK_LINE_ART = frozenset({"lines", "dots", "faces"})
+
+
+def _mock_line_box(part):
+    """The bounds (left, bottom, width, height) of an image's line art, never zero wide or tall."""
+    rounds = part.get("dots", []) + part.get("faces", [])
+    xs = [v for line in part.get("lines", ()) for v in line[::2]] + [v for x, _, r in rounds for v in (x - r, x + r)]
+    ys = [v for line in part.get("lines", ()) for v in line[1::2]] + [v for _, y, r in rounds for v in (y - r, y + r)]
+    return min(xs), min(ys), (max(xs) - min(xs)) or 1.0, (max(ys) - min(ys)) or 1.0
+
+
+def _mock_line_svg(part):
+    """Line art as one inline SVG: polylines and circles in currentColor, scaled to fit, the y axis turned upward.
+    A face is a head-sized group (unit radius) holding a plain circle; a host that owns a face drawing may put it there."""
+    left, bottom, width, height = _mock_line_box(part)
+    n = lambda value: f"{value + 0.0:.3f}".rstrip("0").rstrip(".").replace("-0", "0", 1 if abs(value) < .0005 else 0) or "0"   # noqa: E731
+    pad = max(width, height) * .06
+    return (f'<svg viewBox="{n(left - pad)} {n(-bottom - height - pad)} {n(width + 2 * pad)} {n(height + 2 * pad)}" '
+            'aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" '
+            'stroke-linejoin="round">' + "".join(
+                '<polyline vector-effect="non-scaling-stroke" points="'
+                + " ".join(n(x) + "," + n(-y) for x, y in zip(line[::2], line[1::2])) + '"/>' for line in part.get("lines", ()))
+            + "".join(f'<circle vector-effect="non-scaling-stroke" cx="{n(x)}" cy="{n(-y)}" r="{n(r)}"/>'
+                      for x, y, r in part.get("dots", ()))
+            + "".join(f'<g class="aa-mock-face" transform="translate({n(x)} {n(-y)}) scale({n(r)})"'
+                      + (' data-wear="' + " ".join(part["face_wear"]) + '"' if "face_wear" in part else '')
+                      + (' style="' + ";".join(f"--face-{name}:{color}" for name, color in part["face_colors"].items()) + '"'
+                         if "face_colors" in part else '')
+                      + '><circle vector-effect="non-scaling-stroke" r="1"/></g>' for x, y, r in part.get("faces", ())) + '</svg>')
+
+
+def _mock_line_braille(part, columns=32, rows=8):
+    """The same line art as rows of braille cells for a terminal, keeping the aspect ratio. A face is 😃, two cells wide,
+    on the cell of its centre (🤓 😎 🥸 🧔 🤠 🤴 when it wears glasses, sunglasses, a mustache, a beard, a hat or a crown): a face's detail does not
+    survive braille dots."""
+    left, bottom, width, height = _mock_line_box(part)
+    wide, tall = columns * 2 - 1, rows * 4 - 1
+    scale = min(wide / width, tall / height)
+    lit = set()
+
+    def stroke(points):
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            steps = max(1, round(max(abs(x1 - x0), abs(y1 - y0)) * scale * 2))
+            for step in range(steps + 1):
+                x, y = x0 + (x1 - x0) * step / steps, y0 + (y1 - y0) * step / steps
+                lit.add((round((x - left) * scale), tall - round((y - bottom) * scale)))
+    for line in part.get("lines", ()):
+        stroke(list(zip(line[::2], line[1::2])))
+    for x, y, r in part.get("dots", []):
+        stroke([(x + r * math.cos(turn * math.pi / 12), y + r * math.sin(turn * math.pi / 12)) for turn in range(25)])
+    bits = ((0, 0, 1), (0, 1, 2), (0, 2, 4), (1, 0, 8), (1, 1, 16), (1, 2, 32), (0, 3, 64), (1, 3, 128))
+    heads = {(min(rows - 1, max(0, (tall - round((y - bottom) * scale)) // 4)), max(0, round((x - left) * scale) // 2))
+             for x, y, _ in part.get("faces", ())}
+    head = next((face for name, face in (("sunglasses", "😎"), ("glasses", "🤓"), ("mustache", "🥸"), ("beard", "🧔"),
+                                     ("hat", "🤠"), ("crown", "🤴"))
+                 if name in {worn.split("-")[0] for worn in part.get("face_wear", ())}), "😃")   # the nearest emoji for what they wear
+    used = max([x // 2 for x, _ in lit] + [col + 1 for _, col in heads]) + 1
+    drawn = []
+    for row in range(rows):
+        cells = [chr(0x2800 + sum(bit for dx, dy, bit in bits if (col * 2 + dx, row * 4 + dy) in lit)) for col in range(used)]
+        for _, col in sorted(head for head in heads if head[0] == row):
+            cells[col:col + 2] = [head, ""]
+        drawn.append("".join(cells).rstrip("\u2800") or "\u2800")
+    return drawn
+
+
+def _mock_art(raw):
+    """What an image box or a thumbnail shows instead of 🖼: 1 to 4 characters, such as 웃웃웃."""
+    art = "" if _strip_unset(raw, "art") else _flow_label(raw["art"], length=120)
+    if len(_clusters(art)) > 4:
+        raise ValueError("ui-mock art must be 1 to 4 characters")
+    return art
+
+
+def _mock_icon(raw):
+    icon = "" if _strip_unset(raw, "icon") else _flow_label(raw["icon"], length=120)
+    if len(_clusters(icon)) > 2:
+        raise ValueError("ui-mock icon must be 1 or 2 characters")
+    return icon
 
 
 def _validate_mock_part(raw):
@@ -4616,44 +4913,154 @@ def _validate_mock_part(raw):
     required, optional = _MOCK_PART_FIELDS[kind]
     _figure_fields(raw, ("kind",) + required, optional)
     part = {"kind": kind}
-    for key in ("text", "icon"):
+    for key in ("text", "icon", "label", "note", "title", "time", "leading", "avatar", "trailing", "reaction", "action"):
         if not _strip_unset(raw, key):
             part[key] = _flow_label(raw[key], length=120)
-    if "icon" in part and len(_clusters(part["icon"])) > 2:
-        raise ValueError("ui-mock icon must be 1 or 2 characters")
-    if kind == "bubble":
+    for key in ("icon", "leading", "avatar", "trailing", "reaction"):
+        if key in part and len(_clusters(part[key])) > 2:
+            raise ValueError(f"ui-mock {key} must be 1 or 2 characters")
+    if kind == "statusbar" and not _strip_unset(raw, "icons"):
+        part["icons"] = [_flow_label(item, length=120) for item in _mock_items(raw, 4, key="icons")]
+        if any(len(_clusters(item)) > 2 for item in part["icons"]):
+            raise ValueError("ui-mock statusbar icons must be 1 or 2 characters")
+    elif kind == "appbar" and not _strip_unset(raw, "actions"):
+        part["actions"] = [_flow_label(item, length=120) for item in _mock_items(raw, 3, key="actions")]
+        if any(len(_clusters(item)) > 2 for item in part["actions"]):
+            raise ValueError("ui-mock appbar actions must be 1 or 2 characters")
+    elif kind == "bubble":
         part["side"] = "left" if _strip_unset(raw, "side") else _axis_choice(
             raw["side"], ("left", "right"), "ui-mock bubble side")
+        if not _strip_unset(raw, "tone"):
+            part["tone"] = _mock_tone(raw, kind)
+    elif kind == "input" and "icon" in part and "leading" in part:
+        raise ValueError("ui-mock input takes icon or leading, not both")
     elif kind == "buttons":
         part["items"] = []
         for item in _mock_items(raw, 3):
             _figure_fields(item, ("label",), ("tone", "mark"))
             part["items"].append({
                 "label": _flow_label(item["label"], length=120),
-                "tone": "neutral" if _strip_unset(item, "tone") else _axis_choice(
-                    item["tone"], tuple(_BOARD_SOLID), "ui-mock button tone"),
+                "tone": _mock_tone(item, "button"),
                 "mark": "" if _strip_unset(item, "mark") else _axis_choice(
                     item["mark"], ("cursor",), "ui-mock button mark")})
-    elif kind == "menu":
-        part["items"] = [_flow_label(item, length=120) for item in _mock_items(raw, 6)]
-        if not _strip_unset(raw, "selected"):
-            selected = raw["selected"]
-            if type(selected) is not int or not 1 <= selected <= len(part["items"]):
-                raise ValueError("ui-mock menu selected must be an item number in 1..len(items)")
-            part["selected"] = selected
+    elif kind in _MOCK_STRINGS:
+        least, limit = _MOCK_STRINGS[kind]
+        part["items"] = [_flow_label(item, length=120) for item in _mock_items(raw, limit, least)]
     elif kind == "checklist":
         part["items"] = []
         for item in _mock_items(raw, 6):
             _figure_fields(item, ("text",), ("checked",))
             part["items"].append({"text": _flow_label(item["text"], length=120),
                                   "checked": _mock_flag(item, "checked")})
-    elif kind == "lines":
-        if type(raw["count"]) is not int or not 1 <= raw["count"] <= 6:
-            raise ValueError("ui-mock lines count must be an integer in 1..6")
+    elif kind in _MOCK_COUNTS:
+        least, limit = _MOCK_COUNTS[kind]
+        if type(raw["count"]) is not int or not least <= raw["count"] <= limit:
+            raise ValueError(f"ui-mock {kind} count must be an integer in {least}..{limit}")
         part["count"] = raw["count"]
     elif kind == "image":
         part["broken"] = _mock_flag(raw, "broken")
+        if _mock_art(raw):
+            part["art"] = _mock_art(raw)
+        for key, limit, size in (("lines", 16, None), ("dots", 8, 3), ("faces", 8, 3)):   # line art from coordinates, y upward
+            if _strip_unset(raw, key):
+                continue
+            part[key] = []
+            for row in _mock_items(raw, limit, 1, key):
+                if type(row) is not list or (len(row) != size if size else len(row) % 2 or not 4 <= len(row) <= 32):
+                    raise ValueError("ui-mock image lines are x,y pairs (2..16 points); dots and faces are x,y,radius")
+                part[key].append([_axis_number(value, f"ui-mock image {key}") for value in row])
+                if max(map(abs, part[key][-1])) > 1e6 or size and part[key][-1][2] <= 0:
+                    raise ValueError(f"ui-mock image {key} are within ±1e6 and a radius is above 0")
+        if not _strip_unset(raw, "face_colors"):                           # the host's face parts by name; it knows which exist
+            colors = raw["face_colors"]
+            if "faces" not in part or type(colors) is not dict or not 1 <= len(colors) <= 8 or any(
+                    type(name) is not str or re.fullmatch(r"[a-z][a-z-]{0,15}", name) is None or type(color) is not str
+                    or re.fullmatch(r"#[0-9A-Fa-f]{6}", color) is None for name, color in colors.items()):
+                raise ValueError("ui-mock image face_colors name 1..8 parts of its faces, each #RRGGBB")
+            part["face_colors"] = dict(colors)
+        if not _strip_unset(raw, "face_wear"):                             # what the host's face has on, by name
+            wear = raw["face_wear"]
+            if "faces" not in part or type(wear) is not list or not 1 <= len(wear) <= 4 or len(set(map(str, wear))) != len(wear) \
+                    or any(type(name) is not str or re.fullmatch(r"[a-z][a-z-]{0,15}", name) is None for name in wear):
+                raise ValueError("ui-mock image face_wear names 1..4 different things its faces wear")
+            part["face_wear"] = list(wear)
+        if "art" in part and part.keys() & _MOCK_LINE_ART or part["broken"] and len(part) > 2 + ("text" in part):
+            raise ValueError("ui-mock image shows one of art, line art (lines, dots, faces) or broken")
+    elif kind == "text" and not _strip_unset(raw, "look"):
+        part["look"] = _axis_choice(raw["look"], ("muted", "heading"), "ui-mock text look")
+    elif kind in _MOCK_VALUES:
+        if type(raw["value"]) is not int or not 0 <= raw["value"] <= _MOCK_VALUES[kind]:
+            raise ValueError(f"ui-mock {kind} value must be an integer in 0..{_MOCK_VALUES[kind]}")
+        part["value"] = raw["value"]
+    elif kind == "toggle":
+        part["on"] = _mock_flag(raw, "on")
+    elif kind == "toast":
+        part["tone"] = _mock_tone(raw, kind)
+    elif kind == "field":
+        part["invalid"] = _mock_flag(raw, "invalid")
+    elif kind in ("rows", "nav", "stats", "accordion"):
+        need, more, least, limit = {"rows": (("text",), ("icon", "note"), 1, 5), "nav": ((), ("label", "icon"), 2, 5),
+                                    "stats": (("label", "value"), (), 1, 4),
+                                    "accordion": (("text",), ("open",), 1, 5)}[kind]
+        part["items"] = []
+        for item in _mock_items(raw, limit, least):
+            _figure_fields(item, need, more)
+            entry = {key: _flow_label(item[key], length=120) for key in need}
+            if kind == "nav":
+                entry["label"] = "" if _strip_unset(item, "label") else _flow_label(item["label"], length=120)
+                if not entry["label"] and _strip_unset(item, "icon"):
+                    raise ValueError("ui-mock nav item needs a label or an icon")
+            if "icon" in more:
+                entry["icon"] = _mock_icon(item)
+            if "note" in more:
+                entry["note"] = "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120)
+            if "open" in more:
+                entry["open"] = _mock_flag(item, "open")
+            part["items"].append(entry)
+    elif kind == "gallery":
+        part["columns"] = 2 if _strip_unset(raw, "columns") else raw["columns"]
+        if type(part["columns"]) is not int or not 1 <= part["columns"] <= 4:
+            raise ValueError("ui-mock gallery columns must be an integer in 1..4")
+        part["thumb"] = "image" if _strip_unset(raw, "thumb") else _axis_choice(
+            raw["thumb"], ("image", "handheld"), "ui-mock gallery thumb")
+        part["items"] = []
+        for item in _mock_items(raw, 8):
+            _figure_fields(item, ("title",), ("note", "art", "tone"))
+            part["items"].append({"title": _flow_label(item["title"], length=120),
+                                  "note": "" if _strip_unset(item, "note") else _flow_label(item["note"], length=120),
+                                  "art": _mock_art(item), "tone": _mock_tone(item, kind)})
+    elif kind in ("card", "fab", "canvas"):
+        part["tone"] = _mock_tone(raw, kind)
+        if kind == "canvas":
+            lines = _mock_items(raw, 8, 1, "lines")
+            if any(type(line) is not str or not line or len(line) > 48 for line in lines):
+                raise ValueError("ui-mock canvas lines must be 1..8 strings of at most 48 characters")
+            part["lines"] = [_flow_label(line, length=48) for line in lines]
+    elif kind == "table":
+        rows = _mock_items(raw, 6, 2, "rows")
+        if any(type(row) is not list or not 2 <= len(row) <= 4 or len(row) != len(rows[0]) for row in rows):
+            raise ValueError("ui-mock table rows need the same 2..4 cells each")
+        part["rows"] = [[_flow_label(cell, required=False, length=120) for cell in row] for row in rows]
+    if "selected" in optional:
+        total = part["count"] if kind == "pagination" else len(part["items"])
+        if not _strip_unset(raw, "selected"):
+            selected = raw["selected"]
+            if type(selected) is not int or not 1 <= selected <= total:
+                raise ValueError(f"ui-mock {kind} selected must be an item number in 1..len(items)")
+            part["selected"] = selected
+        elif kind in _MOCK_SELECTED_FIRST:
+            part["selected"] = 1
     return part
+
+
+def _mock_stars(part):
+    return "★" * part["value"] + "☆" * (5 - part["value"])
+
+
+def _mock_marked(part, key=None, mark="（選択中）"):
+    """The items of a part as words, the selected one marked."""
+    return "、".join((item[key] if key else item) + (mark if number == part.get("selected") else "")
+                    for number, item in enumerate(part["items"], 1))
 
 
 def _mock_label(data):
@@ -4661,8 +5068,14 @@ def _mock_label(data):
     words = [data["title"]] + ([data["window_title"]] if "window_title" in data else [])
     for part in data["parts"]:
         kind = part["kind"]
-        if kind in ("text", "bubble", "chip"):
-            words.append(part["text"])
+        if kind == "statusbar":
+            words.append("ステータスバー：" + " ".join([part["time"]] + part.get("icons", [])))
+        elif kind == "appbar":
+            words.append("アプリバー：" + " ".join(
+                [part[key] for key in ("leading", "avatar") if key in part] + [part["title"]]
+                + part.get("actions", [])))
+        elif kind in ("text", "bubble", "chip"):
+            words.append(part["text"] + ("（リアクション：" + part["reaction"] + "）" if "reaction" in part else ""))
         elif kind == "input":
             words.append("入力欄" + ("：" + part["text"] if "text" in part else ""))
         elif kind == "buttons":
@@ -4674,30 +5087,179 @@ def _mock_label(data):
         elif kind == "checklist":
             words.append("、".join(("済：" if item["checked"] else "未：") + item["text"] for item in part["items"]))
         elif kind == "image":
-            words.append("画像" + ("（表示が壊れている）" if part["broken"] else "")
+            words.append("画像" + ("（表示が壊れている）" if part["broken"] else "（線画）" if part.keys() & _MOCK_LINE_ART else "")
                          + ("：" + part["text"] if "text" in part else ""))
+        elif kind == "select":
+            words.append(part.get("text", "選択") + "：" + "、".join(part["items"]))
+        elif kind == "gallery":
+            words.append("カード：" + "、".join(item["title"] + ("（" + item["note"] + "）" if item["note"] else "")
+                                            for item in part["items"]))
+        elif kind in ("tabs", "radio", "nav", "segments"):
+            marked = ("、".join((item["label"] or item["icon"])
+                                + ("（選択中）" if number == part.get("selected") else "")
+                                for number, item in enumerate(part["items"], 1)) if kind == "nav"
+                      else _mock_marked(part))
+            words.append({"tabs": "タブ", "radio": "選択肢", "nav": "ナビ", "segments": "切り替え"}[kind] + "：" + marked)
+        elif kind == "breadcrumb":
+            words.append("現在地：" + " › ".join(part["items"]))
+        elif kind == "stepper":
+            words.append("手順：" + "、".join(
+                item + ("（済）" if number < part["selected"] else "（いま）" if number == part["selected"] else "")
+                for number, item in enumerate(part["items"], 1)))
+        elif kind == "pagination":
+            words.append(f"ページ：{part['selected']}／{part['count']}")
+        elif kind == "toggle":
+            words.append(part["text"] + "：" + ("オン" if part["on"] else "オフ"))
+        elif kind in ("slider", "progress"):
+            words.append(part.get("text", "スライダー" if kind == "slider" else "進み具合") + f"：{part['value']}"
+                         + ("%" if kind == "progress" else ""))
+        elif kind == "rating":
+            words.append(f"評価：{part['value']}／5" + ("：" + part["text"] if "text" in part else ""))
+        elif kind == "toast":
+            words.append("お知らせ：" + part["text"])
+        elif kind == "field":
+            words.append("入力欄 " + part["label"] + "：" + part.get("text", "（空）")
+                         + (("（エラー：" if part["invalid"] else "（") + part["note"] + "）" if "note" in part
+                            else "（エラー）" if part["invalid"] else ""))
+        elif kind == "rows":
+            words.append("一覧：" + "、".join(item["text"] + ("（" + item["note"] + "）" if item["note"] else "")
+                                           for item in part["items"]))
+        elif kind == "table":
+            words.append("表：" + "；".join("、".join(row) for row in part["rows"]))
+        elif kind == "stats":
+            words.append("数値：" + "、".join(item["label"] + " " + item["value"] for item in part["items"]))
+        elif kind == "accordion":
+            words.append("折りたたみ：" + "、".join(item["text"] + ("（開）" if item["open"] else "（閉）")
+                                              for item in part["items"]))
+        elif kind == "card":
+            words.append("カード：" + part["title"]
+                         + ("、" + part["text"] if "text" in part else "")
+                         + ("（" + part["note"] + "）" if "note" in part else "")
+                         + ("、" + part["action"] if "action" in part else ""))
+        elif kind == "fab":
+            words.append("ボタン：" + part["icon"] + (" " + part["label"] if "label" in part else ""))
+        elif kind == "canvas":
+            words.append("キャンバス：" + (part.get("text") or "／".join(part["lines"])))
+        elif kind == "divider" and "text" in part:
+            words.append(part["text"])
     return "／".join(words)
+
+
+def _mock_pattern_markup(part):
+    """The parts that draw a common screen pattern. A state never rests on colour alone: the current tab, step, page
+    and nav item are bold with a bar or a thick ring, a switch says オン or オフ, a wrong field is dashed with ⚠."""
+    esc, kind = html.escape, part["kind"]
+    chosen = lambda number: ' data-mock-selected' if number == part.get("selected") else ''   # noqa: E731
+    text = '<span>' + esc(part["text"]) + '</span>' if "text" in part else ''
+    if kind == "select":
+        return '<div class="aa-mock-selects">' + text + "".join(
+            '<b>' + esc(item) + '<i>▾</i></b>' for item in part["items"]) + '</div>'
+    if kind == "gallery":
+        handheld = part["thumb"] == "handheld"
+        return f'<ul class="aa-mock-gallery" style="--n:{part["columns"]}">' + "".join(
+            f'<li><span class="aa-mock-thumb" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
+            + (' data-mock-handheld>✚' if handheld else '>') + '<em>' + esc(item["art"] or "🖼") + '</em>'
+            + ('<i></i>' if handheld else '') + '</span><b>' + esc(item["title"]) + '</b>'
+            + ('<small>' + esc(item["note"]) + '</small>' if item["note"] else '') + '</li>'
+            for item in part["items"]) + '</ul>'
+    if kind in ("tabs", "segments"):
+        return f'<div class="aa-mock-{kind}">' + "".join(
+            f'<span{chosen(n)}>' + esc(item) + '</span>' for n, item in enumerate(part["items"], 1)) + '</div>'
+    if kind == "radio":
+        return '<ul class="aa-mock-check">' + "".join(
+            '<li>' + ("◉" if n == part.get("selected") else "○") + '<span>' + esc(item) + '</span></li>'
+            for n, item in enumerate(part["items"], 1)) + '</ul>'
+    if kind == "breadcrumb":
+        return '<p class="aa-mock-crumbs">' + "<i>›</i>".join(esc(item) for item in part["items"][:-1]) \
+            + '<i>›</i><b>' + esc(part["items"][-1]) + '</b></p>'
+    if kind == "stepper":
+        return '<ol class="aa-mock-steps">' + "".join(
+            f'<li{chosen(n)}><b>' + ("✓" if n < part["selected"] else str(n)) + '</b>' + esc(item) + '</li>'
+            for n, item in enumerate(part["items"], 1)) + '</ol>'
+    if kind == "pagination":
+        return '<div class="aa-mock-pages"><span>‹</span>' + "".join(
+            f'<span{chosen(n)}>{n}</span>' for n in range(1, part["count"] + 1)) + '<span>›</span></div>'
+    if kind == "toggle":
+        return '<div class="aa-mock-toggle">' + text + ('<b data-mock-on>オン<i></i></b>' if part["on"]
+                                                        else '<b><i></i>オフ</b>') + '</div>'
+    if kind in ("slider", "progress"):
+        return f'<div class="aa-mock-meter">{text}<div class="aa-mock-track" style="--v:{part["value"]}"><i></i>' \
+            + ('<u></u>' if kind == "slider" else '') + f'</div><b>{part["value"]}' \
+            + ('%' if kind == "progress" else '') + '</b></div>'
+    if kind == "rating":
+        return '<p class="aa-mock-rating"><b>' + _mock_stars(part) + '</b>' + esc(part.get("text", "")) + '</p>'
+    if kind == "toast":
+        return f'<div class="aa-mock-toast" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">' \
+            + ('<b>' + esc(part["icon"]) + '</b>' if "icon" in part else '') + text + '</div>'
+    if kind == "field":
+        return '<div class="aa-mock-field"' + (' data-mock-invalid' if part["invalid"] else '') + '><b>' \
+            + esc(part["label"]) + '</b><span>' + esc(part.get("text", "")) + '</span>' \
+            + ('<small>' + ("⚠ " if part["invalid"] else "") + esc(part["note"]) + '</small>' if "note" in part else '') \
+            + '</div>'
+    if kind == "rows":
+        return '<ul class="aa-mock-rows">' + "".join(
+            '<li><b>' + esc(item["icon"]) + '</b><span>' + esc(item["text"]) + '</span>'
+            + ('<small>' + esc(item["note"]) + '</small>' if item["note"] else '') + '<i>›</i></li>'
+            for item in part["items"]) + '</ul>'
+    if kind == "table":
+        return f'<div class="aa-mock-table" style="--n:{len(part["rows"][0])}">' + "".join(
+            '<b>' + esc(cell) + '</b>' for cell in part["rows"][0]) + "".join(
+            '<span>' + esc(cell) + '</span>' for row in part["rows"][1:] for cell in row) + '</div>'
+    if kind == "stats":
+        return '<div class="aa-mock-stats">' + "".join(
+            '<span><b>' + esc(item["value"]) + '</b>' + esc(item["label"]) + '</span>' for item in part["items"]) + '</div>'
+    if kind == "nav":
+        return '<div class="aa-mock-nav">' + "".join(
+            f'<span{chosen(n)}>' + ('<b>' + esc(item["icon"]) + '</b>' if item["icon"] else '') + esc(item["label"])
+            + '</span>' for n, item in enumerate(part["items"], 1)) + '</div>'
+    if kind == "accordion":
+        return '<ul class="aa-mock-fold">' + "".join(
+            ('<li data-mock-open><b>▾</b><span>' + esc(item["text"])
+             + '</span><div class="aa-mock-lines"><i></i><i></i></div></li>' if item["open"]
+             else '<li><b>▸</b><span>' + esc(item["text"]) + '</span></li>') for item in part["items"]) + '</ul>'
+    return '<div class="aa-mock-rule"><i></i>' + (text + '<i></i>' if text else '') + '</div>'
 
 
 def _ui_mock_markup(data):
     """The mock without its style element, so a board or frames can share one copy of _MOCK_CSS."""
     esc = html.escape
-    parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}" role="img" aria-label="'
+    theme = " aa-mock-" + data["theme"] if "theme" in data else ""
+    parts = [f'<figure class="aa-mock aa-mock-{data["chrome"]}{theme}" role="img" aria-label="'
              + esc(_mock_label(data), quote=True) + '">']
-    if data["chrome"] == "window":
-        parts.append('<div class="aa-mock-bar"><span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
-                     + esc(data.get("window_title", "")) + '</div>')
+    bar, dots = esc(data.get("window_title", "")), '<span class="aa-mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+    if data["chrome"] in _MOCK_TITLED:
+        parts.append('<div class="aa-mock-bar">' + {
+            "window": dots + bar, "browser": dots + '<span class="aa-mock-url">' + bar + '</span>',
+            "phone": '<i class="aa-mock-notch" aria-hidden="true"></i>' + bar,
+            "dialog": '<span>' + bar + '</span><b aria-hidden="true">✕</b>'}[data["chrome"]] + '</div>')
+    if data["chrome"] == "handheld":
+        parts.append('<div class="aa-mock-pad" aria-hidden="true">✚</div>')
     parts.append('<div class="aa-mock-body">')
     for part in data["parts"]:
         kind = part["kind"]
         if kind == "text":
-            parts.append('<p>' + esc(part["text"]) + '</p>')
+            parts.append('<p' + (f' class="aa-mock-{part["look"]}"' if "look" in part else '') + '>' + esc(part["text"]) + '</p>')
+        elif kind == "statusbar":
+            parts.append('<div class="aa-mock-statusbar"><b>' + esc(part["time"]) + '</b><span>'
+                         + "".join(esc(item) for item in part.get("icons", [])) + '</span></div>')
+        elif kind == "appbar":
+            parts.append('<div class="aa-mock-appbar">'
+                         + ('<span>' + esc(part["leading"]) + '</span>' if "leading" in part else '')
+                         + ('<span class="aa-mock-avatar">' + esc(part["avatar"]) + '</span>' if "avatar" in part else '')
+                         + '<b>' + esc(part["title"]) + '</b>'
+                         + ('<span class="aa-mock-actions">' + "".join(esc(item) for item in part["actions"]) + '</span>'
+                            if "actions" in part else '') + '</div>')
         elif kind == "bubble":
             right = " data-mock-right" if part["side"] == "right" else ""
-            parts.append(f'<p class="aa-mock-bubble"{right}>' + esc(part["text"]) + '</p>')
+            tone = (f' style="--aa-c:{_BOARD_SOLID[part["tone"]]}" data-mock-tone' if "tone" in part else "")
+            reaction = (' data-mock-reaction><span class="aa-mock-reaction">' + esc(part["reaction"]) + '</span>'
+                        if "reaction" in part else ">")
+            parts.append(f'<p class="aa-mock-bubble"{right}{tone}{reaction}' + esc(part["text"]) + '</p>')
         elif kind == "input":
-            parts.append('<div class="aa-mock-input">' + (esc(part["icon"]) if "icon" in part else "")
-                         + '<span>' + esc(part.get("text", "")) + '</span><i></i></div>')
+            leading = part.get("leading", part.get("icon", ""))
+            parts.append('<div class="aa-mock-input">' + esc(leading)
+                         + '<span>' + esc(part.get("text", "")) + '</span>'
+                         + (esc(part["trailing"]) if "trailing" in part else '<i></i>') + '</div>')
         elif kind == "buttons":
             parts.append('<div class="aa-mock-buttons">' + "".join(
                 f'<span class="aa-mock-btn" style="--aa-c:{_BOARD_SOLID[item["tone"]]}"'
@@ -4717,11 +5279,30 @@ def _ui_mock_markup(data):
         elif kind == "lines":
             parts.append('<div class="aa-mock-lines">' + "<i></i>" * part["count"] + '</div>')
         elif kind == "image":
-            parts.append('<div class="aa-mock-image"' + (' data-mock-broken>✕' if part["broken"] else '>🖼')
+            parts.append('<div class="aa-mock-image"' + (' data-mock-broken>✕' if part["broken"] else
+                                                         '><span class="aa-mock-art">' + esc(part["art"]) + '</span>'
+                                                         if "art" in part else '>' + _mock_line_svg(part)
+                                                         if part.keys() & _MOCK_LINE_ART else '>🖼')
                          + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
-        else:
+        elif kind == "chip":
             parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
-    parts.append('</div></figure>')
+        elif kind == "card":
+            parts.append(f'<div class="aa-mock-card" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><b>'
+                         + esc(part["title"]) + '</b>'
+                         + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else '')
+                         + ('<small>' + esc(part["note"]) + '</small>' if "note" in part else '')
+                         + ('<span>' + esc(part["action"]) + '</span>' if "action" in part else '') + '</div>')
+        elif kind == "fab":
+            parts.append(f'<span class="aa-mock-fab" style="--aa-c:{_BOARD_SOLID[part["tone"]]}">'
+                         + esc(part["icon"]) + (esc(part["label"]) if "label" in part else '') + '</span>')
+        elif kind == "canvas":
+            parts.append(f'<div class="aa-mock-canvas" style="--aa-c:{_BOARD_SOLID[part["tone"]]}"><pre>'
+                         + esc("\n".join(part["lines"])) + '</pre>'
+                         + ('<small>' + esc(part["text"]) + '</small>' if "text" in part else '') + '</div>')
+        else:
+            parts.append(_mock_pattern_markup(part))
+    parts.append('</div>' + ('<div class="aa-mock-keys" aria-hidden="true"><i></i><i></i></div>'
+                             if data["chrome"] == "handheld" else '') + '</figure>')
     return "".join(parts)
 
 
@@ -5047,6 +5628,30 @@ def _panel_html(spec):
             + children + '</div>' + formula + caption + '</figure>')
 
 
+# diagram-diff: two card diagrams and what changed between them, drawn by compare_diagram_figures as one card diagram.
+def _validate_diagram_diff(spec):
+    _figure_fields(spec, ("before", "after"), ("title", "before_label", "after_label"))
+    result = {"before": _validate_diagram_figure(spec["before"]), "after": _validate_diagram_figure(spec["after"])}
+    for key in ("title", "before_label", "after_label"):
+        if key in spec:
+            result[key] = _flow_label(spec[key], length=120)
+    _diagram_diff_figure(result)                       # the comparison's own limits (card layout, sizes) apply here
+    return result
+
+
+def _diagram_diff_figure(data):
+    sides = [{"schema": FIGURE_SCHEMA, "kind": "diagram", "data": data[side]} for side in ("before", "after")]
+    return compare_diagram_figures(*sides, **{key: data[key] for key in ("title", "before_label", "after_label") if key in data})["figure"]
+
+
+def _diagram_diff_html(spec):
+    return _diagram_figure_html(_diagram_diff_figure(_validate_diagram_diff(spec))["data"])
+
+
+def _diagram_diff_text(data, literal, styled):
+    return _diagram_text(_diagram_diff_figure(data)["data"], literal, styled)
+
+
 def validate_figure(spec):
     """Normalize one typed figure; uses existing flow/axis owners."""
     _figure_fields(spec, ("schema", "kind", "data"))
@@ -5068,7 +5673,9 @@ def validate_figure(spec):
                   "terminal": _validate_terminal,
                   "algorithm": _validate_algorithm,
                   "ui-mock": _validate_ui_mock,
-                  "bento": _validate_bento}
+                  "bento": _validate_bento,
+                  "text-art": _validate_text_art,
+                  "diagram-diff": _validate_diagram_diff}
     return {"schema": FIGURE_SCHEMA, "kind": kind,
             "data": validators[kind](spec["data"])}
 
@@ -5122,6 +5729,12 @@ def figure_template(kind):
         return make_figure("ui-mock", title="Untitled mock", parts=[{"kind": "text", "text": "Text"}])
     if kind == "bento":
         return make_figure("bento", title="Untitled bento", cards=[{"id": "card", "label": "Card"}])
+    if kind == "text-art":
+        return make_figure("text-art", art="box", text="Text")
+    if kind == "diagram-diff":
+        return make_figure("diagram-diff", before={"title": "Before", "layout": "cards", "nodes": [{"id": "a", "label": "A"}], "edges": []},
+                           after={"title": "After", "layout": "cards", "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+                                  "edges": [{"source": "a", "target": "b"}]})
     if kind == "set-relation":
         return make_figure("set-relation", title="Untitled relation",
                            a="Set A", b="Set B", relation="intersects")
@@ -5164,7 +5777,9 @@ _FIGURE_HTML = {"flow": flow_html, "axis": axis_html, "checklist": checklist_htm
                 "terminal": _terminal_html,
                 "algorithm": _algorithm_html,
                 "ui-mock": _ui_mock_html,
-                "bento": _bento_html}
+                "bento": _bento_html,
+                "text-art": _text_art_html,
+                "diagram-diff": _diagram_diff_html}
 
 
 # variant="semantic" (spec §24.1): the four kinds that classic draws as div grids, as standard elements instead. The
@@ -5292,6 +5907,7 @@ _HTML_VARIANT = contextvars.ContextVar("ascii_artist_html_variant", default=None
 # here carry no <style>: a flow fragment uses flow_fragment_css, as before.
 _STRIP_CSS_ALL = (_STRIP_CSS, _STRIP_EXTRA_CSS)
 _FIGURE_CSS = {"diagram": (_CARD_DIAGRAM_LINE_CSS, *_STRIP_CSS_ALL),
+               "diagram-diff": (_CARD_DIAGRAM_LINE_CSS, *_STRIP_CSS_ALL),
                "card-board": (_BOARD_CSS, *_STRIP_CSS_ALL, _BOARD_GROUP_CSS, _MOCK_CSS),
                "frames": (_FRAMES_CSS, *_STRIP_CSS_ALL, _MOCK_CSS, _TABS_CSS),
                "chat-scene": (_CHAT_CSS,), "sequence": (_SEQ_CSS, _SEM_CSS), "bits": (_BITS_CSS, _SEM_CSS),
@@ -5918,7 +6534,8 @@ def _set_relation_text(data, literal, styled):
 
 
 # Box corners and sides per chrome: window is rounded with its title bar, note square, plain dashed (as the HTML).
-_MOCK_TEXT_BOX = {"window": "╭╮╰╯─│", "note": "┌┐└┘─│", "plain": "┌┐└┘╌╎"}
+_MOCK_TEXT_BOX = {"window": "╭╮╰╯─│├┤", "note": "┌┐└┘─│├┤", "plain": "┌┐└┘╌╎├┤", "phone": "╭╮╰╯─│├┤",
+                  "browser": "╭╮╰╯─│├┤", "dialog": "╔╗╚╝═║╠╣", "handheld": "╭╮╰╯━┃├┤"}
 
 
 def _ui_mock_text(data, literal, styled, dim):
@@ -5934,11 +6551,21 @@ def _ui_mock_text(data, literal, styled, dim):
     for part in data["parts"]:
         kind = part["kind"]
         if kind == "text":
-            add(literal(part["text"]))
+            add(dim(literal(part["text"])) if part.get("look") == "muted" else literal(part["text"]),
+                _cell_width(literal(part["text"])))
+        elif kind == "statusbar":
+            add(" ".join([literal(part["time"])] + [literal(item) for item in part.get("icons", [])]))
+        elif kind == "appbar":
+            add(" ".join([literal(part[key]) for key in ("leading", "avatar") if key in part]
+                         + [literal(part["title"])] + [literal(item) for item in part.get("actions", [])]))
         elif kind == "bubble":
-            add("「" + literal(part["text"]) + "」", right=part["side"] == "right")
+            text = "「" + literal(part["text"]) + "」" + (" " + literal(part["reaction"]) if "reaction" in part else "")
+            add(styled(text, part["tone"]) if "tone" in part else text, _cell_width(text),
+                right=part["side"] == "right")
         elif kind == "input":
-            add("[ " + (literal(part["icon"]) + " " if "icon" in part else "") + literal(part.get("text", "")) + " ]")
+            leading = part.get("leading", part.get("icon", ""))
+            add("[ " + (literal(leading) + " " if leading else "") + literal(part.get("text", ""))
+                + (" " + literal(part["trailing"]) if "trailing" in part else "") + " ]")
         elif kind == "buttons":
             labels = [("[▶ " if item["mark"] else "[") + literal(item["label"]) + "]" for item in part["items"]]
             add(" ".join(styled(label, item["tone"]) for label, item in zip(labels, part["items"])),
@@ -5954,20 +6581,108 @@ def _ui_mock_text(data, literal, styled, dim):
             for _ in range(part["count"]):
                 add(dim("─" * 12), 12)
         elif kind == "image":
-            add(("[✕]" if part["broken"] else "[▨]") + (" " + literal(part["text"]) if "text" in part else ""))
-        else:
+            if part.keys() & _MOCK_LINE_ART:
+                for row in _mock_line_braille(part):
+                    add(row)
+                if "text" in part:
+                    add(literal(part["text"]))
+            else:
+                add(("[✕]" if part["broken"] else "[" + literal(part.get("art", "▨")) + "]")
+                    + (" " + literal(part["text"]) if "text" in part else ""))
+        elif kind == "chip":
             add("(" + literal(part["text"]) + ")")
-    tl, tr, bl, br, h, v = _MOCK_TEXT_BOX[data["chrome"]]
+        elif kind == "card":
+            add(styled("▌ " + literal(part["title"]), part["tone"]), 2 + _cell_width(literal(part["title"])))
+            if "text" in part:
+                add("  " + literal(part["text"]))
+            if "note" in part or "action" in part:
+                add("  " + " · ".join(literal(part[key]) for key in ("note", "action") if key in part))
+        elif kind == "fab":
+            text = "[" + literal(part["icon"]) + (" " + literal(part["label"]) if "label" in part else "") + "]"
+            add(styled(text, part["tone"]), _cell_width(text), right=True)
+        elif kind == "canvas":
+            for line in part["lines"]:
+                add(styled(literal(line), part["tone"]), _cell_width(literal(line)))
+            if "text" in part:
+                add(literal(part["text"]))
+        elif kind in ("tabs", "nav"):
+            names = [(" ".join(filter(None, (literal(item["icon"]), literal(item["label"]))))) if kind == "nav"
+                     else literal(item) for item in part["items"]]
+            add(" ".join("[" + name + "]" if number == part["selected"] else " " + name + " "
+                         for number, name in enumerate(names, 1)))
+        elif kind == "segments":
+            add(" | ".join("[" + literal(item) + "]" if number == part["selected"] else literal(item)
+                           for number, item in enumerate(part["items"], 1)))
+        elif kind == "select":
+            add((literal(part["text"]) + " " if "text" in part else "")
+                + " ".join("[" + literal(item) + " ▾]" for item in part["items"]))
+        elif kind == "gallery":
+            for item in part["items"]:
+                add("[" + literal(item["art"] or "▨") + "] " + literal(item["title"])
+                    + (" — " + literal(item["note"]) if item["note"] else ""))
+        elif kind == "radio":
+            for number, item in enumerate(part["items"], 1):
+                add(("◉ " if number == part.get("selected") else "○ ") + literal(item))
+        elif kind == "breadcrumb":
+            add(" › ".join(literal(item) for item in part["items"]))
+        elif kind == "stepper":
+            add(" ─ ".join(("(✓) " if number < part["selected"] else f"[{number}] " if number == part["selected"]
+                            else f"({number}) ") + literal(item) for number, item in enumerate(part["items"], 1)))
+        elif kind == "pagination":
+            add("‹ " + " ".join(f"[{number}]" if number == part["selected"] else str(number)
+                                for number in range(1, part["count"] + 1)) + " ›")
+        elif kind == "toggle":
+            add(literal(part["text"]) + (" [オン ●]" if part["on"] else " [○ オフ]"))
+        elif kind in ("slider", "progress"):
+            at = round(part["value"] / 10)
+            gauge = "├" + "─" * at + "●" + "─" * (10 - at) + "┤" if kind == "slider" else "[" + "█" * at + "░" * (10 - at) + "]"
+            add((literal(part["text"]) + " " if "text" in part else "") + gauge + f" {part['value']}"
+                + ("%" if kind == "progress" else ""))
+        elif kind == "rating":
+            add(_mock_stars(part) + (" " + literal(part["text"]) if "text" in part else ""))
+        elif kind == "toast":
+            rest = " " + (literal(part["icon"]) + " " if "icon" in part else "") + literal(part["text"])
+            add(styled("▌", part["tone"]) + rest, 1 + _cell_width(rest))
+        elif kind == "field":
+            add(literal(part["label"]))
+            add("[ " + literal(part.get("text", "")) + " ]")
+            if "note" in part or part["invalid"]:
+                add(("⚠ " if part["invalid"] else "") + literal(part.get("note", "")))
+        elif kind == "rows":
+            for item in part["items"]:
+                add("(" + (literal(item["icon"]) or " ") + ") " + literal(item["text"])
+                    + (" — " + literal(item["note"]) if item["note"] else "") + " ›")
+        elif kind == "table":
+            cells = [[literal(cell) for cell in row] for row in part["rows"]]
+            widths = [max(_cell_width(row[col]) for row in cells) for col in range(len(cells[0]))]
+            for number, row in enumerate(cells):
+                add(" │ ".join(cell + " " * (width - _cell_width(cell)) for cell, width in zip(row, widths)))
+                if not number:
+                    rule = "─┼─".join("─" * width for width in widths)
+                    add(dim(rule), _cell_width(rule))
+        elif kind == "stats":
+            for item in part["items"]:
+                add(literal(item["value"]) + "  " + literal(item["label"]))
+        elif kind == "accordion":
+            for item in part["items"]:
+                add(("▾ " if item["open"] else "▸ ") + literal(item["text"]))
+                if item["open"]:
+                    add("  " + dim("─" * 10), 12)
+        else:
+            rule = "── " + literal(part["text"]) + " ──" if "text" in part else "─" * 12
+            add(dim(rule), _cell_width(rule))
+    tl, tr, bl, br, h, v, left, right = _MOCK_TEXT_BOX[data["chrome"]]
+    titled = data["chrome"] in _MOCK_TITLED
     bar = literal(data.get("window_title", ""))
-    inner = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if data["chrome"] == "window" else []))
+    inner = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if titled else []))
 
     def line(text, shown, right=False):
         gap = " " * (inner - shown)
         return v + " " + (gap + text if right else text + gap) + " " + v
 
     lines = [literal(data["title"]), tl + h * (inner + 2) + tr]
-    if data["chrome"] == "window":
-        lines += [line(bar, _cell_width(bar)), "├" + h * (inner + 2) + "┤"]
+    if titled:
+        lines += [line(bar, _cell_width(bar)), left + h * (inner + 2) + right]
     lines += [line(text, shown, right) for text, shown, right in rows]
     return lines + [bl + h * (inner + 2) + br]
 
@@ -6003,7 +6718,8 @@ _FIGURE_ANSI = {"card-board": _card_board_text, "checklist": _checklist_text, "t
                 "compare": _compare_text, "bits": _bits_text, "sequence": _sequence_text,
                 "chat-scene": _chat_scene_text, "flow": _flow_text,
                 "axis": _axis_text, "panel": _panel_text, "diagram": _diagram_text,
-                "set-relation": _set_relation_text, "ui-mock": _ui_mock_text, "bento": _bento_text}
+                "set-relation": _set_relation_text, "ui-mock": _ui_mock_text, "bento": _bento_text,
+                "text-art": _text_art_text, "diagram-diff": _diagram_diff_text}
 # inner(kind, data) draws a nested, already validated figure with the same helpers (lines, not joined).
 _TERM_EXTRAS = {"terminal": ("strong", "inner"), "grid": ("paint",), "frames": ("inner",), "compare": ("inner",),
                 "chat-scene": ("dim",), "panel": ("inner",), "card-board": ("inner",), "ui-mock": ("dim",), "bento": ("inner",),
@@ -6312,30 +7028,55 @@ def parse_figure(source, *, input_format="json", toon=None):
         if toon is not None:
             raise ValueError("toon applies to TOON input only")
         return parse_figure_json(source)
-    if type(source) not in (str, bytes):
-        raise ValueError("figure input must be UTF-8 TOON")
-    if len(source if type(source) is bytes else source.encode("utf-8")) > AXIS_MAX_INPUT:
-        raise ValueError("figure input exceeds 256KiB")
-    document = (toon if toon is not None else _toon_codec()).loads(source, strict=True)
+    document = _strict_json(source, name="figure", input_format="toon", toon=toon)
     if type(document) is dict and len(document) == 1 and next(iter(document)) in FIGURE_KINDS:
         (kind, data), = document.items()
         document = {"schema": FIGURE_SCHEMA, "kind": kind, "data": data}
     return validate_figure(document)
 
 
-def figure_markdown(spec):
-    """Portable Markdown source for generic future figure requests."""
+def figure_toon(spec, *, toon=None):
+    """📜 The figure as TOON in the fence form parse_figure(..., input_format="toon") reads (its kind as the one key,
+    its data below), refusing a figure that would not read back the same. toon is a codec with toon_format's dumps
+    and loads (default: the vendored vendor/toon_format)."""
     normalized = validate_figure(spec)
-    raw = json.dumps(normalized, ensure_ascii=False, allow_nan=False, indent=2)
-    for char in ("\u0085", "\u2028", "\u2029"):
-        raw = raw.replace(char, "\\u%04x" % ord(char))
+    codec = toon if toon is not None else _toon_codec()
+    try:
+        text = codec.dumps({normalized["kind"]: normalized["data"]})
+        same = parse_figure(text, input_format="toon", toon=codec) == normalized
+    except (ValueError, UnicodeError, RecursionError):
+        same = False
+    if not same:
+        raise ValueError("figure does not round-trip through TOON")
+    return text if text.endswith("\n") or not text else text + "\n"
+
+
+def figure_markdown(spec, *, body="json"):
+    """Portable Markdown source for generic future figure requests: an ascii-figure fence holding the JSON envelope,
+    or with body="toon" the figure_toon fence form (figure_fence_html reads both)."""
+    body = _axis_choice(body, FIGURE_INPUT_FORMATS, "figure fence body")
+    if body == "toon":
+        raw = figure_toon(spec).rstrip("\n")
+        if any(char in raw for char in ("\u0085", "\u2028", "\u2029")):
+            raise ValueError("a TOON fence cannot hold U+0085, U+2028 or U+2029; use body='json'")
+    else:
+        raw = json.dumps(validate_figure(spec), ensure_ascii=False, allow_nan=False, indent=2)
+        for char in ("\u0085", "\u2028", "\u2029"):
+            raw = raw.replace(char, "\\u%04x" % ord(char))
     fence = "\x60" * 3
     return fence + "ascii-figure\n" + raw + "\n" + fence + "\n"
 
 
+def _fence_figure(source):
+    """An ascii-figure fence body: the JSON envelope when it opens with {, otherwise the TOON fence form."""
+    if type(source) in (str, bytes) and source.lstrip()[:1] not in ("{", b"{", "", b""):
+        return parse_figure(source, input_format="toon")
+    return parse_figure_json(source)
+
+
 def figure_fence_html(source):
-    """Optional callback supplied to markdown's generic fence_renderers."""
-    return figure_html(parse_figure_json(source))
+    """Optional callback supplied to markdown's generic fence_renderers (JSON or TOON fence body)."""
+    return figure_html(_fence_figure(source))
 
 
 def figure_fence_renderer(target="html", **options):
@@ -6351,7 +7092,7 @@ def figure_fence_renderer(target="html", **options):
     _check_render_options(target, **{**settings, **options})
 
     def render(source):
-        return figure_render(parse_figure_json(source), target, **options)
+        return figure_render(_fence_figure(source), target, **options)
     return render
 
 
@@ -6472,10 +7213,13 @@ def _cli_flow(args):
     raw = sys.stdin.buffer.read(budget + 1)
     if len(raw) > budget:
         raise ValueError("flow document exceeds byte budget")
-    try:
-        document = json.loads(raw.decode("utf-8"))
-    except RecursionError as exc:
-        raise ValueError("flow JSON nesting is too deep") from exc
+    if args.command == "flow-cards" and args.input_format == "toon":
+        document = _strict_json(raw, name="flow", input_format="toon")
+    else:
+        try:
+            document = json.loads(raw.decode("utf-8"))
+        except RecursionError as exc:
+            raise ValueError("flow JSON nesting is too deep") from exc
     if args.command == "flow-patch":
         return json.dumps(_apply_flow_patch_document(document), ensure_ascii=False,
                           indent=2 if args.pretty else None)
@@ -6516,16 +7260,15 @@ def _cli_figure(args: argparse.Namespace) -> str:
         raise ValueError("--css applies to --format html only")
     if args.variant is not None and args.to != "html":
         raise ValueError("--variant applies to --format html only")
-    try:
-        spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
-    except RuntimeError as exc:  # no TOON codec beside the script: a usage problem, not unreadable input
-        raise ValueError(str(exc)) from exc
+    spec = parse_figure(_cli_figure_bytes(args.input), input_format=args.input_format)
     if args.to == "html":
         return figure_html(spec, css=args.css or "embedded", variant=args.variant or "classic")
     if args.to == "markdown":
-        return figure_markdown(spec)
+        return figure_markdown(spec, body=args.input_format)        # 📜 the fence keeps the language it was written in
     if args.to == "json":
         return json.dumps(spec, ensure_ascii=False, indent=2, allow_nan=False)
+    if args.to == "toon":
+        return figure_toon(spec)
     if args.to == "text":
         return figure_render(spec, "text", **sized)
     if terminal.get("color") != "never" and spec["kind"] not in _FIGURE_ANSI:
@@ -6675,6 +7418,8 @@ def _cli_parser() -> argparse.ArgumentParser:
     preview.add_argument("input", nargs="?", default="-", metavar="FILE",
                          help="UTF-8 JSON file or - for stdin; cache files are paths")
     preview.add_argument("--charset", choices=("unicode", "ascii"), default="unicode")
+    preview.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
+                         help="📥 source format (default: %(default)s)")
     preview.add_argument("--figure", action="store_true",
                          help="also check the existing typed-figure contract before emitting the preview")
     axis = commands.add_parser("axis-chart", help="draw a strict JSON number-line as static SVG HTML", allow_abbrev=False)
@@ -6684,12 +7429,14 @@ def _cli_parser() -> argparse.ArgumentParser:
     figure.add_argument("input", nargs="?", default="-", metavar="FILE",
                         help="JSON or TOON source, - reads stdin; cache files are paths")
     target = figure.add_mutually_exclusive_group()
-    target.add_argument("--format", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
-                        help="output format (default: %(default)s); --to is an alias")
-    target.add_argument("--to", dest="to", choices=("html", "ansi", "text", "json", "markdown"), default="html",
-                        help=argparse.SUPPRESS)
+    outputs = ("html", "ansi", "text", "json", "toon", "markdown")
+    target.add_argument("--format", dest="to", choices=outputs, default="html",
+                        help="output format (default: %(default)s; toon is the fence form --input-format toon reads); "
+                             "--to is an alias")
+    target.add_argument("--to", dest="to", choices=outputs, default="html", help=argparse.SUPPRESS)
     figure.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
-                        help="source format (default: %(default)s); toon needs the vendored codec")
+                        help="source format (default: %(default)s); toon needs the vendored codec, "
+                             "and 📜 --format markdown then writes the TOON fence body")
     figure.add_argument("--color", choices=("auto", "always", "never"),
                         help="ansi only; auto reads NO_COLOR, FORCE_COLOR, TERM and the TTY (default: always, 16 colours)")
     figure.add_argument("--color-depth", choices=_RENDER_COLOR_DEPTHS,
@@ -6711,10 +7458,15 @@ def _cli_parser() -> argparse.ArgumentParser:
     comparison.add_argument("--title", default="Diagram comparison")
     comparison.add_argument("--before-label", default="Before")
     comparison.add_argument("--after-label", default="After")
-    scratch = commands.add_parser("figure-template", help="create a valid scratch JSON figure", allow_abbrev=False)
+    scratch = commands.add_parser("figure-template", help="create a valid scratch JSON or TOON figure",
+                                  allow_abbrev=False)
     scratch.add_argument("kind", choices=FIGURE_KINDS)
+    scratch.add_argument("--format", dest="template_format", choices=FIGURE_INPUT_FORMATS, default="json",
+                         help="📤 output format (default: %(default)s)")
     cards = commands.add_parser("flow-cards", help="render bounded JSON cards from stdin", allow_abbrev=False)
     cards.add_argument("--format", choices=("html", "fragment", "mermaid", "markdown"), default="html",help="full page, HTML fragment, Mermaid, or ascii-flow Markdown (default: %(default)s)")
+    cards.add_argument("--input-format", choices=FIGURE_INPUT_FORMATS, default="json",
+                       help="📥 stdin format (default: %(default)s)")
     cards.add_argument("--theme", choices=FLOW_THEMES, default="github-like",help="color theme (default: %(default)s)")
     cards.add_argument("--asset-base", default=".",help="local path prefix for linked assets (default: %(default)s)")
     cards.add_argument("--no-embed-css", action="store_true",help="link the stylesheet instead of embedding it")
@@ -6738,9 +7490,11 @@ def main(argv: Iterable[str] | None = None) -> int:
             text = generate(args.size, args.char)
         elif args.command == "json-tree":
             text = json_tree(_cli_figure_bytes(args.input), charset=args.charset,
-                             validator=validate_figure if args.figure else None)
+                             validator=validate_figure if args.figure else None, input_format=args.input_format)
         elif args.command == "figure-template":
-            text = json.dumps(figure_template(args.kind), ensure_ascii=False, indent=2)
+            spec = figure_template(args.kind)
+            text = figure_toon(spec) if args.template_format == "toon" else json.dumps(spec, ensure_ascii=False,
+                                                                                         indent=2)
         elif args.command == "figure":
             text = _cli_figure(args)
             _enable_windows_vt(text, sys.stdout)
@@ -6798,7 +7552,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     except OSError as exc:
         print(f"ascii_artist.py: error: {exc.strerror or exc}: {exc.filename}", file=sys.stderr)
         return 1
-    except (ValueError, TypeError, KeyError) as exc:
+    except (ValueError, TypeError, KeyError, RuntimeError) as exc:  # RuntimeError: no TOON codec beside the script
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"
