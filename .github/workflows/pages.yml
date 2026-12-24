@@ -1,6 +1,6 @@
 name: Pages
 
-# 📚 Like Ironmate and DRAgoWing, this repository's Pages is its usage guide (docs/guide.page.json, with 📚 機能全一覧
+# 📚 Like Ironmate and DRAgoWing, this repository's Pages is its usage guide (docs/guide.page.toon, with 📚 機能全一覧
 # read from the package catalog); only `guide` deploys, and only from main. The stub page, diagnostics and portable
 # execution pages are what the README's 🎞️ GIF records: `evidence` builds them on a main push, and `build` runs the
 # same commands on a pull request (the portfolio no longer builds them), so a change that breaks them fails first.
@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "docs/guide.page.json"
+      - "docs/guide.page.toon"
       - "docs/assets/makimono-*.png"
       - "makimonolib/**"
       - "vendor/**"
@@ -16,7 +16,7 @@ on:
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
-      - "docs/guide.page.json"
+      - "docs/guide.page.toon"
       - "docs/assets/makimono-*.png"
       - "makimonolib/**"
       - "vendor/**"
@@ -74,7 +74,7 @@ jobs:
     uses: myon-bioinformatics/myon-bioinformatics/.github/workflows/reusable-pages-static.yml@main
     with:
       artifact_path: _site
-      guide_page: docs/guide.page.json
+      guide_page: docs/guide.page.toon
       # guide_brand is an id in the CaChereCyCle icon store (`<brand>.icon`, `<brand>.favicon`), not a project
       # name: the pinned CaChereCyCle commit in the reusable workflow carries `MAKIMONO.icon` and `MAKIMONO.favicon`.
       guide_brand: MAKIMONO

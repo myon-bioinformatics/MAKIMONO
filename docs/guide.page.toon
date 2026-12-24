@@ -1,0 +1,64 @@
+schema: pswb-page/1
+title: 🧪 MAKIMONO 利用ガイド
+theme: auto
+description: Open WebUI・LibreChat が共通で使うMCPサーバーと検証ラボの利用ガイド。
+icon: ./icon.png
+favicon: ./favicon.png
+blocks[3]:
+  - type: badges
+    items[4]: 📦 共通MCPサーバー,🐍 Python 3.12+,📦 fastmcp>=4.1.3,🔌 Streamable HTTP
+  - type: tabs
+    id: guide
+    tabs[3]:
+      - label: 🧩 機能一覧
+        blocks[3]:
+          - type: section
+            title: 📥 取得
+            blocks[2]{type,text}:
+              text,リポジトリを取得し、uvで固定済みの依存を使います。
+              output,"git clone https://github.com/myon-bioinformatics/MAKIMONO.git\ncd MAKIMONO"
+          - type: section
+            title: ▶️ 実行
+            blocks[2]:
+              - type: card
+                title: Open WebUI・LibreChat 共通
+                text: 起動後、クライアントから接続してツール一覧を確認します。
+                blocks[1]{type,text}:
+                  output,"$ uv run --locked python -m makimono\n# 🔌 http://127.0.0.1:8000/mcp（Streamable HTTP）"
+              - type: card
+                title: 🌐 別のコンテナ・VM から
+                text: 外から繋ぐときは待ち受けを広げます。
+                blocks[1]{type,text}:
+                  output,$ MCP_HOST=0.0.0.0 uv run --locked python -m makimono
+          - type: section
+            title: 🧭 ブラウザで開く
+            blocks[2]:
+              - type: text
+                text: ポートフォリオの 💬 横断チャットで /mcp と打つと、MAKIMONO の Wikipedia・PokéAPI などのツールを呼べます（/mcp log で呼び出しの記録）。🧪 検証の結果は CI の Actions に。
+              - type: links
+                items[2]{label,href}:
+                  💬 横断チャットの 🔌 /mcp,"https://myon-bioinformatics.github.io/tools/#chat"
+                  🧪 CI の Actions,"https://github.com/myon-bioinformatics/MAKIMONO/actions/workflows/ci.yml"
+      - label: 🔬 検証ガイド
+        blocks[1]:
+          - type: runbook
+            id: verify
+            books[1]:
+              - label: ⚡ そのまま
+                intro: 📋 コピーして手元で試し、結果を記録できます。🤖 の手順は、Pages の公開で実際に動かした結果も載ります。
+                runbook:
+                  key: makimono/verify
+                  steps[1]{id,title,command,run}:
+                    budget,🧮 予算つき圧縮の比較,PYTHONPATH=. python3 -S -m makimonolib.budget_compression --help,true
+      - label: 🎞 GIF デモ
+        blocks[1]{type,text,muted}:
+          text,🎞 動く様子はポートフォリオの実験室にあります。,true
+  - type: section
+    title: 🔗 リンク
+    blocks[1]:
+      - type: links
+        items[4]{label,href}:
+          📦 リポジトリ,"https://github.com/myon-bioinformatics/MAKIMONO"
+          🗺️ MAKIMONO の全体図（提供元・実行環境・利用先）,"https://github.com/myon-bioinformatics/MAKIMONO/blob/main/docs/assets/makimono-concept.png"
+          📄 ツールカタログ,"https://github.com/myon-bioinformatics/MAKIMONO/blob/main/makimonolib/catalog.py"
+          🧭 ポートフォリオ,"https://myon-bioinformatics.github.io/#projects"
