@@ -57,15 +57,15 @@
         "figure_fence_text",
         "figure_markdown"
       ],
-      "commit": "bf94e12d67bb5c53d21285b0cee531e462d0f2f0",
+      "commit": "3861a924c238c41ddfd065c91294e4e6f107899e",
       "files": [
         {
           "path": "dragowing.py",
-          "blob_sha": "9dd44081b49b98808a62fd1974bacce1e01cfc78"
+          "blob_sha": "ce1d592dc7d574d331f3f0a6c0f459297cb63f1e"
         },
         {
           "path": "dragolib/static_svg.py",
-          "blob_sha": "fdbe3f3f16ac0c38bd96304827c822ff800c617b"
+          "blob_sha": "7ccc46c5fbb8270918273b9e0af6c626bcfca6a0"
         },
         {
           "path": "dragolib/__init__.py",
@@ -85,7 +85,7 @@
         },
         {
           "path": "vendor/ironmate/ironlib/json_structure.py",
-          "blob_sha": "d51e060954ec669b344a874d94d4b55c4b48237d"
+          "blob_sha": "4182ae8f18056d0fa2d4f3a898065d3ceb9d9ed5"
         },
         {
           "path": "vendor/pythdragoras/pythlib/finite_partition.py",
