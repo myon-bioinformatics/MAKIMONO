@@ -991,7 +991,7 @@ def test_pokemon_spec_is_the_panel_s_only_consumer_data() -> None:
 def test_pages_publishes_the_guide_alone():
     # 📚 The only Pages publisher is pages.yml, and it publishes the usage guide alone (like Ironmate and DRAgoWing).
     pages = (ROOT / '.github/workflows/pages.yml').read_text()
-    assert 'guide_page: docs/guide.page.json' in pages and 'guide_dir' not in pages and 'actions/deploy-pages' not in pages
+    assert 'guide_page: docs/guide.page.toon' in pages and 'guide_dir' not in pages and 'actions/deploy-pages' not in pages
     assert 'uv run --locked --only-group pages python -m makimonolib.stub_front pages --out site/tools' in pages and 'docker' not in pages.lower()
 
 
