@@ -554,10 +554,11 @@ belong to ExcelJS. Site-specific UI and file selection stay with PSWB/consumers.
 
 ### Plotly: `plotly.js`, the official full bundle (minified) as ESM
 
-DRAgoWing's current Python `plotly_min` serializes the native Plotly figure
-schema and draws its own stdlib SVG subset. It is not Plotly.js. Keep that
-Python provider; serve the full upstream Plotly.js 4.1.2 minified browser
-distribution as a single ES module named `plotly.js` instead of adopting
+DRAgoWing's Python `static_svg` (DRAgoWing's own stdlib static SVG renderer)
+serializes the native Plotly figure schema and draws its own stdlib SVG
+subset. It is not Plotly.js. Keep that Python provider; serve the full
+upstream Plotly.js 4.1.2 minified browser distribution as a single ES module
+named `plotly.js` instead of adopting
 another Python chart engine. `plotly.js` here is the official full Plotly.js
 bundle, minified (公式の全部入りを圧縮したもの: upstream `dist/plotly.min.js`,
 the same bytes as npm `plotly.js-dist-min@4.1.2`, all 47 trace types), not the
@@ -1133,7 +1134,7 @@ The canonical production roles stay separate:
   and the existing Tone playback remain the music computation and sound.
 - [Ironmate MusicXML](https://github.com/myon-bioinformatics/Ironmate/blob/6beac7b30aa6f20ca0962ddbf903d5cf2aec04a5/ironlib/music_xml.py)
   owns score serialization; OSMD supplies only browser notation rendering.
-- [DRAgoWing GIF](https://github.com/myon-bioinformatics/DRAgoWing/blob/afab3a643109ac9e127a0000ad46c384523cc1b0/draglib/gif.py)
+- [DRAgoWing GIF](https://github.com/myon-bioinformatics/DRAgoWing/blob/bf94e12d67bb5c53d21285b0cee531e462d0f2f0/dragolib/gif.py)
   retains the existing Python renderer; gifenc serves the browser-only
   Canvas-to-GIF path. Use native Canvas for static images and existing
   animation modules for frames. Mediabunny provides file packaging, not
