@@ -349,11 +349,11 @@ def test_named_entry_module_contract():
 
 def test_static_entry_module_contract():
     specifiers = {"./exceljs.mjs": ("Workbook",),
-                  "./plotly.min.mjs": {"default": "Plotly", "newPlot": "newPlot", "a-b": "alias"}}
+                  "./plotly.js": {"default": "Plotly", "newPlot": "newPlot", "a-b": "alias"}}
     body = "export const result = input;"
     source = entry_module(specifiers, body, data={"text": "日本語</script>🧬"})
     assert source.startswith('import { Workbook } from "./exceljs.mjs";\n'
-                             'import { default as Plotly, newPlot, "a-b" as alias } from "./plotly.min.mjs";\n')
+                             'import { default as Plotly, newPlot, "a-b" as alias } from "./plotly.js";\n')
     assert "await load" not in source and "</script>" not in source
     assert source.endswith(body + "\n")
     assert "</script>" not in entry_module({"./</script>.mjs": {"</script>": "safe"}}, "")
@@ -550,13 +550,13 @@ def test_real_browser_modules(tmp_path, observe_module):
     for name in ("tone-studio.min.js", "tone-studio.LICENSE.txt", "tone-studio.build.json",
                  "shiki.mjs", "shiki.LICENSE.txt", "shiki.build.json",
                  "exceljs.mjs", "exceljs.LICENSE.txt", "exceljs.build.json",
-                 "plotly.min.mjs", "plotly.LICENSE.txt", "plotly.build.json",
+                 "plotly.js", "plotly.LICENSE.txt", "plotly.build.json",
                  "mermaid.min.mjs", "mermaid.LICENSE.txt", "mermaid.build.json"):
         assert (output / name).read_bytes() == (repeat / name).read_bytes(), name
     for stem, filename, field in [
         ("tone-studio", "tone-studio.min.js", "subset"), ("shiki", "shiki.mjs", "bundle"),
         ("exceljs", "exceljs.mjs", "bundle"),
-        ("plotly", "plotly.min.mjs", "bundle"), ("mermaid", "mermaid.min.mjs", "bundle"),
+        ("plotly", "plotly.js", "bundle"), ("mermaid", "mermaid.min.mjs", "bundle"),
     ]:
         receipt = json.loads((output / (stem + ".build.json")).read_text())
         data = (output / filename).read_bytes()
@@ -869,7 +869,7 @@ window.receipt = {observations, invalid, document_width: document.documentElemen
 
 
 def check_plotly_browser(output, observe_module):
-    bundle = (output / "plotly.min.mjs").read_bytes()
+    bundle = (output / "plotly.js").read_bytes()
     traces = [
         {"type": "scatter", "x": ["一", "二"], "y": [2, 4]},
         {"type": "bar", "x": ["一", "二"], "y": [2, 4]},
@@ -885,7 +885,7 @@ def check_plotly_browser(output, observe_module):
                          [{"type": "bar", "y": [3, 5, 8]}], js.layout, js.config)),
         await_(js.react(js.root, [{"type": "bar", "y": [8, 5, 3]}], js.layout, js.config)),
     ]
-    source = entry_module({"./plotly.min.mjs": {"default": "Plotly", "newPlot": "newPlot",
+    source = entry_module({"./plotly.js": {"default": "Plotly", "newPlot": "newPlot",
                                                "react": "react", "purge": "purge", "renderFigure": "renderFigure"},
                            "./exceljs.mjs": ("Workbook",)}, body,
         data={"traces": traces, "sheet": "測定値", "row": [3, 5]}, consts={
@@ -966,7 +966,7 @@ window.receipt = {version: Plotly.version, types: observations, updated: [...roo
                   document_width: document.documentElement.scrollWidth};
 """
 
-    evidence = observe_module(output, ("plotly.min.mjs", "exceljs.mjs"), source,
+    evidence = observe_module(output, ("plotly.js", "exceljs.mjs"), source,
         '<main id="chart" aria-label="Plotly chart"></main>', "#chart{width:100%;min-width:0}")
     for observed in evidence:
         assert observed["version"] == "4.1.2"
@@ -1579,7 +1579,7 @@ def _observe_module(output, module, source, markup, css="", *, browser_for, soft
                     addEventListener("error", e => { window.__makimonoModuleError = e.message || String(e.target?.src || "resource error"); }, true);
                     addEventListener("unhandledrejection", e => { window.__makimonoModuleError = String(e.reason); });
                 """)
-                if "plotly.min.mjs" in names and width == 1280 and theme == "github-like":
+                if "plotly.js" in names and width == 1280 and theme == "github-like":
                     page.add_init_script("""
                         globalThis.__makimonoPriorPlotly = {marker: 17};
                         Object.defineProperty(globalThis, "Plotly", {

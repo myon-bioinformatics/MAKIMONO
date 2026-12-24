@@ -656,6 +656,8 @@ export default ExcelJS;
 export const Workbook = ExcelJS.Workbook;
 """,
     },
+    # 📈 plotly.js = the official full Plotly.js bundle, minified (公式の全部入りを圧縮したもの: upstream
+    # dist/plotly.min.js 4.1.2, all 47 trace types), as one closed ES module. Not the unminified upstream source.
     "plotly": {
         "origin": {"source": None, "repository": "plotly/plotly.js", "license": "MIT",
                    "ref": "bea2af3a45cc1b8753120b00f7f719f03e6ae528"},
@@ -663,7 +665,7 @@ export const Workbook = ExcelJS.Workbook;
                   "plotly-license": ("LICENSE", "assets/plotly/LICENSE")},
         "git_blobs": {"plotly": "4619cea89acb93064feb7cacca19798b352a7b77",
                       "plotly-license": "13ffac3c942fd6f6e8af7d4e58860bb306db3e2f"},
-        "output": "plotly.min.mjs", "exports": ("default", "newPlot", "react", "purge", "renderFigure"),
+        "output": "plotly.js", "exports": ("default", "newPlot", "react", "purge", "renderFigure"),
         "entry": """// The verified upstream UMD explicitly writes window.Plotly even under CommonJS.
 // esbuild resolves this literal require into the closed browser module, synchronously.
 const priorPlotly = Object.getOwnPropertyDescriptor(globalThis, 'Plotly');
