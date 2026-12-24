@@ -57,15 +57,15 @@
         "figure_fence_text",
         "figure_markdown"
       ],
-      "commit": "dc89355af896c448bef267183315c05bb9ad56b1",
+      "commit": "225e4b1a2fb7029cf5bb4bf3da67254464fed82d",
       "files": [
         {
           "path": "dragowing.py",
-          "blob_sha": "6d2a5cddb1b25510dd3f6c88933aa4b5c97d22f3"
+          "blob_sha": "9805855707dc80234cc2d5ed71017f5907dcc6d6"
         },
         {
-          "path": "vendor/tools/stdlib_min/plotly_min.py",
-          "blob_sha": "dad65f674893d268b2bd494932c4460e0472e876"
+          "path": "draglib/plotly_min.py",
+          "blob_sha": "4bb1947f154d1c5873804f0fc8bb6f2e45c80bc6"
         },
         {
           "path": "draglib/__init__.py",
@@ -77,7 +77,7 @@
         },
         {
           "path": "vendor/cli_args/cli_args.py",
-          "blob_sha": "8448807990a7dab5db9df4a0d2e94318b78fd3d5"
+          "blob_sha": "d479b5619e153cacf389407c0834ed4b9f524620"
         },
         {
           "path": "vendor/sakanalytics/metrics.py",
@@ -85,7 +85,19 @@
         },
         {
           "path": "vendor/ironmate/ironlib/json_structure.py",
-          "blob_sha": "6abbe1ad66696ab24b822cde561f59ccc969217d"
+          "blob_sha": "d51e060954ec669b344a874d94d4b55c4b48237d"
+        },
+        {
+          "path": "vendor/pythdragoras/pythlib/finite_partition.py",
+          "blob_sha": "540d845af8eeae66ab6c4fb5c0efaa5d6b6d9b5a"
+        },
+        {
+          "path": "vendor/ssislib/spatial_paths.py",
+          "blob_sha": "b137e8f9e9e53e45082c941de7da12ae49c877e9"
+        },
+        {
+          "path": "vendor/markdown/markdown.py",
+          "blob_sha": "5bebf0777c9aae348838ceaa964db44b48773bc7"
         }
       ]
     },
