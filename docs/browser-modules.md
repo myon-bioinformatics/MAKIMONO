@@ -360,7 +360,7 @@ traces = [{"type": "bar", "y": [3, 5, 8]}]
 layout = {"title": {"text": "測定結果"}}
 
 source = entry_module(
-    {"./plotly.min.mjs": ("newPlot",)},
+    {"./plotly.js": ("newPlot",)},
     await_(js.newPlot(root, traces, layout)),
 )
 ```
@@ -391,7 +391,7 @@ from makimono import await_, entry_module, js, new
 
 source = entry_module(
     {"./exceljs.mjs": ("Workbook",),
-     "./plotly.min.mjs": ("newPlot",)},
+     "./plotly.js": ("newPlot",)},
     await_(js.newPlot(js.root, [{"type": "bar", "y": js.values}], js.layout)),
     data={"sheet": "測定値", "values": [3, 5]},
     consts=dict(
@@ -447,7 +447,7 @@ code-generation path.
 from makimono import await_, entry_module, js
 
 source = entry_module(
-    {"./plotly.min.mjs": ("newPlot",)},
+    {"./plotly.js": ("newPlot",)},
     await_(js.newPlot(
         js.document.getElementById("chart"),
         [{"type": "bar", "y": [3, 5, 8]}],
@@ -552,13 +552,19 @@ a formula evaluator, or a Python-specific wrapper. Browser callers can use
 `const {Workbook} = await import("./exceljs.mjs")`. The workbook operations
 belong to ExcelJS. Site-specific UI and file selection stay with PSWB/consumers.
 
-### Plotly: official full minified distribution as ESM
+### Plotly: `plotly.js`, the official full bundle (minified) as ESM
 
 DRAgoWing's current Python `plotly_min` serializes the native Plotly figure
 schema and draws its own stdlib SVG subset. It is not Plotly.js. Keep that
 Python provider; serve the full upstream Plotly.js 4.1.2 minified browser
-distribution as a single `plotly.min.mjs` instead of adopting another
-Python chart engine. The full distribution is intentional: the existing
+distribution as a single ES module named `plotly.js` instead of adopting
+another Python chart engine. `plotly.js` here is the official full Plotly.js
+bundle, minified (公式の全部入りを圧縮したもの: upstream `dist/plotly.min.js`,
+the same bytes as npm `plotly.js-dist-min@4.1.2`, all 47 trace types), not the
+unminified upstream source. It is an ES module with a `.js` extension: browsers
+load it by `<script type="module">`/`import` (GitHub Pages serves `.js` as
+`text/javascript`), and Node loads it as ESM by syntax detection unless the
+nearest `package.json` declares `"type": "commonjs"`. The full distribution is intentional: the existing
 consumers also use Sankey, waterfall, heatmap and 3D traces, which a basic
 partial bundle would not preserve.
 
@@ -571,7 +577,7 @@ python -S tools/build/browser-modules/build.py plotly /tmp/assets --adopt-tool "
 
 The builder checks the independently pinned original Git blobs as well as
 the js-adopt receipt, then delegates ESM conversion/minification to the
-existing pinned esbuild. It emits `plotly.min.mjs`, `plotly.LICENSE.txt`
+existing pinned esbuild. It emits `plotly.js`, `plotly.LICENSE.txt`
 and `plotly.build.json`. Python does not need Node to construct an entry:
 
 ```python
@@ -580,7 +586,7 @@ from makimono import await_, entry_module, js
 figure = {"data": [{"type": "scatter", "x": [1, 2], "y": [3, 5]}],
           "layout": {"title": {"text": "測定値"}}}
 source = entry_module(
-    {"./plotly.min.mjs": ("newPlot",)},
+    {"./plotly.js": ("newPlot",)},
     await_(js.newPlot(js.document.getElementById("chart"),
                       js.input.data, js.input.layout)),
     data=figure,
