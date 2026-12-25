@@ -69,3 +69,12 @@ Pins and hashes: `vendor.lock.json` entry `vendor/fleet_check.py`.
 
 The strict stdlib-only `shared/llama_tokenizer.py` from [TalkCompress](https://github.com/myon-bioinformatics/TalkCompress/blob/bb4a83390a0dfe0d27ea603b92e65839ec180d0e/shared/llama_tokenizer.py)
 is locked at `src/makimono/_llama_tokenizer.py`, beside its MIT license. This destination is inside the installed package so source checkouts and wheels import the same locked bytes without a runtime loader or additional dependency. The budget CLI and paired comparison share the same payload counter; invalid token IDs never become successful counts. Previously recorded experiments are unchanged.
+
+# Vendored TOON reader (`vendor/ironmate/`)
+
+Ironmate's `ironlib/json_structure.py` (`parse_toon`, `dump_toon`) with the pinned
+`toon-format/toon-python` codec it loads from `vendor/ironmate/toon_format/`. Checkout
+scripts and tests read the 📜 TOON fixture originals (`fixtures/antipatterns/catalog.toon`,
+`fixtures/budget_compression/models.toon`) through `makimonolib.vendor_support.json_structure()`.
+
+Pins and hashes: `vendor.lock.json` entries under `vendor/ironmate/` and `vendor/Ironmate-LICENSE`.

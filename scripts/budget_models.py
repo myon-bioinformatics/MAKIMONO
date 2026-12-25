@@ -5,12 +5,13 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from makimonolib.model_prepare import prepare_model_file
+from makimonolib.vendor_support import json_structure
 
-CATALOG = Path('fixtures/budget_compression/models.json')
+CATALOG = Path('fixtures/budget_compression/models.toon')
 
 
 def select_models(choice):
-    models = json.loads(CATALOG.read_text())
+    models = json_structure().parse_toon(CATALOG.read_bytes())
     if choice == 'all':
         return list(models)
     if choice not in models:
@@ -19,7 +20,7 @@ def select_models(choice):
 
 
 def prepare(choice, dest):
-    model = json.loads(CATALOG.read_text())[choice]
+    model = json_structure().parse_toon(CATALOG.read_bytes())[choice]
     receipt_path = dest.with_suffix('.gguf.provenance.json')
     receipt_path.unlink(missing_ok=True)
     prepare_model_file(model['url'], dest, sha256=model['sha256'], size=model['bytes'])

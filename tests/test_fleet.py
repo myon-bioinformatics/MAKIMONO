@@ -52,9 +52,10 @@ def test_pysaiyanweboo_is_one_pin_and_not_vendored():
 # Retired upstream source paths must not remain in the vendor lock.
 
 def test_ironmate_sources_are_not_locked_anymore():
+    # 📜 Only Ironmate's TOON reader (and its LICENSE) is locked; the retired metadata generator stays out.
     entries = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))["files"]
-    ironmate = [e for e in entries if e["repository"] == "myon-bioinformatics/Ironmate"]
-    assert ironmate == []
+    ironmate = {e["source"] for e in entries if e["repository"] == "myon-bioinformatics/Ironmate"}
+    assert ironmate == {"ironlib/json_structure.py", "LICENSE"}
 
 
 # ═══ · vendor automation ════════════════════════════════════════════════════════════
@@ -93,6 +94,11 @@ def test_vendor_lock_lists_expected_sources():
         ("myon-bioinformatics/PySaiyanWeBoo", "tests/fixtures/source/ditto.json", "fixtures/pokeapi/ditto.json"),
         ("myon-bioinformatics/PySaiyanWeBoo", "tests/fixtures/source/pokeapi.spec.json", "fixtures/pokeapi/pokeapi.spec.json"),
         (fleet.PARENT, "tests/fixtures/lean/lean-toolchain", "formal/lean-toolchain"),
+        ("myon-bioinformatics/Ironmate", "ironlib/json_structure.py", "vendor/ironmate/ironlib/json_structure.py"),
+        ("myon-bioinformatics/Ironmate", "LICENSE", "vendor/Ironmate-LICENSE"),
+        *(("toon-format/toon-python", f"src/toon_format/{name}", f"vendor/ironmate/toon_format/{name}")
+          for name in ("__init__.py", "_api.py", "_decoder.py", "_encoder.py", "_errors.py", "_text.py")),
+        ("toon-format/toon-python", "LICENSE", "vendor/ironmate/toon_format/LICENSE"),
     }
     actual = {(e["repository"], e["source"], e["destination"]) for e in lock["files"]}
     assert actual == expected

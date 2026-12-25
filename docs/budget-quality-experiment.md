@@ -294,7 +294,7 @@ Selector values used by the removed workflow:
 | `lfm3-1.7b` | Q4_K_M | 1.10 GB | Observe candidate quality |
 | `all` | Seven separate jobs | — | Maximum three jobs at once |
 
-[models.json](../fixtures/budget_compression/models.json) records official publisher
+[models.toon](../fixtures/budget_compression/models.toon) (📜 TOON original) records official publisher
 repositories, immutable revisions, SHA-256 and byte sizes. Download and cache-hit
 verification are identical. The shared image is now official llama.cpp **b12004**,
 commit `3c809f44383bcebc318b8cddd8c6d11aaa861e9b`, pinned by OCI digest to support

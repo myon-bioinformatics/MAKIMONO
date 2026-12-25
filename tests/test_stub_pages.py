@@ -37,7 +37,7 @@ from makimonolib.stub_front import (
 )
 
 
-from makimonolib.vendor_support import load_cli_args
+from makimonolib.vendor_support import json_structure, load_cli_args
 
 
 _cli_args = load_cli_args()
@@ -1507,13 +1507,14 @@ def test_vendored_markdown_and_assistant_replace_input_nul(source, expected):
 
 # ═══ · antipatterns ══════════════════════════════════════════════════════════════════════════════════════
 
-CATALOG = Path(__file__).resolve().parents[1] / "fixtures" / "antipatterns" / "catalog.yaml"
+CATALOG = Path(__file__).resolve().parents[1] / "fixtures" / "antipatterns" / "catalog.toon"
 
 
 def test_catalog_lists_every_known_id() -> None:
-    text = CATALOG.read_text(encoding="utf-8")
-    for antipattern_id in sorted(KNOWN_IDS):
-        assert f"id: {antipattern_id}" in text, antipattern_id
+    catalog = json_structure().parse_toon(CATALOG.read_bytes())
+    ids = [row["id"] for row in catalog["antipatterns"]]
+    assert len(ids) == len(set(ids))
+    assert KNOWN_IDS <= set(ids), sorted(KNOWN_IDS - set(ids))
 
 
 def test_classify_pass_when_mcp_and_ui_agree() -> None:

@@ -97,7 +97,7 @@ contract is a hard assertion. Selectors, OWUI twins (`#chat-input` /
 and are driven by `python -m makimonolib.chat_ui`.
 
 Whether MCP actually ran is classified afterwards
-(`makimonolib/antipatterns.py` + `fixtures/antipatterns/catalog.yaml`):
+(`makimonolib/antipatterns.py` + `fixtures/antipatterns/catalog.toon`):
 
 | Verdict | Meaning |
 | --- | --- |
