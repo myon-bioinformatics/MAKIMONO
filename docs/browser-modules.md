@@ -1145,6 +1145,7 @@ required codec on the actual browser and secure context before enabling export.
 | Recipe | Pinned source | Output and scope |
 | --- | --- | --- |
 | `mediabunny` | [Mediabunny 1.65.2](https://github.com/Vanilagy/mediabunny/tree/v1.65.2), MPL-2.0 | `mediabunny.mjs`, unchanged upstream ESM; container/audio/video I/O, browser codecs and PCM, no optional codec extensions |
+| `jimp` | [Jimp 2.3.1](https://github.com/jimp-dev/jimp), npm, MIT | `jimp.mjs`, unchanged official browser ESM; read PNG/JPEG/GIF/BMP, crop, resize, and write PNG or JPEG. Fonts stay a separate `jimp/fonts` import and are not part of this recipe |
 | `tone-midi` | [Tonejs/Midi](https://github.com/Tonejs/Midi), npm 2.0.28, MIT | `tone-midi.mjs`, `Midi` for Standard MIDI file read/write; no synthesizer |
 | `osmd` | [OpenSheetMusicDisplay 2.3.1](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay/tree/2.3.1), BSD-3-Clause | `osmd.mjs`, `OpenSheetMusicDisplay` for MusicXML notation as SVG; load only when needed |
 | `gifenc` | [gifenc 1.0.3](https://github.com/mattdesl/gifenc/tree/15e2c3e65ed03c977b42fec48de59b05ee9b9f54), MIT | `gifenc.mjs`, unchanged upstream ESM, palette quantization and GIF frame encoding from Canvas pixels |
@@ -1159,7 +1160,7 @@ loaded with a script tag or resolved with an additional npm install.
 # Use an existing canonical QueRyu js_adopt checkout.
 # Native ESMs need no npm ci. For tone-midi and osmd only:
 npm ci --prefix tools/build/browser-modules --ignore-scripts
-for name in mediabunny tone-midi osmd gifenc crunch-glass; do
+for name in mediabunny jimp tone-midi osmd gifenc crunch-glass; do
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --adopt-tool "$JS_ADOPT"
   python -S tools/build/browser-modules/build.py "$name" /tmp/assets --plan --max-bytes 2000000 --max-joules 10
@@ -1171,7 +1172,7 @@ The byte/J limits above are example budgets, not defaults. The emitted
 cold npm archive transfer or RAM/VRAM. An energy estimate without a
 hardware and workload basis stays null. The existing Chromium lane
 records cold per-page module imports and small local operations: MIDI
-round trip, MusicXML/SVG, two GIF frames with browser-decoded pixels and
+round trip, a 4×3 Jimp crop plus PNG and JPEG bytes, MusicXML/SVG, two GIF frames with browser-decoded pixels and
 delays, an offline-rendered glass break (no AudioContext or gesture), PCM WAV and (when available) VP8 WebM. The cost receipts and
 `media.browser.json` use that lane; network acquisition, memory, physical
 joules and the RTX 2070 SUPER/M1 devices remain unmeasured. A codec not
@@ -1189,7 +1190,9 @@ The canonical production roles stay separate:
 - [DRAgoWing GIF](https://github.com/myon-bioinformatics/DRAgoWing/blob/bf94e12d67bb5c53d21285b0cee531e462d0f2f0/dragolib/gif.py)
   retains the existing Python renderer; gifenc serves the browser-only
   Canvas-to-GIF path. Use native Canvas for static images and existing
-  animation modules for frames. Mediabunny provides file packaging, not
+  animation modules for frames. Jimp is the browser image editor for
+  crop, resize and JPEG, which the Python PNG/APNG stand-in does not cover.
+  Mediabunny provides file packaging, not
   a new timeline, rendering engine or playback UI.
 - [PSWB sfx.js](https://github.com/myon-bioinformatics/PySaiyanWeBoo/blob/28a1ebc41b9bfec69dd3ff90fcbcd2d7e67cf69d/pswlib/sfx.py)
   owns the crunch-code `Sfx` core (gesture-started WebAudio, idle nap, voice

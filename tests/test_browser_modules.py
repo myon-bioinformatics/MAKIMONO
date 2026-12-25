@@ -53,7 +53,7 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("archify-svg", out)["route"] == "esm"
     assert plan("archify", out)["route"] == "esm-job-only"
     assert plan("formframe", out)["route"] == "esm-job-only"
-    for name in ("mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass", "rapier"):
+    for name in ("mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "crunch-glass", "rapier"):
         media = plan(name, out, max_bytes=2_000_000, max_joules=10)
         assert media["route"] == "esm" and media["artifact"] is None
         assert set(media["reasons"]) == {"receipt-unavailable", "energy-estimate-unavailable"}
@@ -125,7 +125,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
+                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -157,6 +157,7 @@ def test_adopted_receipt_contract(name, tmp_path):
 
 @pytest.mark.parametrize("name,command,license_id", [
     ("mediabunny", "add-npm", "MPL-2.0"),
+    ("jimp", "add-npm", "MIT"),
     ("tone-midi", "add-npm", "MIT"),
     ("osmd", "add-npm", "BSD-3-Clause"),
     ("gifenc", "add", "MIT"),
@@ -1239,7 +1240,7 @@ window.receipt = {
 def check_media_modules(tmp, evidence, tool, observe_module):
     """Exercise only small local media, with actual delivered modules and the existing browser lane."""
     builder = runpy.run_path(str(BUILDER / "build.py"))
-    names = ("mediabunny", "tone-midi", "osmd", "gifenc", "crunch-glass")
+    names = ("mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "crunch-glass")
     output = tmp / "built"
     evidence.mkdir(parents=True, exist_ok=True)
     costs = {}
@@ -1299,6 +1300,24 @@ const midiResult = {name: restored.tracks[0].name, tempo: restored.header.tempos
     notes: restored.tracks[0].notes.map(n => [n.midi, n.ticks, n.durationTicks, n.velocity]),
     bytes: midiBytes.length, bad: await refuse(() => new Midi(Uint8Array.of(0,1)))};
 operation_ms["tone-midi"] = performance.now() - started;
+
+const {Jimp, JimpMime} = await timedImport("jimp");
+started = performance.now();
+const picture = new Jimp({width:4, height:3, color:0x0000ffff});
+picture.setPixelColor(0xff0000ff, 1, 1);
+const cropped = picture.clone().crop({x:1, y:1, w:2, h:2});
+const png = await picture.getBuffer(JimpMime.png);
+const jpeg = await picture.getBuffer(JimpMime.jpeg);
+const restoredPng = await Jimp.read(png);
+const jimpResult = {
+    crop: [cropped.width, cropped.height],
+    cropPixel: cropped.getPixelColor(0, 0),
+    png: [png[0], png[1], png[2], png[3]],
+    jpeg: [jpeg[0], jpeg[1]],
+    read: [restoredPng.width, restoredPng.height, restoredPng.getPixelColor(1, 1)],
+    bad: await refuse(() => Jimp.read(Uint8Array.of(0, 1, 2))),
+};
+operation_ms.jimp = performance.now() - started;
 
 const {OpenSheetMusicDisplay} = await timedImport("osmd");
 started = performance.now();
@@ -1402,7 +1421,7 @@ if (supported) {
 }
 operation_ms["mediabunny-webm"] = performance.now() - started;
 window.receipt = {secure:window.isSecureContext, import_ms, operation_ms, midi:midiResult,
-    osmd:osmdResult, gif:gifResult, glass:glassResult, wav:wavResult, webm:videoResult};
+    jimp:jimpResult, osmd:osmdResult, gif:gifResult, glass:glassResult, wav:wavResult, webm:videoResult};
 """, data={"xml": xml})
     cases = observe_module(output, tuple(builder["ADOPTED"][name]["output"] for name in names), source,
                            '<main><div id="score" style="width:280px"></div></main>', secure=True)
@@ -1415,6 +1434,10 @@ window.receipt = {secure:window.isSecureContext, import_ms, operation_ms, midi:m
         assert [n[:3] for n in midi["notes"]] == [[60, 0, 240], [67, 240, 480]]
         assert [n[3] for n in midi["notes"]] == pytest.approx([0.5, 1], abs=1/127)
         assert midi["bytes"] > 0 and midi["bad"]
+        jimp = row["jimp"]
+        assert jimp["crop"] == [2, 2] and jimp["cropPixel"] == 0xff0000ff
+        assert jimp["png"] == [137, 80, 78, 71] and jimp["jpeg"] == [255, 216]
+        assert jimp["read"] == [4, 3, 0xff0000ff] and jimp["bad"]
         assert row["osmd"]["svg"] > 0 and row["osmd"]["paths"] > 0
         assert row["osmd"]["title"] and row["osmd"]["bad"]
         gif = row["gif"]
