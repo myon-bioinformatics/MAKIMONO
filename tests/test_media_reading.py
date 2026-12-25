@@ -1,6 +1,6 @@
 """Offline media reading retains evidence while reducing repeated display text."""
 
-import copy, json, re, socket
+import copy, json, re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -20,13 +20,7 @@ KINDS = (
 URL = "https://example.test/posts/7?lang=ja"
 
 
-@pytest.fixture(autouse=True)
-def no_network(monkeypatch):
-    def blocked(*args, **kwargs):
-        raise AssertionError("saved media reading must not access the network")
-
-    monkeypatch.setattr(socket.socket, "connect", blocked)
-    monkeypatch.setattr(socket, "create_connection", blocked)
+pytestmark = pytest.mark.usefixtures("forbid_network")
 
 
 @pytest.mark.parametrize(("url", "platform", "post_id"), [
