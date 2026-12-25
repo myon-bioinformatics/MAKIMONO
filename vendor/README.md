@@ -51,7 +51,7 @@ The Pages build and tests use the same `pysaiyanweboo` package declaration in
 `pyproject.toml`, resolved by `uv.lock`. The build imports the installed package
 through `stub_front.load_pysaiyanweboo()`; the stdlib server uses generated assets
 and does not require the package at runtime. The shared source panel consumes
-[`fixtures/pokeapi/pokeapi.spec.json`](../fixtures/pokeapi/pokeapi.spec.json).
+[`fixtures/pokeapi/pokeapi.spec.toon`](../fixtures/pokeapi/pokeapi.spec.toon).
 See [`docs/stub-pages.md`](../docs/stub-pages.md).
 
 # Vendored `vendor_fleet_plan.py`

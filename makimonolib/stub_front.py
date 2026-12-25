@@ -324,8 +324,10 @@ def load_pysaiyanweboo() -> Any:
 
 
 def pokemon_spec() -> dict[str, Any]:
-    """The whole PokéAPI consumer: one small JSON spec for PySaiyanWeBoo's source panel."""
-    return json.loads(POKEMON_SPEC_SOURCE.read_text(encoding="utf-8"))
+    """The whole PokéAPI consumer: one small TOON spec for PySaiyanWeBoo's source panel."""
+    from makimonolib.vendor_support import json_structure
+
+    return json_structure().parse_toon(POKEMON_SPEC_SOURCE.read_bytes())
 
 
 PAGES_FORBIDDEN_NAMES = frozenset(
@@ -351,8 +353,8 @@ PAGES_WIKI_JS_NAME = "pages-wiki.js"
 PAGES_PIXIV_JS_SOURCE = STATIC_DIR / "pages_pixiv.js"
 PAGES_PIXIV_JS_NAME = "pages-pixiv.js"
 # The #pokemon panel is PySaiyanWeBoo's shared source panel: this repo keeps only the
-# JSON spec, the panel markup, ``source.js`` and its CSS come from the pinned ``pysaiyanweboo``.
-POKEMON_SPEC_SOURCE = REPO_ROOT / "fixtures" / "pokeapi" / "pokeapi.spec.json"
+# 📜 TOON spec, the panel markup, ``source.js`` and its CSS come from the pinned ``pysaiyanweboo``.
+POKEMON_SPEC_SOURCE = REPO_ROOT / "fixtures" / "pokeapi" / "pokeapi.spec.toon"
 SOURCE_JS_NAME = "source.js"
 
 # The one local stylesheet: PySaiyanWeBoo's pysaiyanweboo.core_css("terminal") plus the
