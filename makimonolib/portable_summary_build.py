@@ -235,7 +235,7 @@ def _observed_completion(response: dict[str, Any]) -> tuple[str, dict[str, int],
         raise SummaryBuildError("Local generation returned no valid text/usage receipt; no artifact written.") from exc
 
 
-def _write_json(path: Path, value: Any) -> None:
+def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
@@ -398,7 +398,7 @@ def build_summaries(output_dir: Path, *, source_sha: str, model_path: Path | Non
             (output_dir / "summaries").mkdir()
             (output_dir / "summary-logs").mkdir()
             for key, artifact in artifacts.items():
-                _write_json(output_dir / "summaries" / f"{key}.json", artifact)
+                write_json(output_dir / "summaries" / f"{key}.json", artifact)
             for log_hash, log_bytes in logs.items():
                 (output_dir / "summary-logs" / f"{log_hash}.jsonl").write_bytes(log_bytes)
         if manifest["observation_log"] is not None:
@@ -408,7 +408,7 @@ def build_summaries(output_dir: Path, *, source_sha: str, model_path: Path | Non
             manifest["status"] = "generated"
         elif any(entry["status"] == "generated" for entry in manifest["entries"].values()):
             manifest["status"] = "partially_generated"
-        _write_json(output_dir / "source-summary-manifest.json", manifest)
+        write_json(output_dir / "source-summary-manifest.json", manifest)
     return manifest
 
 

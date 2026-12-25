@@ -1,13 +1,13 @@
 """Stdlib bits both lab mocks can import without taking on each other's protocol.
 
-Used by the MCP server (via ``record``) and the OpenAI-compatible demo.
+Used by the MCP server (via ``record``), the OpenAI-compatible demo and the lab's build and benchmark scripts.
 No FastMCP, no OpenAI ``tool_calls`` decision, no MCP ``_meta`` schema —
 those stay in the mock that owns that wire.
 """
 
 from __future__ import annotations
 
-import json, uuid
+import hashlib, json, uuid
 from pathlib import Path; from typing import Any
 
 CHAT_ID_HEADER_KEYS = (
@@ -56,6 +56,12 @@ def append_jsonl(path: str | Path, row: dict[str, Any]) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+
+
+def sha256_file(path: str | Path) -> str:
+    """Hex SHA-256 of a file's bytes, streamed."""
+    with Path(path).open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:

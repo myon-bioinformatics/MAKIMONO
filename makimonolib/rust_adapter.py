@@ -20,7 +20,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Any
+from typing import Any, Self
 
 if __package__:
     from ._cacherecycle import BinaryCache, IntegrityError
@@ -565,17 +565,16 @@ def _validate_call_many_items(items: Sequence[tuple[str, Any]]) -> list[tuple[st
     return normalized
 
 
-# ── Pattern 1 (Primary): Subprocess CLI Adapter ─────────────────────────────────────────
+class _ProcessAdapter:
+    """What the CLI (Pattern 1) and daemon (Pattern 4) workers share: limits, counters, request encoding, fallback."""
 
-
-class RustCliAdapter:
-    """One-shot Rust CLI adapter over locked ``cli_args`` stdin/stdout JSON with batch & Python fallback."""
+    _LABEL = "Rust worker"
 
     def __init__(
         self,
         executable: str | Path | None,
         *,
-        args: tuple[str, ...] = (),
+        args: tuple[str, ...],
         fallback=None,
         timeout: float = 15.0,
         max_input_bytes: int = 4 * 1024 * 1024,
@@ -603,7 +602,7 @@ class RustCliAdapter:
     def available(self) -> bool:
         return self._exe is not None
 
-    def __enter__(self) -> RustCliAdapter:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_exc) -> None:
@@ -618,33 +617,55 @@ class RustCliAdapter:
     def ping(self, echo: Any = None) -> dict[str, Any]:
         return self.call("ping", {"echo": echo})
 
-    def call(self, op: str, payload: Any = None) -> dict[str, Any]:
-        if not isinstance(op, str) or not op or "\0" in op:
-            raise ValueError("op must be a nonempty string without NUL")
-        _validate_json(payload)
-        raw = json.dumps(
-            {"op": op, "input": payload},
-            ensure_ascii=False,
-            allow_nan=False,
-            separators=(",", ":"),
-        ).encode("utf-8")
+    def _encode(self, record: dict[str, Any], end: str = "") -> bytes:
+        """One compact JSON request (``end`` appended), refused above ``max_input_bytes``."""
+        raw = (json.dumps(record, ensure_ascii=False, allow_nan=False, separators=(",", ":")) + end).encode("utf-8")
         if len(raw) > self.max_input_bytes:
-            raise ValueError("Rust CLI input exceeds byte limit")
+            raise ValueError(f"{self._LABEL} input exceeds byte limit")
+        return raw
+
+    def _count(self, items: int) -> None:
+        self._calls += 1
+        self._items += items
+
+    def _fallback_receipt(self, items: int, result) -> dict[str, Any]:
+        """The Python fallback's receipt when the binary is missing (``result`` is called only then), else an error."""
+        if self.fallback is None:
+            raise RustAdapterError(f"{self._LABEL} executable unavailable")
+        self._count(items)
+        return {"backend": "python_fallback", "fallback_reason": "binary_unavailable", "result": result()}
+
+
+def _op_items(op: str, payload: Any) -> int:
+    return len(payload) if op == "batch" and isinstance(payload, list) else 1
+
+
+def _checked_op(op: str, payload: Any) -> None:
+    if not isinstance(op, str) or not op or "\0" in op:
+        raise ValueError("op must be a nonempty string without NUL")
+    _validate_json(payload)
+
+
+# ── Pattern 1 (Primary): Subprocess CLI Adapter ─────────────────────────────────────────
+
+
+class RustCliAdapter(_ProcessAdapter):
+    """One-shot Rust CLI adapter over locked ``cli_args`` stdin/stdout JSON with batch & Python fallback."""
+
+    _LABEL = "Rust CLI"
+
+    def __init__(self, executable: str | Path | None, *, args: tuple[str, ...] = (), **limits) -> None:
+        super().__init__(executable, args=args, **limits)
+
+    def call(self, op: str, payload: Any = None) -> dict[str, Any]:
+        _checked_op(op, payload)
+        raw = self._encode({"op": op, "input": payload})
         if not self.available:
-            if self.fallback is not None:
-                self._calls += 1
-                self._items += len(payload) if op == "batch" and isinstance(payload, list) else 1
-                return {
-                    "backend": "python_fallback",
-                    "fallback_reason": "binary_unavailable",
-                    "result": _fallback_for_op(self.fallback, op, payload),
-                }
-            raise RustAdapterError("Rust CLI executable unavailable")
+            return self._fallback_receipt(_op_items(op, payload), lambda: _fallback_for_op(self.fallback, op, payload))
         cli = load_cli_args()
         command = cli.Command([self._exe, *self.args])
         self._spawns += 1
-        self._calls += 1
-        self._items += len(payload) if op == "batch" and isinstance(payload, list) else 1
+        self._count(_op_items(op, payload))
         completed = cli.run_command_bytes(
             command, stdin=raw, timeout=self.timeout, max_output_bytes=self.max_output_bytes
         )
@@ -663,13 +684,10 @@ class RustCliAdapter:
         """Run many operations in one CLI subprocess invocation via the ``batch`` envelope."""
         normalized = _validate_call_many_items(items)
         if not normalized:
-            if self.available:
-                self._calls += 1
-                return {"backend": "rust_cli", "fallback_reason": None, "result": []}
-            if self.fallback is not None:
-                self._calls += 1
-                return {"backend": "python_fallback", "fallback_reason": "binary_unavailable", "result": []}
-            raise RustAdapterError("Rust CLI executable unavailable")
+            if not self.available:
+                return self._fallback_receipt(0, list)
+            self._count(0)
+            return {"backend": "rust_cli", "fallback_reason": None, "result": []}
         batch_payload = [{"op": op, "input": payload} for op, payload in normalized]
         res = self.call("batch", batch_payload)
         out = res["result"]
@@ -693,53 +711,21 @@ def call_rust_cli(
 # ── Pattern 4 (Primary): Persistent NDJSON Pipe Worker Adapter ──────────────────────────
 
 
-class RustDaemonAdapter:
+class RustDaemonAdapter(_ProcessAdapter):
     """Persistent stdio NDJSON Rust worker with selector timeouts and windowed pipelined batching."""
 
-    def __init__(
-        self,
-        executable: str | Path | None,
-        *,
-        args: tuple[str, ...] = ("--daemon",),
-        fallback=None,
-        timeout: float = 15.0,
-        max_input_bytes: int = 4 * 1024 * 1024,
-        max_output_bytes: int = 4 * 1024 * 1024,
-    ) -> None:
-        if type(max_input_bytes) is not int or max_input_bytes < 0:
-            raise ValueError("max_input_bytes must be a nonnegative integer")
-        if type(max_output_bytes) is not int or max_output_bytes < 0:
-            raise ValueError("max_output_bytes must be a nonnegative integer")
-        if type(timeout) is bool or not math.isfinite(timeout) or timeout <= 0:
-            raise ValueError("timeout must be finite and positive")
-        if not isinstance(args, (tuple, list)) or any(not isinstance(a, str) for a in args):
-            raise TypeError("args must be a tuple or list of strings")
-        self._exe = _resolve_executable(executable)
-        self.args = tuple(args)
-        self.fallback = fallback
-        self.timeout = float(timeout)
-        self.max_input_bytes = max_input_bytes
-        self.max_output_bytes = max_output_bytes
+    _LABEL = "Rust daemon"
+
+    def __init__(self, executable: str | Path | None, *, args: tuple[str, ...] = ("--daemon",), **limits) -> None:
+        super().__init__(executable, args=args, **limits)
         self._lock = threading.Lock()
         self._proc: subprocess.Popen[bytes] | None = None
         self._rx_buf = bytearray()
         self._seq = 0
-        self._spawns = 0
-        self._calls = 0
-        self._items = 0
 
-    @property
-    def available(self) -> bool:
-        return self._exe is not None
-
-    def __enter__(self) -> RustDaemonAdapter:
-        return self
-
-    def __exit__(self, *_exc) -> None:
-        self.close()
-
-    def stats(self) -> dict[str, int]:
-        return {"spawns": self._spawns, "calls": self._calls, "items": self._items}
+    def _request_unlocked(self, op: str, payload: Any) -> tuple[int, bytes]:
+        self._seq += 1
+        return self._seq, self._encode({"id": self._seq, "op": op, "input": payload}, "\n")
 
     def close(self) -> None:
         with self._lock:
@@ -942,40 +928,14 @@ class RustDaemonAdapter:
                                 break
         return results, proc.pid
 
-    def ping(self, echo: Any = None) -> dict[str, Any]:
-        return self.call("ping", {"echo": echo})
-
     def call(self, op: str, payload: Any = None) -> dict[str, Any]:
-        if not isinstance(op, str) or not op or "\0" in op:
-            raise ValueError("op must be a nonempty string without NUL")
-        _validate_json(payload)
+        _checked_op(op, payload)
         with self._lock:
-            self._seq += 1
-            req_id = self._seq
-            line = (
-                json.dumps(
-                    {"id": req_id, "op": op, "input": payload},
-                    ensure_ascii=False,
-                    allow_nan=False,
-                    separators=(",", ":"),
-                )
-                + "\n"
-            ).encode("utf-8")
-            if len(line) > self.max_input_bytes:
-                raise ValueError("Rust daemon input exceeds byte limit")
+            request = self._request_unlocked(op, payload)
             if not self.available:
-                if self.fallback is not None:
-                    self._calls += 1
-                    self._items += len(payload) if op == "batch" and isinstance(payload, list) else 1
-                    return {
-                        "backend": "python_fallback",
-                        "fallback_reason": "binary_unavailable",
-                        "result": _fallback_for_op(self.fallback, op, payload),
-                    }
-                raise RustAdapterError("Rust daemon executable unavailable")
-            self._calls += 1
-            self._items += len(payload) if op == "batch" and isinstance(payload, list) else 1
-            results, pid = self._exchange_unlocked([(req_id, line)])
+                return self._fallback_receipt(_op_items(op, payload), lambda: _fallback_for_op(self.fallback, op, payload))
+            self._count(_op_items(op, payload))
+            results, pid = self._exchange_unlocked([request])
             return {
                 "backend": "rust_daemon",
                 "fallback_reason": None,
@@ -987,36 +947,11 @@ class RustDaemonAdapter:
         """Pipeline N NDJSON requests over the persistent stdio pipe using deadlock-free multiplexed I/O."""
         normalized = _validate_call_many_items(items)
         with self._lock:
-            requests: list[tuple[int, bytes]] = []
-            for op, payload in normalized:
-                self._seq += 1
-                req_id = self._seq
-                line = (
-                    json.dumps(
-                        {"id": req_id, "op": op, "input": payload},
-                        ensure_ascii=False,
-                        allow_nan=False,
-                        separators=(",", ":"),
-                    )
-                    + "\n"
-                ).encode("utf-8")
-                if len(line) > self.max_input_bytes:
-                    raise ValueError("Rust daemon input exceeds byte limit")
-                requests.append((req_id, line))
-
+            requests = [self._request_unlocked(op, payload) for op, payload in normalized]
             if not self.available:
-                if self.fallback is not None:
-                    self._calls += 1
-                    self._items += len(normalized)
-                    return {
-                        "backend": "python_fallback",
-                        "fallback_reason": "binary_unavailable",
-                        "result": [_fallback_for_op(self.fallback, op, payload) for op, payload in normalized],
-                    }
-                raise RustAdapterError("Rust daemon executable unavailable")
-
-            self._calls += 1
-            self._items += len(normalized)
+                return self._fallback_receipt(
+                    len(normalized), lambda: [_fallback_for_op(self.fallback, op, payload) for op, payload in normalized])
+            self._count(len(normalized))
             results, pid = self._exchange_unlocked(requests)
             return {
                 "backend": "rust_daemon",

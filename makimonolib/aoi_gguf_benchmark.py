@@ -8,14 +8,15 @@ No prompt, article, statement or generated response is written to the report.
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, re, statistics, time, tomllib, urllib.parse
+import argparse, json, re, time, tomllib, urllib.parse
 from collections import Counter; from pathlib import Path; from typing import Any, Callable
 
 from makimonolib.compaction import compact
 from makimonolib.compaction_gguf_benchmark import (
     BenchmarkError, MAX_GENERATION, EXPECTED_IMAGE, _aggregate, _http_json,
-    normalize_answer, score, sha256_file,
+    score,
 )
+from makimonolib.mock.common import sha256_file
 
 SCHEMA = "aoi-compaction-gguf/1"
 AOI_COMMIT = "7084f4bd8463dc8b4732f020ff96c431c7172bf8"

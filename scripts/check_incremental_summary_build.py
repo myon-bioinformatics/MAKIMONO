@@ -10,7 +10,8 @@ import argparse, hashlib, io, json, os, re, shutil, stat, struct, subprocess, sy
 from pathlib import Path; from typing import Any
 
 from makimonolib.portable_execution import canonical_request, execute
-from makimonolib.portable_summary_build import build_summaries, declared_sources, prepare_summary_request
+from makimonolib.mock.common import sha256_file
+from makimonolib.portable_summary_build import build_summaries, declared_sources, prepare_summary_request, write_json
 from makimonolib.portable_summary_corpus import (SummaryCorpus, iter_jsonl, make_case, validate_case,
     iter_reviewed_requests, load_reviewed_corpus_window, load_verified_cached_artifact, summarize_case_coverage)
 
@@ -41,15 +42,6 @@ class HandoffError(ValueError):
 def _need(condition: bool, message: str) -> None:
     if not condition:
         raise HandoffError(message)
-
-
-def _sha(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def _write_json(path: Path, value: Any) -> None:
-    path.write_text(json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
 def _fresh_output(path: Path, protected: list[Path | None]) -> Path:
@@ -86,7 +78,7 @@ def _snapshot_files(root: Path) -> list[dict[str, Any]]:
             size = path.stat().st_size
             total += size
             _need(len(files) < MAX_FILES and total <= MAX_HANDOFF_BYTES, "Corpus handoff exceeds 4096 files or 64 MiB; split the explicitly selected corpus.")
-            files.append({"path": relative, "size_bytes": size, "sha256": _sha(path)})
+            files.append({"path": relative, "size_bytes": size, "sha256": sha256_file(path)})
     return sorted(files, key=lambda item: item["path"])
 
 
@@ -175,7 +167,7 @@ def _copy_snapshot(source: Path, target: Path, snapshot: dict[str, Any]) -> None
         dest = target / entry["path"]
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dest)
-        _need(dest.stat().st_size == entry["size_bytes"] and _sha(dest) == entry["sha256"],
+        _need(dest.stat().st_size == entry["size_bytes"] and sha256_file(dest) == entry["sha256"],
               "Input changed during handoff copy; keep corpus writers stopped and retry into a fresh directory.")
     copied = audit_handoff(target)
     _need(copied["sha256"] == snapshot["sha256"], "Copied corpus does not match the audited input snapshot.")
@@ -252,7 +244,7 @@ def run_round(*, out: Path, source_sha: str, input_corpus: Path | None = None,
         "corpus_path": "corpus", "execution_path": "execution",
         "publication": "Non-Pages handoff; reviewed-public data only. This helper does not upload or publish.",
     }
-    _write_json(out / "report.json", report)
+    write_json(out / "report.json", report)
     return report
 
 
@@ -324,7 +316,7 @@ def capture_execution(*, execution: Path, out: Path, source_sha: str,
         "corpus_snapshot_sha256": completed["sha256"], "corpus_bytes": completed["size_bytes"], "corpus_path": "corpus",
         "publication": "Non-Pages handoff; reviewed-public data only. Capture neither runs a model nor uploads data.",
     }
-    _write_json(out / "report.json", report)
+    write_json(out / "report.json", report)
     return report
 
 
@@ -412,7 +404,7 @@ def run_check(*, out: Path, source_sha: str, model: Path, llama_server: Path) ->
         "corpus_snapshot_sha256": final_snapshot["sha256"], "corpus_path": "corpus",
         "publication": "Non-Pages handoff artifact, not private storage; reviewed-public data only. No upload performed.",
     }
-    _write_json(out / "report.json", report)
+    write_json(out / "report.json", report)
     return report
 
 

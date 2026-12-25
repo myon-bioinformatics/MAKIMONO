@@ -241,8 +241,9 @@ def tool_result_messages(openai: dict[str, Any]) -> list[dict[str, Any]]:
     return messages
 
 
-def request_header(hop: dict[str, Any], name: str) -> str | None:
-    headers = hop_http(hop).get("request_headers")
+def _hop_header(hop: dict[str, Any], field: str, name: str) -> str | None:
+    """The first ``name`` header (case-insensitive) in the hop's ``field``, stripped; None when absent or empty."""
+    headers = hop_http(hop).get(field)
     if not isinstance(headers, dict):
         return None
     wanted = name.lower()
@@ -251,18 +252,14 @@ def request_header(hop: dict[str, Any], name: str) -> str | None:
             text = str(value).strip()
             return text or None
     return None
+
+
+def request_header(hop: dict[str, Any], name: str) -> str | None:
+    return _hop_header(hop, "request_headers", name)
 
 
 def response_header(hop: dict[str, Any], name: str) -> str | None:
-    headers = hop_http(hop).get("response_headers")
-    if not isinstance(headers, dict):
-        return None
-    wanted = name.lower()
-    for key, value in headers.items():
-        if str(key).lower() == wanted:
-            text = str(value).strip()
-            return text or None
-    return None
+    return _hop_header(hop, "response_headers", name)
 
 
 def _value_matches_type(value: Any, expected: str | None) -> bool:
