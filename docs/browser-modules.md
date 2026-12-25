@@ -335,12 +335,14 @@ fleet-wide. Ask the room for the package; it is loaded from the same `runtime`
 folder before your sources are imported:
 
 ```js
-const room = pythonRoom({runtime: "./pyodide/", sources: "./py.json", module: "calc", packages: ["numpy"]});
+const room = pythonRoom({runtime: "./pyodide/", sources: ["./shared.json", "./py.json"], module: "calc", packages: ["numpy"]});
 await room.boot();   // Pyodide, then numpy, then the sources; nothing starts before boot()
 ```
 
-`packages` defaults to `[]`; the names are Pyodide package names and are passed
-unchanged to `pyodide.loadPackage`. The host serves the matching Pyodide files.
+`sources` is one bundle URL or several in order: shared bundles first, the
+tool's own last, a later file replacing an earlier one, so tools share one
+copy of common modules instead of each shipping its own. `packages` defaults
+to `[]`; the names are Pyodide package names and are passed unchanged to `pyodide.loadPackage`. The host serves the matching Pyodide files.
 
 That is the route for **Python** code. 🔢 JavaScript-side code (an entry body, a
 Node build step) that needs the same arithmetic without booting Pyodide uses
