@@ -5,7 +5,7 @@ This document is the human-readable anti-pattern catalog for the lab.
 The machine-readable/runtime sources remain:
 
 - `makimonolib/antipatterns.py` — classifier constants and runtime classification.
-- `fixtures/antipatterns/catalog.yaml` — stable runtime IDs and short operational notes.
+- `fixtures/antipatterns/catalog.toon` — stable runtime IDs and short operational notes.
 - `test-results/antipatterns.jsonl` — append-only observations produced by smoke runs.
 
 This Markdown file adds the broader design and maintenance lessons learned across
@@ -92,7 +92,7 @@ final UI lacks the expected text.
 ## Stable-ID rules
 
 1. Runtime classifier IDs in this document must match
-   `antipatterns.py` and `catalog.yaml`.
+   `antipatterns.py` and `catalog.toon`.
 2. Do not rename an existing ID just for wording/style.
 3. New IDs should describe a reusable failure class, not one specific test name.
 4. JSONL observations are append-only evidence; the catalog is the dictionary.

@@ -12,3 +12,8 @@ def load_cli_args():
     source = REPO_ROOT / "vendor/cli_args.py" if _CHECKOUT else _PACKAGE / "cli_args.py"
     load = getattr(sys.modules.get("makimono_cli_args"), "load_vendored", None) or runpy.run_path(str(source))["load_vendored"]
     return load("makimono_cli_args", source)
+
+
+def json_structure():
+    """📜 Ironmate's TOON reader/writer (parse_toon, dump_toon) from the checkout's locked vendor/ironmate copy."""
+    return load_cli_args().load_vendored("makimono_json_structure", REPO_ROOT / "vendor/ironmate/ironlib/json_structure.py")

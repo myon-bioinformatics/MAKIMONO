@@ -14,12 +14,12 @@ from makimonolib.mock.common import read_jsonl
 from makimonolib.record import mcp_tool_calls
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-CATALOG_PATH = REPO_ROOT / "fixtures" / "antipatterns" / "catalog.yaml"
+CATALOG_PATH = REPO_ROOT / "fixtures" / "antipatterns" / "catalog.toon"
 
 VERDICT_PASS = "PASS"
 VERDICT_ANTIPATTERN = "ANTIPATTERN"
 
-# Stable IDs — keep in sync with fixtures/antipatterns/catalog.yaml
+# Stable IDs — keep in sync with fixtures/antipatterns/catalog.toon
 SELECTOR_MISS = "SELECTOR_MISS"
 AUTH_BLOCKED = "AUTH_BLOCKED"
 SEND_NOT_CLICKED = "SEND_NOT_CLICKED"

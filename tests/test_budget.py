@@ -20,6 +20,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 from makimonolib import budget_compression as bc
 from makimonolib.aoi_gguf_benchmark import ATTACKS, BenchmarkError, EXPECTED_CODES, REFUSED, _as_digit, catalog, run, scenario
+from makimonolib.vendor_support import json_structure
 
 
 # ═══ · budget completion ═════════════════════════════════════════════════════════════════════════════════
@@ -301,7 +302,7 @@ spec_budget_models.loader.exec_module(models)
 
 
 def test_model_choices_are_fixed_and_every_download_has_an_immutable_pin():
-    catalog = json.loads((ROOT / models.CATALOG).read_text())
+    catalog = json_structure().parse_toon((ROOT / models.CATALOG).read_bytes())
     assert len(models.select_models('all')) == len(catalog) == 7
     for key, model in catalog.items():
         assert models.select_models(key) == [key]
@@ -319,10 +320,10 @@ def test_model_choices_are_fixed_and_every_download_has_an_immutable_pin():
 def test_cached_bytes_are_verified_and_receipt_labels_the_model(tmp_path, monkeypatch):
     raw = b'fake test model, not live evidence'
     model = tmp_path / 'model.gguf'; model.write_bytes(raw)
-    catalog = tmp_path / 'catalog.json'
+    catalog = tmp_path / 'catalog.toon'
     profile = {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'template': None,
                'quality_gate': False, 'url': 'https://example.invalid/no-download'}
-    catalog.write_text(json.dumps({'test': profile}))
+    catalog.write_text(json_structure().dump_toon({'test': profile}))
     monkeypatch.setattr(models, 'CATALOG', catalog)
     receipt = models.prepare('test', model)
     assert receipt['sha256_verified'] and receipt['model_id'] == 'test'

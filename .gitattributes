@@ -13,3 +13,5 @@ formal/lean-toolchain -text
 fixtures/pokeapi/ditto.json -text
 fixtures/pokeapi/pokeapi.spec.json -text
 AGENTS.md -text
+vendor/Ironmate-LICENSE -text
+vendor/ironmate/** -text
