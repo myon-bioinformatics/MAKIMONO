@@ -47,7 +47,8 @@ def python_room_source() -> str:
 _PYTHON_ROOM_SOURCE = r"""
 /** 🐍 One Pyodide room for every page that runs Python (the chat, the Python lab). A module worker loads Pyodide from ``runtime`` (the
  * folder of pyodide.mjs; it and ``sources`` may be relative to the page), loads ``packages`` from that same Pyodide distribution
- * (e.g. ["numpy"]: NumPy in a browser is Pyodide's own build, not a second bundle), writes ``sources`` (a URL, or several URLs in order, of JSON {file: text}; a package's file as folder/file; a later bundle's file replaces an earlier one) under /py, imports
+ * (e.g. ["numpy"]: NumPy in a browser is Pyodide's own build, not a second bundle), writes ``sources`` (a URL, or several URLs in order, of JSON {file: text}; a package's file as folder/file; a later bundle's file replaces an earlier one;
+ * a file whose bytes repeat another's is {same: that file}, in any of the bundles, and is written from its text) under /py, imports
  * ``module`` and, with ``setup`` [name, ...args], calls that once; the boot answers {python: version, setup: what it returned}. Then a
  * call is the message [n, name, args, kwargs] (kwargs: keyword arguments), its answer [n, error, value]. A function answers what a
  * worker can post (str, number, bool, None): JSON text for anything larger. */
@@ -57,7 +58,10 @@ export const PYTHON_ROOM = "(" + (() => { let mod; onmessage = async ({data: [n,
   if (packages.length) await py.loadPackage(packages);
   py.FS.mkdirTree("/py");
   const bundles = await Promise.all([sources].flat().map(async url => (await fetch(url)).json()));
-  for (const bundle of bundles) for (const [file, text] of Object.entries(bundle)) {   // 📦 shared bundles first, the tool's own last
+  const files = Object.assign({}, ...bundles);                                        // 📦 shared bundles first, the tool's own last
+  for (const [file, held] of Object.entries(files)) {
+    const text = typeof held === "string" ? held : files[held?.same];               // ♻️ {same: file}: that file's text, shipped once
+    if (typeof text !== "string") throw new TypeError("no text for " + file);
     if (file.includes("/")) py.FS.mkdirTree("/py/" + file.split("/").slice(0, -1).join("/"));
     py.FS.writeFile("/py/" + file, text);
   }
