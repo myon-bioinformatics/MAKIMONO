@@ -130,7 +130,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
-                                  "three", "three-webgpu", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
+                                  "three", "three-webgpu", "cvat-canvas", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -178,7 +178,8 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
     ("cinetic", "add", "MIT"), ("canvas-confetti", "add", "ISC"), ("animate-css", "add", "MIT"),
     ("curtainsjs", "add", "MIT"), ("auto-animate", "add", "MIT"),
-    ("three", "add", "MIT"), ("three-webgpu", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
+    ("three", "add", "MIT"), ("three-webgpu", "add", "MIT"), ("cvat-canvas", "add", "MIT"),
+    ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
     ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
     ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"), ("p2l", "add", "MIT"), ("sculta", "add", "GPL-3.0-or-later"),
     ("temml", "add-npm", "MIT"),
@@ -2373,6 +2374,69 @@ renderer.dispose();
     (output / "three-webgpu.browser.json").write_text(json.dumps({
         "schema": "makimono-three-webgpu-browser/1", "bundle_sha256": built["bundle"]["sha256"],
         "software": software, "fallback": fallback,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def test_cvat_canvas_browser(tmp_path, observe_module):
+    """CVAT's 2D canvas draws a caller-supplied rectangle; the server and UI stay out."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
+                    timeout=180, check=True)
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    root = tmp_path / "adopt"
+    builder["prepare_adopted"]("cvat-canvas", root, tool)
+    output = ROOT / "test-results/browser-modules/cvat-canvas"
+    built = builder["build_adopted"]("cvat-canvas", output, root, tool)
+    assert builder["build_adopted"]("cvat-canvas", tmp_path / "repeat", root, tool) == built
+    data = (output / "cvat-canvas.mjs").read_bytes()
+    assert built["bundle"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert built["exports"] == ["Canvas", "RectDrawingMethod", "CuboidDrawingMethod", "CanvasMode",
+                                "CanvasHistorySource", "CanvasEditOperation", "finalizePastedShapePoints"]
+    license_text = (output / "cvat-canvas.LICENSE.txt").read_text(encoding="utf-8")
+    assert "CVAT.ai Corporation" in license_text and "fabric@5.3.0" in license_text
+    source = entry_module({"./cvat-canvas.mjs": ("Canvas",)}, """
+const canvas = new Canvas();
+const root = canvas.html();
+root.style.width = '320px';
+root.style.height = '240px';
+document.body.appendChild(root);
+const image = new Image();
+image.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+await image.decode();
+const bitmap = await createImageBitmap(image);
+canvas.setup({
+    number: 0, deleted: false, width: 32, height: 24,
+    data(done) { done(); return Promise.resolve({renderWidth: 32, renderHeight: 24, imageData: bitmap}); },
+}, [{
+    clientID: 1, shapeType: 'rectangle', objectType: 'shape', points: [4, 3, 20, 15], rotation: 0,
+    occluded: false, hidden: false, outside: false, zOrder: 0, color: '#ff0000',
+    attributes: {}, descriptions: [], label: {id: 1, name: 'box', color: '#ff0000', attributes: []},
+    group: {id: null, color: '#ff0000'}, lock: false, source: 'manual',
+}]);
+const started = performance.now();
+while (!document.getElementById('cvat_canvas_shape_1') && performance.now() - started < 3000) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+}
+const shape = document.getElementById('cvat_canvas_shape_1');
+const box = shape ? shape.getBBox() : null;
+const background = document.getElementById('cvat_canvas_background');
+window.receipt = {
+    styled: !!document.querySelector('style[data-cvat-canvas]'),
+    box: box ? [box.x, box.y, box.width, box.height] : null,
+    background: background ? [background.getAttribute('width'), background.getAttribute('height')] : null,
+    mode: canvas.mode(),
+};
+canvas.destroy();
+""")
+    cases = observe_module(output, "cvat-canvas.mjs", source, "<main>CVAT canvas</main>")
+    for row in cases:
+        assert row["styled"] and row["box"] == [4, 3, 16, 12]
+        assert row["background"] == ["32px", "24px"] and row["mode"] == "idle"
+    (output / "cvat-canvas.browser.json").write_text(json.dumps({
+        "schema": "makimono-cvat-canvas-browser/1", "bundle_sha256": built["bundle"]["sha256"],
+        "cases": cases,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

@@ -9,7 +9,7 @@ The sampled voices' recordings (🎸 🎹 🎻 …) are delivered as folders of 
 🤗 ONNX Runtime's engine for Transformers.js is the onnxruntime-web folder.
 WebGPU is an optional browser connection; a missing adapter leaves WebGL, Canvas, or text.
 Three.js WebGPU is the same pinned Three.js release, bundled separately from the WebGL module.
-Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite, aseprite, formframe or three-webgpu. No runtime
+Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite, aseprite, formframe, three-webgpu or cvat-canvas. No runtime
 installation, independent downloader, player, spreadsheet engine, molecular renderer or Pages UI lives here.
 """
 from __future__ import annotations
@@ -1292,6 +1292,13 @@ def _bundled_licenses(inputs, path):
                       if (root / c).is_file()), None)
         text = found.read_bytes().decode("utf-8", "replace") if found else ""
         if not text:
+            # splaytree 0.1.4 publishes the MIT notice only inside its README.
+            readme = next((root / c for c in ("Readme.md", "README.md") if (root / c).is_file()), None)
+            notice = readme.read_text(encoding="utf-8") if readme else ""
+            marker = "The MIT License (MIT)"
+            if package.get("license") == "MIT" and marker in notice and "Permission is hereby granted" in notice:
+                text = notice[notice.index(marker):]
+        if not text:
             raise ValueError("license missing for " + name)
         licenses.append(f"{name}@{package['version']} ({package['license']})\n{text}")
     path.write_bytes("\n\n----------------\n\n".join(licenses).encode("utf-8"))
@@ -1527,6 +1534,111 @@ export async function openCut() {
 """ % json.dumps(encoded)
 
 
+
+# CVAT's 2D annotation canvas only. The server, UI, and 3D canvas stay out.
+# svg.js namespace imports are rewritten to the default export so esbuild can
+# bundle the pinned UMD build; Fabric is taken from its browser distribution.
+_CVAT_CANVAS_COMMIT = "10e1daac168dc7afe073000a743c4de7ce596e62"
+_CVAT_CANVAS_FILES = {
+    "autoborderHandler.ts": "51363b93c25be165e9f347831d864b02c6fc93d9",
+    "canvas.ts": "bed0bab1aba604b0caa186ddc38345bd1022b13e",
+    "canvasController.ts": "8b04bb4b960a2de6a45f256ea02a75810bc2d3fa",
+    "canvasModel.ts": "8595761c6ffd1a9c6728245d73e80f631c936fa3",
+    "canvasView.ts": "bf28189cc196e80c3402804b696a424dc9bd17a1",
+    "consts.ts": "1e39c1316879850acabc6cd432a91b05702103e2",
+    "crosshair.ts": "5b7a55d234d661dbb11adc48177f9d63c0db6550",
+    "cuboid.ts": "19addc0ef6d36f7be0ee7978b9306321f975087c",
+    "drawHandler.ts": "ea72b5a355d95214ef308b61e7abadb078fc638b",
+    "editHandler.ts": "c8b9c7621091b00c45ac9cfd9bcb2abb3dcb8103",
+    "groupHandler.ts": "ffa1a2694be1b0ffc8e3c87741e1466bd8a6ef02",
+    "interactionHandler.ts": "8334e5276c47b86fc8b9b446b2efe88ceaa316fc",
+    "masksHandler.ts": "ad20a62731e911ee158004c431261a7a1c1b3ef0",
+    "master.ts": "92fa053f35f6393fe21b1a9b24395be78eb18076",
+    "mergeHandler.ts": "0fd39eda4990f557843c00bbfeb9cf8ffa24309c",
+    "objectSelector.ts": "2b262cbc6f39789f378853b5230b0b1b57508325",
+    "paste.ts": "634387569d77053727805ea615b580eaed11d45f",
+    "regionSelector.ts": "aafee5de8cdaade47a95fd66eb7d0fbf0a8c9524",
+    "rotatedShapeFitter.ts": "a3598756b9d8111e3e0f66dd6ef7e11f2890b47a",
+    "selectHandler.ts": "bd70987a5700a20d008c98c0562bc955294d3f65",
+    "shared.ts": "a495df1b12123b7182c5fcbf3a8635b865087dbc",
+    "sliceHandler.ts": "3388821afe74a010bdaa5b93a62e3132bb673f07",
+    "splitHandler.ts": "d4e0f9e4693857a2f9e9d5bf57fd322ddbcdbd20",
+    "svg.patch.ts": "c029a315c96820b49dd704a2a2fdc375007fac4a",
+    "zoomHandler.ts": "02e9e2ba308a063bd4aeab5acc96858d8b8dd42e",
+    "canvas.scss": "70f1b6e4cb9903ae8b1170395eb88ff07d64db63",
+}
+_CVAT_CANVAS_EXPORTS = (
+    "Canvas", "RectDrawingMethod", "CuboidDrawingMethod", "CanvasMode",
+    "CanvasHistorySource", "CanvasEditOperation", "finalizePastedShapePoints",
+)
+
+
+def _cvat_canvas_stage(root, work):
+    """Stage the pinned canvas sources. Annotation drawing stays in CVAT."""
+    sass = HERE / "node_modules/sass/sass.js"
+    fabric = HERE / "node_modules/fabric/dist/fabric.min.js"
+    if not sass.is_file() or not fabric.is_file():
+        raise ValueError("cvat-canvas build needs the locked Sass compiler and Fabric browser build; run npm ci")
+    typescript = work / "typescript"
+    typescript.mkdir()
+    rewritten_svg = 0
+    rewritten_fabric = 0
+    for name in _CVAT_CANVAS_FILES:
+        source = (root / name).read_text(encoding="utf-8")
+        if name.endswith(".ts"):
+            updated = source.replace("import * as SVG from 'svg.js';", "import SVG from 'svg.js';")
+            rewritten_svg += source.count("import * as SVG from 'svg.js';")
+            fabric_import = "from 'fabric'"
+            if fabric_import in updated:
+                rewritten_fabric += updated.count(fabric_import)
+                updated = updated.replace(fabric_import, "from " + json.dumps(fabric.as_posix()))
+            if name == "canvas.ts":
+                style_import = "import '../scss/canvas.scss';"
+                if updated.count(style_import) != 1:
+                    raise ValueError("cvat-canvas style import changed")
+                updated = updated.replace(style_import, "import '../style.mjs';")
+            (typescript / name).write_text(updated, encoding="utf-8")
+    if rewritten_svg != 14 or rewritten_fabric != 2:
+        raise ValueError("cvat-canvas import surface changed")
+    css = work / "canvas.css"
+    _node(sass, "--no-source-map", "--quiet", root / "canvas.scss", css, cwd=work)
+    (work / "style.mjs").write_text(
+        "const css = " + json.dumps(css.read_text(encoding="utf-8")) + ";\n"
+        "if (typeof document !== 'undefined') {\n"
+        "  const style = document.createElement('style');\n"
+        "  style.setAttribute('data-cvat-canvas', '');\n"
+        "  style.textContent = css;\n"
+        "  document.documentElement.appendChild(style);\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    modules = work / "node_modules"
+    if not modules.exists():
+        modules.symlink_to(HERE / "node_modules", target_is_directory=True)
+    names = ", ".join(_CVAT_CANVAS_EXPORTS)
+    return "export { " + names + " } from './typescript/canvas.ts';\n"
+
+
+ADOPTED["cvat-canvas"] = {
+    "origin": {"source": None, "repository": "cvat-ai/cvat", "license": "MIT", "ref": _CVAT_CANVAS_COMMIT},
+    "files": {
+        **{("cvat-canvas" if name == "canvas.ts" else "cvat-canvas-" + name.lower().replace(".", "-")):
+           (("cvat-canvas/src/typescript/" + name) if name.endswith(".ts") else "cvat-canvas/src/scss/canvas.scss",
+            "assets/cvat-canvas/" + name)
+           for name in _CVAT_CANVAS_FILES},
+        "cvat-canvas-license": ("LICENSE", "assets/cvat-canvas/LICENSE"),
+    },
+    "git_blobs": {
+        **{("cvat-canvas" if name == "canvas.ts" else "cvat-canvas-" + name.lower().replace(".", "-")): blob
+           for name, blob in _CVAT_CANVAS_FILES.items()},
+        "cvat-canvas-license": "9af4363dbc9c706c640f2a15612e5c2dc70f734f",
+    },
+    "output": "cvat-canvas.mjs",
+    "exports": _CVAT_CANVAS_EXPORTS,
+    "stage": _cvat_canvas_stage,
+    "bundled_licenses": True,
+}
+
 ADOPTED["threadfit-patterns"]["entry"] = _threadfit_pattern_entry
 ADOPTED["threadfit-cut"]["entry"] = _threadfit_cut_entry
 
@@ -1616,10 +1728,16 @@ def build_adopted(name, out, adopt_root, adopt_tool):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             entry = provider["stage"](adopt_root / "assets" / name, work)
-            _bundle(entry, target, cwd=work, exports=provider["exports"])
+            inputs = _bundle(entry, target, cwd=work, exports=provider["exports"])
     else:
-        _bundle(adopted_entry(provider, original_path), target, cwd=adopt_root,
-                exports=provider["exports"], absent=provider.get("absent"))
+        inputs = _bundle(adopted_entry(provider, original_path), target, cwd=adopt_root,
+                         exports=provider["exports"], absent=provider.get("absent"))
+    if provider.get("bundled_licenses"):
+        bundled = out / f"{name}.bundled-licenses.txt"
+        _bundled_licenses(inputs, bundled)
+        license_path = out / f"{name}.LICENSE.txt"
+        license_path.write_bytes(license_path.read_bytes() + b"\n\n" + bundled.read_bytes())
+        bundled.unlink()
     node, (bundle, original) = _measure(target, adopt_root / sources[name]["destination"])
     report = {
         "schema": f"makimono-{name}-build/1", "node": node,

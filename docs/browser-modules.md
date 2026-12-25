@@ -1097,7 +1097,7 @@ The following registrations are independent choices, not default Python/HTML
 loads. They reuse the pinned js_adopt source/receipt path and existing esbuild
 only when necessary. Use `build.py NAME OUT --adopt-tool "$ADOPT"`; run
 the existing locked build setup (`npm ci --prefix tools/build/browser-modules
---ignore-scripts`) for three, roughjs and motion. Each module emits its
+--ignore-scripts`) for three, roughjs, motion and cvat-canvas. Each module emits its
 own license and build receipt. The existing browser fixture composes the
 seven modules locally at 320/1280 px in both themes and rejects network
 requests. The actual browser/build results are required before publication.
@@ -1106,12 +1106,24 @@ requests. The actual browser/build results are required before publication.
 | --- | --- | --- |
 | three | [Three.js r187](https://github.com/mrdoob/three.js/tree/7e89746a687bb88271253698fa108b1dd59825d0) | Full WebGL module plus its core, one closed ESM; not add-ons |
 | three-webgpu | Same Three.js r187 pin | `three-webgpu.mjs` from `three.webgpu.js`, `three.core.js` and `three.tsl.js`; `WebGPURenderer` uses a software adapter when present and falls back to WebGL2 when none is |
+| cvat-canvas | [CVAT v2.87.0](https://github.com/cvat-ai/cvat/tree/10e1daac168dc7afe073000a743c4de7ce596e62/cvat-canvas) `cvat-canvas` | One closed ESM of the 2D annotation canvas. The host supplies the frame bitmap and object states. CVAT UI, `cvat-core` server client, and `cvat-canvas3d` are not included |
 | anime | [Anime.js v5.0.0](https://github.com/juliangarnier/anime/tree/7335a6585502055b8ee85272822d9dafac0f4310) | Native ESM, no React |
 | lottie | [Lottie-web](https://github.com/airbnb/lottie-web/tree/bede03d25d232826e0c9dca1733d542d8a7754fb) | Native SVG light player, not the expression-enabled/full player; trusted local animation data only |
 | roughjs | [Rough.js 4.6.6](https://www.npmjs.com/package/roughjs/v/4.6.6) | Official closed browser ESM distribution, default export |
 | motion | [Motion 12.40.0](https://www.npmjs.com/package/motion/v/12.40.0) | Official vanilla browser distribution; named animate/scroll/inView/stagger and upstream default object, not React |
 | paperkit-2d | [Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8) | Native deterministic Canvas 2D paper primitives |
 | paper-motion | [Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8) | Native engine-free paper motion primitives |
+
+`cvat-canvas.mjs` is CVAT's own 2D canvas from tag v2.87.0, bundled with the
+versions that release locks: svg.js 2.7.1 and its draw, drag, resize and select
+plugins, Fabric 5.3.0, lodash 4.18.1, lru-cache 11.2.7, polylabel 1.1.0 and
+martinez-polygon-clipping 0.8.1. The build compiles the pinned `canvas.scss`
+and injects that CSS when a document exists. A page constructs `Canvas`,
+appends `html()`, and calls `setup` with a frame whose `data()` resolves to
+`{renderWidth, renderHeight, imageData}` and with object states. The browser
+lane draws one rectangle on a 32×24 frame and checks the box
+`[4, 3, 16, 12]`. Label Studio, labelme, the CVAT server and the 3D canvas
+are separate applications or clients and are not part of this recipe.
 
 The exact npm archive integrities for Rough.js and Motion are taken from
 [Open Design's pinned pnpm lock](https://github.com/nexu-io/open-design/blob/b7b1fc18b5e15c70f8fc50b183a04c4325bcea8b/pnpm-lock.yaml);
