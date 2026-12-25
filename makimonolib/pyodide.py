@@ -81,11 +81,15 @@ export function pythonRoom({runtime, sources, module, setup = null, packages = [
       const stopped = () => new DOMException("Worker stopped", "AbortError");
       const attempt = Promise.resolve().then(() => {
         if (booting !== attempt) throw stopped();
+        const sourceList = Array.isArray(sources) ? Array.from(sources) : [sources];
+        if (!sourceList.length || sourceList.some(source => typeof source !== "string" || !source.trim())) {
+          throw new TypeError("expected one or more nonempty source URLs");
+        }
         url = URL.createObjectURL(new Blob([PYTHON_ROOM], {type: "text/javascript"}));
         const worker = new Worker(url, {type: "module"});
         mine = client = workerClient(worker, {onClose: error => lose(mine, error)});
         const here = (path) => new URL(path, location.href).href;    // a blob worker has no base: it gets absolute addresses
-        return mine.request(["boot", [here(runtime), [sources].flat().map(here), module, setup, [...packages]]], {timeoutMs: bootMs}).promise;
+        return mine.request(["boot", [here(runtime), sourceList.map(here), module, setup, [...packages]]], {timeoutMs: bootMs}).promise;
       }).then(value => {
         if (mine !== client) throw stopped();
         booted = value;

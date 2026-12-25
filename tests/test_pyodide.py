@@ -288,6 +288,78 @@ await room.boot(); room.close(); assert.equal(lost.length, 2); assert.equal(work
 """)
 
 
+def test_python_room_rejects_empty_or_invalid_source_lists_before_starting_worker():
+    node_js(r"""
+import assert from "node:assert/strict";
+import {pythonRoom} from "./js/pyodide.js";
+let workers = 0;
+class Worker extends EventTarget { constructor() { super(); workers++; } }
+globalThis.location = {href: "https://site.test/tools/"};
+for (const sources of [undefined, null, 3, "", "  ", [], ["valid.json", ""],
+                       ["valid.json", null], [["nested.json"]], Array(1)]) {
+  const room = pythonRoom({runtime: "./py/", sources, module: "calc", Worker});
+  await assert.rejects(room.boot(), /one or more nonempty source URLs/);
+  assert.equal(room.ready, false);
+  await assert.rejects(room.boot(), /one or more nonempty source URLs/);
+}
+assert.equal(workers, 0);
+""")
+
+
+def test_python_room_worker_installs_bundles_in_declared_order_and_rejects_failed_fetches():
+    node_js(r"""
+import assert from "node:assert/strict";
+import {PYTHON_ROOM} from "./js/pyodide.js";
+
+// Execute the actual emitted worker, substituting only Pyodide and transport.
+// The runtime is a local data module; no test URL is fetched over the network.
+const runtime = "data:text/javascript,export const loadPyodide=()=>globalThis.fixturePyodide;//";
+globalThis.onmessage = null;
+new Function(PYTHON_ROOM)();
+const source = name => "https://fixture.test/" + name;
+const shared = source("shared.json"), tool = source("tool.json");
+for (const mode of ["single", "reverse", "network", "json"]) {
+  const writes = [], imports = [], packages = [], responses = [], pending = new Map();
+  globalThis.fixturePyodide = {
+    FS: {mkdirTree() {}, writeFile(path, text) { writes.push([path, text]); }},
+    loadPackage(names) { packages.push(names); },
+    runPython() { return "3.test"; },
+    pyimport(name) { imports.push(name); return {configure: value => value}; }
+  };
+  globalThis.postMessage = value => responses.push(value);
+  const sources = mode === "single" ? [tool] : [shared, tool];
+  let allStarted;
+  const started = new Promise(resolve => { allStarted = resolve; });
+  globalThis.fetch = url => new Promise((resolve, reject) => {
+    pending.set(url, {resolve, reject});
+    if (pending.size === sources.length) allStarted();
+  });
+  const boot = globalThis.onmessage({data: [1, "boot", [runtime, sources, "calc", ["configure", "kept"], ["numpy"]]]});
+  await started;
+  assert.deepEqual([...pending.keys()], sources);
+  const local = {"calc.py": "tool"};
+  if (mode === "network") pending.get(tool).reject(Error("fixture network failure"));
+  else pending.get(tool).resolve({json: async () => {
+    if (mode === "json") throw SyntaxError("fixture JSON failure");
+    return local;
+  }});
+  if (mode !== "single") pending.get(shared).resolve({json: async () => ({"pkg/base.py": "base", "calc.py": "shared"})});
+  await boot;
+  assert.deepEqual(packages, [["numpy"]]);
+  if (mode === "network" || mode === "json") {
+    assert.deepEqual(writes, []);
+    assert.deepEqual(imports, []);
+    assert.deepEqual(responses, [[1, mode === "network" ? "fixture network failure" : "fixture JSON failure"]]);
+  } else {
+    assert.deepEqual(writes, mode === "single" ? [["/py/calc.py", "tool"]] :
+      [["/py/pkg/base.py", "base"], ["/py/calc.py", "shared"], ["/py/calc.py", "tool"]]);
+    assert.deepEqual(imports, ["calc"]);
+    assert.deepEqual(responses, [[1, null, {python: "3.test", setup: "kept"}]]);
+  }
+}
+""")
+
+
 def test_invoke_json_calls_public_providers_without_browser_or_adapter():
     from makimonolib.pyodide import invoke_json
 
