@@ -7,7 +7,9 @@ delivered byte for byte, without Node. 🎨 Shiki is bundled from the same npm l
 The sampled voices' recordings (🎸 🎹 🎻 …) are delivered as folders of files beside the Tone module, for its Sampler voices.
 🦆 DuckDB-Wasm is its main-thread module bundled closed (duckdb) plus its engine folder (duckdb-eh: Worker and .wasm);
 🤗 ONNX Runtime's engine for Transformers.js is the onnxruntime-web folder.
-Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite, aseprite or formframe. No runtime
+WebGPU is an optional browser connection; a missing adapter leaves WebGL, Canvas, or text.
+Three.js WebGPU is the same pinned Three.js release, bundled separately from the WebGL module.
+Run npm ci --ignore-scripts here before bundling Tone, Shiki, ExcelJS, Plotly, pixelsprite, aseprite, formframe, three-webgpu or cvat-canvas. No runtime
 installation, independent downloader, player, spreadsheet engine, molecular renderer or Pages UI lives here.
 """
 from __future__ import annotations
@@ -495,6 +497,136 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
             "WebGLRenderer WebGLUtils WebXRController ZeroFactor createCanvasElement error log warn warnOnce "
         ).split()),
         "entry": "export * from './assets/three/three.module.js';\n",
+    },
+    # Same Three.js pin as the WebGL module. WebGPURenderer falls back to WebGL2 when no adapter is present.
+    "three-webgpu": {
+        "origin": {"source": None, "repository": "mrdoob/three.js", "license": "MIT",
+                   "ref": "7e89746a687bb88271253698fa108b1dd59825d0"},
+        "files": {"three-webgpu": ("build/three.webgpu.js", "assets/three-webgpu/three.webgpu.js"),
+                  "three-webgpu-core": ("build/three.core.js", "assets/three-webgpu/three.core.js"),
+                  "three-webgpu-tsl": ("build/three.tsl.js", "assets/three-webgpu/three.tsl.js"),
+                  "three-webgpu-license": ("LICENSE", "assets/three-webgpu/LICENSE")},
+        "git_blobs": {"three-webgpu": "f8fc49fe7df98cbac4609603a1f2a2c6aea79675",
+                      "three-webgpu-core": "0ee9b6d588348c3177b91d6093cfe8b167778db8",
+                      "three-webgpu-tsl": "7c8d2322834904c1247c79cda31beff8e2bfc497",
+                      "three-webgpu-license": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"},
+        "output": "three-webgpu.mjs",
+        "exports": tuple((
+            "AdditiveAnimationBlendMode AnimationAction AnimationClip AnimationLoader AnimationMixer "
+            "AnimationObjectGroup AnimationUtils ArcCurve ArrowHelper AttachedBindMode Audio AudioAnalyser "
+            "AudioContext AudioListener AudioLoader AxesHelper BasicDepthPacking BasicShadowMap BatchedMesh "
+            "BezierInterpolant Bone BooleanKeyframeTrack Box2 Box3 Box3Helper BoxGeometry BoxHelper "
+            "BufferAttribute BufferGeometry BufferGeometryLoader Cache Camera CameraHelper CanvasTexture "
+            "CapsuleGeometry CatmullRomCurve3 CircleGeometry Clock ColorKeyframeTrack CompressedArrayTexture "
+            "CompressedCubeTexture CompressedTexture CompressedTextureLoader ConeGeometry Controls CubeCamera "
+            "CubeDepthTexture CubeTextureLoader CubicBezierCurve CubicBezierCurve3 CubicInterpolant "
+            "CullFaceFrontBack Curve CurvePath CustomToneMapping Cylindrical Data3DTexture DataArrayTexture "
+            "DataTextureLoader DataUtils DefaultLoadingManager DetachedBindMode DirectionalLightHelper "
+            "DiscreteInterpolant DodecahedronGeometry DynamicCopyUsage DynamicReadUsage EdgesGeometry "
+            "EllipseCurve Euler ExternalTexture ExtrudeGeometry Float32BufferAttribute Fog FogExp2 "
+            "GLBufferAttribute GLSL1 GLSL3 GridHelper HTMLTexture HemisphereLightHelper IcosahedronGeometry "
+            "ImageBitmapLoader ImageLoader ImageUtils InstancedBufferAttribute InstancedBufferGeometry "
+            "InstancedInterleavedBuffer InstancedMesh Int16BufferAttribute Int32BufferAttribute "
+            "Int8BufferAttribute InterleavedBuffer InterleavedBufferAttribute Interpolant InterpolateBezier "
+            "InterpolateDiscrete InterpolateLinear InterpolateSmooth InterpolationSamplingMode "
+            "InterpolationSamplingType KeyframeTrack LOD LatheGeometry Layers Light LightShadow Line Line3 "
+            "LineCurve LineCurve3 LineLoop LineSegments LinearInterpolant LinearMipMapLinearFilter "
+            "LinearMipMapNearestFilter LinearSRGBColorSpace LoaderUtils LoadingManager LoopOnce LoopPingPong "
+            "LoopRepeat MOUSE MathUtils MeshDepthMaterial MeshDistanceMaterial NearestMipMapLinearFilter "
+            "NearestMipMapNearestFilter NoNormalPacking NormalAnimationBlendMode NormalGAPacking "
+            "NormalRGPacking NumberKeyframeTrack Object3D ObjectSpaceNormalMap OctahedronGeometry "
+            "OrthographicCamera Path PlaneHelper PointLightHelper Points PolarGridHelper PolyhedronGeometry "
+            "PositionalAudio PropertyBinding PropertyMixer QuadraticBezierCurve QuadraticBezierCurve3 "
+            "QuaternionKeyframeTrack QuaternionLinearInterpolant RGBADepthPacking RGBDepthPacking "
+            "RGDepthPacking RawShaderMaterial Ray Raycaster RenderTarget3D RingGeometry ShaderMaterial Shape "
+            "ShapeGeometry ShapePath ShapeUtils Skeleton SkeletonHelper SkinnedMesh Source Sphere Spherical "
+            "SphericalHarmonics3 SplineCurve SpotLightHelper Sprite StaticCopyUsage StaticDrawUsage "
+            "StaticReadUsage StereoCamera StreamCopyUsage StreamDrawUsage StreamReadUsage StringKeyframeTrack "
+            "TOUCH TangentSpaceNormalMap TetrahedronGeometry TextureLoader TextureSource TextureUtils Timer "
+            "TorusGeometry TorusKnotGeometry Triangle TriangleFanDrawMode TriangleStripDrawMode "
+            "TrianglesDrawMode TubeGeometry UVMapping Uint8BufferAttribute Uint8ClampedBufferAttribute Uniform "
+            "UniformsGroup VectorKeyframeTrack VideoFrameTexture VideoTexture WebGL3DRenderTarget "
+            "WebGLArrayRenderTarget WebGLRenderTarget WireframeGeometry WrapAroundEnding ZeroCurvatureEnding "
+            "ZeroSlopeEnding getConsoleFunction log setConsoleFunction AONode ArrayElementNode ArrayNode "
+            "AssignNode AtomicFunctionNode AttributeNode BarrierNode BitcastNode BitcountNode BlendMode "
+            "BufferAttributeNode BufferNode BuiltinNode BumpMapNode BypassNode ClippingNode ColorSpaceNode "
+            "ComputeBuiltinNode ComputeNode ConditionalNode ConstNode ContextNode ConvertNode CubeTextureNode "
+            "DebugNode EventNode FlipNode FrontFacingNode FunctionCallNode FunctionOverloadingNode IndexNode "
+            "InputNode InspectorNode IrradianceNode IsolateNode JoinNode LightingContextNode LoopNode MRTNode "
+            "MaterialNode MaterialReferenceNode MathNode MaxMipLevelNode MemberNode ModelNode NodeError "
+            "NodeMaterialObserver NodeShaderStage NodeType NodeUtils NormalMapNode Object3DNode OperatorNode "
+            "OutputStructNode OverrideContextNode PMREMGenerator PMREMNode PackFloatNode Packed4x8IntegerNode "
+            "PassNode PointShadowNode PointUVNode PropertyNode RTTNode RangeNode ReferenceAttributeNode "
+            "ReferenceBaseNode ReferenceElementNode ReferenceNode ReflectorNode RenderOutputNode "
+            "RendererReferenceNode RendererUtils RotateNode SampleNode ScreenNode SetNode ShadowBaseNode "
+            "ShadowNode SplitNode StackNode StorageArrayElementNode StorageBufferNode "
+            "StorageInstancedBufferAttribute StorageTexture3DNode StorageTextureNode StructNode StructTypeNode "
+            "SubBuildNode SubgroupFunctionNode TSL Texture3DNode TextureSizeNode ToneMappingNode "
+            "ToonOutlinePassNode UniformArrayNode UniformGroupNode UniformNode UnpackFloatNode UserDataNode "
+            "VaryingNode VelocityNode VertexColorNode ViewportDepthNode ViewportDepthTextureNode "
+            "ViewportSharedTextureNode ViewportTextureNode WorkgroupInfoNode defaultShaderStages "
+            "ACESFilmicToneMapping AddEquation AddOperation AdditiveBlending AgXToneMapping AlphaFormat "
+            "AlwaysCompare AlwaysDepth AlwaysStencilFunc AmbientLight AmbientLightNode AnalyticLightNode "
+            "ArrayCamera BackSide Backend BasicEnvironmentNode BasicLightMapNode BasicNodeLibrary BundleGroup "
+            "ByteType CanvasTarget CineonToneMapping ClampToEdgeWrapping ClippingGroup CodeNode Color "
+            "ColorManagement Compatibility ConstantAlphaFactor ConstantColorFactor CubeMapNode "
+            "CubeReflectionMapping CubeRefractionMapping CubeRenderTarget CubeTexture CullFaceBack "
+            "CullFaceFront CullFaceNone CustomBlending CylinderGeometry DataTexture DecrementStencilOp "
+            "DecrementWrapStencilOp DepthFormat DepthStencilFormat DepthTexture DirectRenderPipeline "
+            "DirectionalLight DirectionalLightNode DoubleSide DstAlphaFactor DstColorFactor DynamicDrawUsage "
+            "EnvironmentNode EqualCompare EqualDepth EqualStencilFunc EquirectangularReflectionMapping "
+            "EquirectangularRefractionMapping EventDispatcher ExpressionNode FileLoader Float16BufferAttribute "
+            "FloatType FramebufferTexture FrontSide Frustum FrustumArray FunctionNode GLSLNodeBuilder "
+            "GLSLNodeParser GreaterCompare GreaterDepth GreaterEqualCompare GreaterEqualDepth "
+            "GreaterEqualStencilFunc GreaterStencilFunc Group HalfFloatType HemisphereLight "
+            "HemisphereLightNode IESSpotLight IESSpotLightNode IncrementStencilOp IncrementWrapStencilOp "
+            "IndirectStorageBufferAttribute InspectorBase IntType InvertStencilOp KeepStencilOp LessCompare "
+            "LessDepth LessEqualCompare LessEqualDepth LessEqualStencilFunc LessStencilFunc LightProbe "
+            "LightProbeNode Lighting LightingModel LightingNode LightsNode Line2NodeMaterial LineBasicMaterial "
+            "LineBasicNodeMaterial LineDashedMaterial LineDashedNodeMaterial LinearFilter "
+            "LinearMipmapLinearFilter LinearMipmapNearestFilter LinearToneMapping LinearTransfer Loader "
+            "Material MaterialBlending MaterialLoader Matrix2 Matrix3 Matrix4 MaxEquation Mesh "
+            "MeshBasicMaterial MeshBasicNodeMaterial MeshLambertMaterial MeshLambertNodeMaterial "
+            "MeshMatcapMaterial MeshMatcapNodeMaterial MeshNormalMaterial MeshNormalNodeMaterial "
+            "MeshPhongMaterial MeshPhongNodeMaterial MeshPhysicalMaterial MeshPhysicalNodeMaterial "
+            "MeshSSSNodeMaterial MeshStandardMaterial MeshStandardNodeMaterial MeshToonMaterial "
+            "MeshToonNodeMaterial MinEquation MirroredRepeatWrapping MixOperation MultiplyBlending "
+            "MultiplyOperation NearestFilter NearestMipmapLinearFilter NearestMipmapNearestFilter "
+            "NeutralToneMapping NeverCompare NeverDepth NeverStencilFunc NoBlending NoColorSpace "
+            "NoToneMapping Node NodeAccess NodeAttribute NodeBuilder NodeCache NodeCode NodeFrame "
+            "NodeFunctionInput NodeLoader NodeMaterial NodeMaterialInstance NodeMaterialLoader "
+            "NodeObjectLoader NodeUniform NodeUpdateType NodeVar NodeVarying NormalBlending NotEqualCompare "
+            "NotEqualDepth NotEqualStencilFunc ObjectLoader OneFactor OneMinusConstantAlphaFactor "
+            "OneMinusConstantColorFactor OneMinusDstAlphaFactor OneMinusDstColorFactor OneMinusSrcAlphaFactor "
+            "OneMinusSrcColorFactor PCFShadowMap PCFSoftShadowMap ParameterNode PerspectiveCamera "
+            "PhongLightingModel PhysicalLightingModel Plane PlaneGeometry PointLight PointLightNode "
+            "PointsMaterial PointsNodeMaterial PostProcessing ProjectorLight ProjectorLightNode QuadMesh "
+            "Quaternion R11_EAC_Format RED_GREEN_RGTC2_Format RED_RGTC1_Format REVISION RG11_EAC_Format "
+            "RGBAFormat RGBAIntegerFormat RGBA_ASTC_10x10_Format RGBA_ASTC_10x5_Format RGBA_ASTC_10x6_Format "
+            "RGBA_ASTC_10x8_Format RGBA_ASTC_12x10_Format RGBA_ASTC_12x12_Format RGBA_ASTC_4x4_Format "
+            "RGBA_ASTC_5x4_Format RGBA_ASTC_5x5_Format RGBA_ASTC_6x5_Format RGBA_ASTC_6x6_Format "
+            "RGBA_ASTC_8x5_Format RGBA_ASTC_8x6_Format RGBA_ASTC_8x8_Format RGBA_BPTC_Format "
+            "RGBA_ETC2_EAC_Format RGBA_PVRTC_2BPPV1_Format RGBA_PVRTC_4BPPV1_Format RGBA_S3TC_DXT1_Format "
+            "RGBA_S3TC_DXT3_Format RGBA_S3TC_DXT5_Format RGBFormat RGBIntegerFormat RGB_BPTC_SIGNED_Format "
+            "RGB_BPTC_UNSIGNED_Format RGB_ETC1_Format RGB_ETC2_Format RGB_PVRTC_2BPPV1_Format "
+            "RGB_PVRTC_4BPPV1_Format RGB_S3TC_DXT1_Format RGFormat RGIntegerFormat ReadbackBuffer "
+            "RectAreaLight RectAreaLightNode RedFormat RedIntegerFormat ReinhardToneMapping "
+            "RenderObjectRefreshType RenderPipeline RenderTarget Renderer RepeatWrapping ReplaceStencilOp "
+            "ReverseSubtractEquation SIGNED_R11_EAC_Format SIGNED_RED_GREEN_RGTC2_Format "
+            "SIGNED_RED_RGTC1_Format SIGNED_RG11_EAC_Format SRGBColorSpace SRGBTransfer Scene ShadowMaterial "
+            "ShadowNodeMaterial ShortType SphereGeometry SpotLight SpotLightNode SpriteMaterial "
+            "SpriteNodeMaterial SrcAlphaFactor SrcAlphaSaturateFactor SrcColorFactor StackTrace "
+            "StandardDrawingPipeline StandardNodeLibrary Storage3DTexture StorageArrayTexture "
+            "StorageBufferAttribute StorageTexture SubtractEquation SubtractiveBlending TempNode Texture "
+            "TextureNode TimestampQuery Uint16BufferAttribute Uint32BufferAttribute UnsignedByteType "
+            "UnsignedInt101111Type UnsignedInt248Type UnsignedInt5999Type UnsignedIntType "
+            "UnsignedShort4444Type UnsignedShort5551Type UnsignedShortType VSMShadowMap VarNode Vector2 "
+            "Vector3 Vector4 VolumeNodeMaterial WGSLNodeBuilder WebGLBackend WebGLCapabilities "
+            "WebGLCoordinateSystem WebGPUBackend WebGPUCoordinateSystem WebGPURenderer WebXRController "
+            "ZeroFactor ZeroStencilOp createCanvasElement defaultBuildStages error shaderStages "
+            "vectorComponents warn warnOnce"
+        ).split()),
+        "entry": "export * from './assets/three-webgpu/three.webgpu.js';\n",
     },
     "anime": {
         "origin": {"source": None, "repository": "juliangarnier/anime", "license": "MIT",
@@ -1160,10 +1292,36 @@ def _bundled_licenses(inputs, path):
                       if (root / c).is_file()), None)
         text = found.read_bytes().decode("utf-8", "replace") if found else ""
         if not text:
+            # splaytree 0.1.4 publishes the MIT notice only inside its README.
+            readme = next((root / c for c in ("Readme.md", "README.md") if (root / c).is_file()), None)
+            notice = readme.read_text(encoding="utf-8") if readme else ""
+            marker = "The MIT License (MIT)"
+            if package.get("license") == "MIT" and marker in notice and "Permission is hereby granted" in notice:
+                text = notice[notice.index(marker):]
+        if not text:
             raise ValueError("license missing for " + name)
         licenses.append(f"{name}@{package['version']} ({package['license']})\n{text}")
     path.write_bytes("\n\n----------------\n\n".join(licenses).encode("utf-8"))
     return packages
+
+
+def build_webgpu(out):
+    """Copy the optional browser WebGPU connection. No adapter is required to build it."""
+    out = Path(out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    source = HERE / "webgpu.mjs"
+    data = source.read_bytes()
+    target = out / "webgpu.mjs"
+    target.write_bytes(data)
+    license_bytes = (ROOT / "LICENSE").read_bytes()
+    (out / "webgpu.LICENSE.txt").write_bytes(license_bytes)
+    module = {"bytes": len(data), "gzip_bytes": len(gzip.compress(data, mtime=0)),
+              "sha256": hashlib.sha256(data).hexdigest()}
+    return _write_report(out / "webgpu.build.json", {
+        "schema": "makimono-webgpu-build/1", "native": True, "module": module,
+        "exports": ["probeWebGPU", "clearAndRead"],
+        "fallback": "missing adapter leaves WebGL, Canvas, or text",
+    })
 
 
 def build_shiki(out):
@@ -1376,6 +1534,111 @@ export async function openCut() {
 """ % json.dumps(encoded)
 
 
+
+# CVAT's 2D annotation canvas only. The server, UI, and 3D canvas stay out.
+# svg.js namespace imports are rewritten to the default export so esbuild can
+# bundle the pinned UMD build; Fabric is taken from its browser distribution.
+_CVAT_CANVAS_COMMIT = "10e1daac168dc7afe073000a743c4de7ce596e62"
+_CVAT_CANVAS_FILES = {
+    "autoborderHandler.ts": "51363b93c25be165e9f347831d864b02c6fc93d9",
+    "canvas.ts": "bed0bab1aba604b0caa186ddc38345bd1022b13e",
+    "canvasController.ts": "8b04bb4b960a2de6a45f256ea02a75810bc2d3fa",
+    "canvasModel.ts": "8595761c6ffd1a9c6728245d73e80f631c936fa3",
+    "canvasView.ts": "bf28189cc196e80c3402804b696a424dc9bd17a1",
+    "consts.ts": "1e39c1316879850acabc6cd432a91b05702103e2",
+    "crosshair.ts": "5b7a55d234d661dbb11adc48177f9d63c0db6550",
+    "cuboid.ts": "19addc0ef6d36f7be0ee7978b9306321f975087c",
+    "drawHandler.ts": "ea72b5a355d95214ef308b61e7abadb078fc638b",
+    "editHandler.ts": "c8b9c7621091b00c45ac9cfd9bcb2abb3dcb8103",
+    "groupHandler.ts": "ffa1a2694be1b0ffc8e3c87741e1466bd8a6ef02",
+    "interactionHandler.ts": "8334e5276c47b86fc8b9b446b2efe88ceaa316fc",
+    "masksHandler.ts": "ad20a62731e911ee158004c431261a7a1c1b3ef0",
+    "master.ts": "92fa053f35f6393fe21b1a9b24395be78eb18076",
+    "mergeHandler.ts": "0fd39eda4990f557843c00bbfeb9cf8ffa24309c",
+    "objectSelector.ts": "2b262cbc6f39789f378853b5230b0b1b57508325",
+    "paste.ts": "634387569d77053727805ea615b580eaed11d45f",
+    "regionSelector.ts": "aafee5de8cdaade47a95fd66eb7d0fbf0a8c9524",
+    "rotatedShapeFitter.ts": "a3598756b9d8111e3e0f66dd6ef7e11f2890b47a",
+    "selectHandler.ts": "bd70987a5700a20d008c98c0562bc955294d3f65",
+    "shared.ts": "a495df1b12123b7182c5fcbf3a8635b865087dbc",
+    "sliceHandler.ts": "3388821afe74a010bdaa5b93a62e3132bb673f07",
+    "splitHandler.ts": "d4e0f9e4693857a2f9e9d5bf57fd322ddbcdbd20",
+    "svg.patch.ts": "c029a315c96820b49dd704a2a2fdc375007fac4a",
+    "zoomHandler.ts": "02e9e2ba308a063bd4aeab5acc96858d8b8dd42e",
+    "canvas.scss": "70f1b6e4cb9903ae8b1170395eb88ff07d64db63",
+}
+_CVAT_CANVAS_EXPORTS = (
+    "Canvas", "RectDrawingMethod", "CuboidDrawingMethod", "CanvasMode",
+    "CanvasHistorySource", "CanvasEditOperation", "finalizePastedShapePoints",
+)
+
+
+def _cvat_canvas_stage(root, work):
+    """Stage the pinned canvas sources. Annotation drawing stays in CVAT."""
+    sass = HERE / "node_modules/sass/sass.js"
+    fabric = HERE / "node_modules/fabric/dist/fabric.min.js"
+    if not sass.is_file() or not fabric.is_file():
+        raise ValueError("cvat-canvas build needs the locked Sass compiler and Fabric browser build; run npm ci")
+    typescript = work / "typescript"
+    typescript.mkdir()
+    rewritten_svg = 0
+    rewritten_fabric = 0
+    for name in _CVAT_CANVAS_FILES:
+        source = (root / name).read_text(encoding="utf-8")
+        if name.endswith(".ts"):
+            updated = source.replace("import * as SVG from 'svg.js';", "import SVG from 'svg.js';")
+            rewritten_svg += source.count("import * as SVG from 'svg.js';")
+            fabric_import = "from 'fabric'"
+            if fabric_import in updated:
+                rewritten_fabric += updated.count(fabric_import)
+                updated = updated.replace(fabric_import, "from " + json.dumps(fabric.as_posix()))
+            if name == "canvas.ts":
+                style_import = "import '../scss/canvas.scss';"
+                if updated.count(style_import) != 1:
+                    raise ValueError("cvat-canvas style import changed")
+                updated = updated.replace(style_import, "import '../style.mjs';")
+            (typescript / name).write_text(updated, encoding="utf-8")
+    if rewritten_svg != 14 or rewritten_fabric != 2:
+        raise ValueError("cvat-canvas import surface changed")
+    css = work / "canvas.css"
+    _node(sass, "--no-source-map", "--quiet", root / "canvas.scss", css, cwd=work)
+    (work / "style.mjs").write_text(
+        "const css = " + json.dumps(css.read_text(encoding="utf-8")) + ";\n"
+        "if (typeof document !== 'undefined') {\n"
+        "  const style = document.createElement('style');\n"
+        "  style.setAttribute('data-cvat-canvas', '');\n"
+        "  style.textContent = css;\n"
+        "  document.documentElement.appendChild(style);\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    modules = work / "node_modules"
+    if not modules.exists():
+        modules.symlink_to(HERE / "node_modules", target_is_directory=True)
+    names = ", ".join(_CVAT_CANVAS_EXPORTS)
+    return "export { " + names + " } from './typescript/canvas.ts';\n"
+
+
+ADOPTED["cvat-canvas"] = {
+    "origin": {"source": None, "repository": "cvat-ai/cvat", "license": "MIT", "ref": _CVAT_CANVAS_COMMIT},
+    "files": {
+        **{("cvat-canvas" if name == "canvas.ts" else "cvat-canvas-" + name.lower().replace(".", "-")):
+           (("cvat-canvas/src/typescript/" + name) if name.endswith(".ts") else "cvat-canvas/src/scss/canvas.scss",
+            "assets/cvat-canvas/" + name)
+           for name in _CVAT_CANVAS_FILES},
+        "cvat-canvas-license": ("LICENSE", "assets/cvat-canvas/LICENSE"),
+    },
+    "git_blobs": {
+        **{("cvat-canvas" if name == "canvas.ts" else "cvat-canvas-" + name.lower().replace(".", "-")): blob
+           for name, blob in _CVAT_CANVAS_FILES.items()},
+        "cvat-canvas-license": "9af4363dbc9c706c640f2a15612e5c2dc70f734f",
+    },
+    "output": "cvat-canvas.mjs",
+    "exports": _CVAT_CANVAS_EXPORTS,
+    "stage": _cvat_canvas_stage,
+    "bundled_licenses": True,
+}
+
 ADOPTED["threadfit-patterns"]["entry"] = _threadfit_pattern_entry
 ADOPTED["threadfit-cut"]["entry"] = _threadfit_cut_entry
 
@@ -1465,10 +1728,16 @@ def build_adopted(name, out, adopt_root, adopt_tool):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             entry = provider["stage"](adopt_root / "assets" / name, work)
-            _bundle(entry, target, cwd=work, exports=provider["exports"])
+            inputs = _bundle(entry, target, cwd=work, exports=provider["exports"])
     else:
-        _bundle(adopted_entry(provider, original_path), target, cwd=adopt_root,
-                exports=provider["exports"], absent=provider.get("absent"))
+        inputs = _bundle(adopted_entry(provider, original_path), target, cwd=adopt_root,
+                         exports=provider["exports"], absent=provider.get("absent"))
+    if provider.get("bundled_licenses"):
+        bundled = out / f"{name}.bundled-licenses.txt"
+        _bundled_licenses(inputs, bundled)
+        license_path = out / f"{name}.LICENSE.txt"
+        license_path.write_bytes(license_path.read_bytes() + b"\n\n" + bundled.read_bytes())
+        bundled.unlink()
     node, (bundle, original) = _measure(target, adopt_root / sources[name]["destination"])
     report = {
         "schema": f"makimono-{name}-build/1", "node": node,
@@ -1494,7 +1763,7 @@ def _receipt_cost(name, out):
     if name in ADOPTED and ADOPTED[name].get("folder"):
         rows = list(receipt["files"].values())
     else:
-        field = "subset" if name == "tone" else ("module" if ADOPTED.get(name, {}).get("native") else "bundle")
+        field = "subset" if name == "tone" else ("module" if name == "webgpu" or ADOPTED.get(name, {}).get("native") else "bundle")
         rows = [receipt[field]]
     if not rows:
         raise ValueError("empty build receipt")
@@ -1524,7 +1793,7 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
     ):
         raise ValueError("estimated_joules requires a nonempty estimate_basis, and vice versa")
     provider = ADOPTED.get(name)
-    if provider is None and name not in ("tone", "shiki"):
+    if provider is None and name not in ("tone", "shiki", "webgpu"):
         route, note = "no-esm-recipe", "No registered browser-module recipe"
     elif provider and provider.get("folder"):
         route, note = "asset-only", "Separate asset folder, not a standalone ESM"
@@ -1533,7 +1802,8 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
     elif provider and provider.get("runtime_assets"):
         route, note = "esm-plus-assets", provider["runtime_assets"]
     else:
-        route, note = "esm", "Optional recordings not included" if name == "tone" else None
+        route, note = "esm", ("Optional recordings not included" if name == "tone" else
+                              "Missing adapter leaves WebGL, Canvas, or text" if name == "webgpu" else None)
     size = _receipt_cost(name, out) if route != "no-esm-recipe" else None
     reasons = []
     if route in ("no-esm-recipe", "asset-only"):
@@ -1563,7 +1833,7 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tool", help="browser-module recipe: " + ", ".join(("tone", "shiki", *ADOPTED))
+    parser.add_argument("tool", help="browser-module recipe: " + ", ".join(("tone", "shiki", "webgpu", *ADOPTED))
                         + "; unknown names accepted only with --plan")
     parser.add_argument("out", type=Path)
     parser.add_argument("--adopt-root", type=Path)
@@ -1587,7 +1857,7 @@ def main(argv=None):
         return
     if any(value is not None for value in budgets):
         parser.error("cost estimates and budgets require --plan")
-    if args.tool not in ("tone", "shiki", *ADOPTED):
+    if args.tool not in ("tone", "shiki", "webgpu", *ADOPTED):
         parser.error(f"unknown browser-module recipe: {args.tool}")
     if args.tool in ADOPTED:
         if args.adopt_tool is None:
@@ -1603,7 +1873,7 @@ def main(argv=None):
             parser.error(f"{args.tool} does not use an adoption workspace")
         if args.adopt_root is not None and args.adopt_tool is None:
             parser.error("--adopt-root needs --adopt-tool")
-        result = {"tone": build_tone, "shiki": build_shiki}[args.tool](args.out)
+        result = {"tone": build_tone, "shiki": build_shiki, "webgpu": build_webgpu}[args.tool](args.out)
         if args.adopt_tool is not None:    # 🎼 tone … and every sampled voice's recordings beside the module
             with tempfile.TemporaryDirectory(prefix="makimono-adopt-") as directory:
                 result["recordings"] = list(dict.fromkeys(      # each folder a voice's baseUrl names, once

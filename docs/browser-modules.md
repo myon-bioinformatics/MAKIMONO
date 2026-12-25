@@ -78,7 +78,7 @@ python -S tools/build/browser-modules/build.py three /tmp/assets --plan \
 
 | Route | Meaning | Typical cases |
 | --- | --- | --- |
-| `esm` | Module recipe available; assess the actual workload | Three.js core, Shiki, fflate, Aseprite Canvas helper |
+| `esm` | Module recipe available; assess the actual workload | Three.js core, Three.js WebGPU, optional WebGPU connection, Shiki, fflate, Aseprite Canvas helper |
 | `esm-plus-assets` | A module alone does not provide the entire capability | Sculta, Recast, PSD2Live playback, DuckDB, Transformers, PixelSprite inference |
 | `esm-job-only` | ESM prepares a job; actual execution is external | FormFrame |
 | `asset-only` | Separate asset folder; not a standalone ESM | ONNX Runtime Web engine, DuckDB engine, sampled audio |
@@ -623,6 +623,34 @@ The CI artifact is not a permanent asset store: reusable asset retention,
 sync and restoration belong to CCCC and the existing locks. No new asset
 registry or runtime npm installation is introduced.
 
+### Optional WebGPU connection
+
+WebGPU is a browser API, not a renderer MAKIMONO owns. The optional `webgpu`
+recipe copies `webgpu.mjs` and this repository's MIT notice. It needs no npm
+install and no GPU to build:
+
+```sh
+python -S tools/build/browser-modules/build.py webgpu /tmp/assets
+```
+
+`probeWebGPU()` returns `{available, software, vendor, architecture, description}`
+or `{available: false, reason}`. A missing `navigator.gpu` or adapter is a normal
+result: keep the existing WebGL, Canvas, or text path. Software adapters such as
+SwiftShader count as available. `clearAndRead(width, height, color)` clears an
+`rgba8unorm` target and reads the pixels back; it throws when no adapter is
+present. Dimensions must be positive integers and at most 1,048,576 pixels.
+
+The existing browser lane launches Chromium with SwiftShader and
+`--enable-unsafe-webgpu` for this observation. The ordinary software WebGL
+profile still leaves the adapter absent, so the missing-adapter path is checked
+in the same lane. vgpu, Dawn and a Node WebGPU runtime are not added: they are
+not the browser API, and MAKIMONO does not host a renderer or an MCP server.
+Local model inference that already runs on CPU stays on the existing llama.cpp
+path. Transformers.js keeps `device: 'wasm'` as the path that runs without an
+adapter. The same pinned model can also run with `device: 'webgpu'` when a
+software adapter is present; a missing adapter refuses that device and the
+page keeps WASM.
+
 ### 🎨 Shiki: code colored at build time
 
 Shiki highlights with VS Code's TextMate grammars and themes. It comes from the
@@ -832,8 +860,16 @@ It also runs **one pretrained model** end to end in Chromium:
 (sentence embeddings, 8-bit ONNX, 23 MB, Apache-2.0), pinned by Hub commit,
 byte count and SHA-256 and fetched with `prepare_model_file`. Three questions
 are each nearest (cosine, by more than 0.2) to the differently worded sentence
-that answers them, the vectors have unit length, and all four runs return the
-same numbers. No reference implementation checks the vectors themselves.
+that answers them, the vectors have unit length, and all four WASM runs return
+the same numbers. The same files also run with `device: 'webgpu'` on the
+SwiftShader adapter, with the same nearest-sentence check and the same numbers
+within that device. WASM and WebGPU vectors are not required to match each
+other. Without an adapter, `device: 'webgpu'` fails to get a GPU adapter and
+the WASM observation still runs. The WebGPU observation uses the same https
+fixture as the other WebGPU checks, because the API is limited to a secure
+context. No reference implementation checks the vectors themselves. The
+engine folder stays the existing asyncify `.wasm`; this observation did not
+need the separate jsep files.
 The model is the test's own pin, not a builder recipe: models, their
 acquisition and retention are the host's (and CCCC's) responsibility. The upstream bundle embeds ONNX Runtime Web's JavaScript (MIT);
 its license arrives with the engine folder (`onnxruntime-web.LICENSE.txt`,
@@ -1061,20 +1097,33 @@ The following registrations are independent choices, not default Python/HTML
 loads. They reuse the pinned js_adopt source/receipt path and existing esbuild
 only when necessary. Use `build.py NAME OUT --adopt-tool "$ADOPT"`; run
 the existing locked build setup (`npm ci --prefix tools/build/browser-modules
---ignore-scripts`) for three, roughjs and motion. Each module emits its
+--ignore-scripts`) for three, roughjs, motion and cvat-canvas. Each module emits its
 own license and build receipt. The existing browser fixture composes the
 seven modules locally at 320/1280 px in both themes and rejects network
 requests. The actual browser/build results are required before publication.
 
 | Name | Upstream | Scope |
 | --- | --- | --- |
-| three | [Three.js r187](https://github.com/mrdoob/three.js/tree/7e89746a687bb88271253698fa108b1dd59825d0) | Full WebGL module plus its core, one closed ESM; not WebGPU/add-ons |
+| three | [Three.js r187](https://github.com/mrdoob/three.js/tree/7e89746a687bb88271253698fa108b1dd59825d0) | Full WebGL module plus its core, one closed ESM; not add-ons |
+| three-webgpu | Same Three.js r187 pin | `three-webgpu.mjs` from `three.webgpu.js`, `three.core.js` and `three.tsl.js`; `WebGPURenderer` uses a software adapter when present and falls back to WebGL2 when none is |
+| cvat-canvas | [CVAT v2.87.0](https://github.com/cvat-ai/cvat/tree/10e1daac168dc7afe073000a743c4de7ce596e62/cvat-canvas) `cvat-canvas` | One closed ESM of the 2D annotation canvas. The host supplies the frame bitmap and object states. CVAT UI, `cvat-core` server client, and `cvat-canvas3d` are not included |
 | anime | [Anime.js v5.0.0](https://github.com/juliangarnier/anime/tree/7335a6585502055b8ee85272822d9dafac0f4310) | Native ESM, no React |
 | lottie | [Lottie-web](https://github.com/airbnb/lottie-web/tree/bede03d25d232826e0c9dca1733d542d8a7754fb) | Native SVG light player, not the expression-enabled/full player; trusted local animation data only |
 | roughjs | [Rough.js 4.6.6](https://www.npmjs.com/package/roughjs/v/4.6.6) | Official closed browser ESM distribution, default export |
 | motion | [Motion 12.40.0](https://www.npmjs.com/package/motion/v/12.40.0) | Official vanilla browser distribution; named animate/scroll/inView/stagger and upstream default object, not React |
 | paperkit-2d | [Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8) | Native deterministic Canvas 2D paper primitives |
 | paper-motion | [Papercraft](https://github.com/xikhar/papercraft/tree/30e9aaff8aa244e2237f3ea8921952dcd2e8cda8) | Native engine-free paper motion primitives |
+
+`cvat-canvas.mjs` is CVAT's own 2D canvas from tag v2.87.0, bundled with the
+versions that release locks: svg.js 2.7.1 and its draw, drag, resize and select
+plugins, Fabric 5.3.0, lodash 4.18.1, lru-cache 11.2.7, polylabel 1.1.0 and
+martinez-polygon-clipping 0.8.1. The build compiles the pinned `canvas.scss`
+and injects that CSS when a document exists. A page constructs `Canvas`,
+appends `html()`, and calls `setup` with a frame whose `data()` resolves to
+`{renderWidth, renderHeight, imageData}` and with object states. The browser
+lane draws one rectangle on a 32×24 frame and checks the box
+`[4, 3, 16, 12]`. Label Studio, labelme, the CVAT server and the 3D canvas
+are separate applications or clients and are not part of this recipe.
 
 The exact npm archive integrities for Rough.js and Motion are taken from
 [Open Design's pinned pnpm lock](https://github.com/nexu-io/open-design/blob/b7b1fc18b5e15c70f8fc50b183a04c4325bcea8b/pnpm-lock.yaml);
@@ -1213,7 +1262,8 @@ initial handoff candidate:
 
 3. Use a rights-cleared local Blender/glTF export when a browser needs GLB.
    The existing [Three.js recipe](#optional-sketch-3d-and-motion-modules)
-   supplies the WebGL core, not the GLTFLoader/FBXLoader add-ons. Select the
+   supplies the WebGL core, and the optional `three-webgpu` recipe supplies the
+   same pin's WebGPU renderer, not the GLTFLoader/FBXLoader add-ons. Select the
    official matching loader only when a concrete consumer needs it; do not
    introduce a parser, custom skinning player or a second engine. PSWB
    handles placement and rich Markdown + TOON, and CCCC handles verified
@@ -1376,6 +1426,12 @@ ozz-animation remain external references rather than forced single-file
 JavaScript conversions. Repository-level licenses are not clearance of every
 binary, dependency, texture, model, audio file or sample. Review the actual
 selected release and its complete redistribution notices first.
+
+A local SwiftShader check of the official Effekseer 1.80.8 WebGL release zip
+drew `Laser01` (624 lit canvas pixels). That zip is a GitHub release asset.
+js_adopt still accepts only a Git raw file or an npm tarball member, so the
+runtime is not registered here. An older unofficial npm repack is a different
+build and is not used as a substitute.
 
 For a selected consumer, use the existing js_adopt/QueRyu source identity,
 CCCC retention and locked build receipts (SHA-256, raw/gzip bytes); prefer

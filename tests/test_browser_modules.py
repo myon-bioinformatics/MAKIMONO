@@ -91,6 +91,7 @@ def test_summoning_plan_receipt_variants(tmp_path):
     for name, stem, schema, key in (
         ("tone", "tone-studio", "pswb-audio-build/1", "subset"),
         ("shiki", "shiki", "makimono-shiki-build/1", "bundle"),
+        ("webgpu", "webgpu", "makimono-webgpu-build/1", "module"),
         ("sculta", "sculta", "makimono-sculta-build/1", "module"),
     ):
         (tmp_path / f"{stem}.build.json").write_text(json.dumps({"schema": schema, key: row}))
@@ -129,7 +130,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
-                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
+                                  "three", "three-webgpu", "cvat-canvas", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -177,7 +178,8 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
     ("cinetic", "add", "MIT"), ("canvas-confetti", "add", "ISC"), ("animate-css", "add", "MIT"),
     ("curtainsjs", "add", "MIT"), ("auto-animate", "add", "MIT"),
-    ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
+    ("three", "add", "MIT"), ("three-webgpu", "add", "MIT"), ("cvat-canvas", "add", "MIT"),
+    ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
     ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
     ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"), ("p2l", "add", "MIT"), ("sculta", "add", "GPL-3.0-or-later"),
     ("temml", "add-npm", "MIT"),
@@ -1534,17 +1536,20 @@ def _module_browsers():
 
         def browser_for(software_gl=False):
             nonlocal playwright
-            if software_gl not in browsers:
+            profile = software_gl if software_gl == "webgpu" else bool(software_gl)
+            if profile not in browsers:
                 from playwright.sync_api import sync_playwright
                 if playwright is None:
                     playwright = stack.enter_context(sync_playwright())
-                args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+                args = (["--enable-unsafe-webgpu", "--use-gl=angle", "--use-angle=swiftshader",
+                         "--enable-unsafe-swiftshader"] if profile == "webgpu" else
+                        ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if profile else [])
                 # Use Playwright directly, just as protocol_chromium does. PSWB owns rendering, not browser launch.
                 executable_path = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None
                 browser = playwright.chromium.launch(executable_path=executable_path, args=args)
                 stack.callback(browser.close)
-                browsers[software_gl] = browser
-            return browsers[software_gl]
+                browsers[profile] = browser
+            return browsers[profile]
 
         yield browser_for
 
@@ -1555,22 +1560,28 @@ def test_module_browser_launch_reuses_profiles_and_closes(monkeypatch):
 
     driver = MagicMock()
     playwright = driver.__enter__.return_value
-    plain, gl = MagicMock(), MagicMock()
-    playwright.chromium.launch.side_effect = [plain, gl]
+    plain, gl, webgpu = MagicMock(), MagicMock(), MagicMock()
+    playwright.chromium.launch.side_effect = [plain, gl, webgpu]
     monkeypatch.setattr(sync_api, "sync_playwright", lambda: driver)
     monkeypatch.setenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/fixture/chromium")
     with _module_browsers() as browser_for:
         assert browser_for() is browser_for() is plain
         assert browser_for(True) is browser_for(True) is gl
+        assert browser_for("webgpu") is browser_for("webgpu") is webgpu
         assert playwright.chromium.launch.call_args_list == [
             call(executable_path="/fixture/chromium", args=[]),
             call(executable_path="/fixture/chromium", args=[
                 "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+            call(executable_path="/fixture/chromium", args=[
+                "--enable-unsafe-webgpu", "--use-gl=angle", "--use-angle=swiftshader",
+                "--enable-unsafe-swiftshader"]),
         ]
         plain.close.assert_not_called()
         gl.close.assert_not_called()
+        webgpu.close.assert_not_called()
     plain.close.assert_called_once_with()
     gl.close.assert_called_once_with()
+    webgpu.close.assert_called_once_with()
     driver.__exit__.assert_called_once()
 
 
@@ -1582,7 +1593,7 @@ def observe_module():
         yield partial(_observe_module, browser_for=browser_for)
 
 
-def _observe_module(output, module, source, markup, css="", *, browser_for, software_gl=False, absent=None, secure=False):
+def _observe_module(output, module, source, markup, css="", *, browser_for, software_gl=False, webgpu=False, absent=None, secure=False):
     """Observe the exact delivered module in the existing Chromium test lane.
 
     ``absent`` names a folder (below the page) the host does not serve: requests there are answered 404 and listed
@@ -1593,7 +1604,7 @@ def _observe_module(output, module, source, markup, css="", *, browser_for, soft
     names = (module,) if isinstance(module, str) else module
     bundles = {origin + "/nested/" + name: (output / name).read_bytes() for name in names}
     cases = []
-    browser = browser_for(software_gl)
+    browser = browser_for("webgpu" if webgpu else software_gl)
     for width in (320, 1280):
         for theme in ("modern", "github-like"):
             with browser.new_context(viewport={"width": width, "height": 720}) as context:
@@ -2214,33 +2225,219 @@ def check_pretrained_model(output, built, observe_module):
                  "Water speeds up when a pipe becomes narrower."]
     questions = ["How does a gene turn into RNA?", "Who was throwing in the baseball game?",
                  "Why does fluid flow faster through a thin tube?"]
-    source = entry_module({"./transformers.mjs": ("pipeline", "env")}, """
+    engine = sorted(built["onnxruntime-web"]["files"])
+    served = ("transformers.mjs", *("onnxruntime-web/" + name for name in engine),
+              *(f"models/{repo}/{path}" for path in files))
+    page = """
 env.allowRemoteModels = false;                                          // nothing may come from the Hub at run time
 env.allowLocalModels = true;
 env.localModelPath = new URL('./models/', location.href).pathname;      // a path: a full URL here loads nothing
 env.backends.onnx.wasm.wasmPaths = new URL('./onnxruntime-web/', location.href).href;
-const embed = await pipeline('feature-extraction', input.model, {dtype: 'q8', device: 'wasm'});
-const vectors = await embed(input.texts, {pooling: 'mean', normalize: true});
-window.receipt = {dims: vectors.dims, vectors: vectors.tolist(), version: env.version};
-""", data={"model": repo, "texts": sentences + questions})
-    engine = sorted(built["onnxruntime-web"]["files"])
-    cases = observe_module(output, ("transformers.mjs", *("onnxruntime-web/" + name for name in engine),
-                                    *(f"models/{repo}/{path}" for path in files)), source,
-                           "<main>all-MiniLM-L6-v2</main>", absent="models/")
+try {
+    const embed = await pipeline('feature-extraction', input.model, {dtype: 'q8', device: input.device});
+    const vectors = await embed(input.texts, {pooling: 'mean', normalize: true});
+    window.receipt = {dims: vectors.dims, vectors: vectors.tolist(), version: env.version, device: input.device, error: null};
+} catch (caught) {
+    window.receipt = {dims: null, vectors: null, version: env.version, device: input.device,
+                      error: String(caught && caught.message || caught)};
+}
+"""
+    def source_for(device):
+        return entry_module({"./transformers.mjs": ("pipeline", "env")}, page,
+                            data={"model": repo, "texts": sentences + questions, "device": device})
     dot = lambda a, b: sum(x * y for x, y in zip(a, b, strict=True))
+
+    def accept(cases, device):
+        for row in cases:
+            vectors = row.pop("vectors")
+            assert row["error"] is None and row["device"] == device
+            assert row["dims"] == [6, 384] and all(math.isclose(dot(v, v), 1, abs_tol=1e-4) for v in vectors)
+            table = [[dot(question, sentence) for sentence in vectors[:3]] for question in vectors[3:]]
+            for index, scores in enumerate(table):                      # each question is nearest to its own sentence,
+                others = [score for other, score in enumerate(scores) if other != index]
+                assert scores[index] > max(others) + 0.2, table         # by a clear margin
+            assert vectors == cases[0].get("first", vectors)            # and every run of this device gives the same vectors
+            cases[0].setdefault("first", vectors)
+            row.update(model=f"{repo}@{revision[:7]}", dtype="q8", cosine=[[round(score, 4) for score in scores]
+                                                                            for scores in table])
+        cases[0].pop("first")
+        return cases
+
+    # WASM stays the default observation, including when no WebGPU adapter is present.
+    wasm = accept(observe_module(output, served, source_for("wasm"), "<main>all-MiniLM-L6-v2</main>",
+                                 absent="models/"), "wasm")
+    # WebGPU is exposed only in a secure context; the existing WebGPU checks use the same https fixture.
+    webgpu = accept(observe_module(output, served, source_for("webgpu"), "<main>all-MiniLM-L6-v2</main>",
+                                   absent="models/", webgpu=True, secure=True), "webgpu")
+    missing = observe_module(output, served, source_for("webgpu"), "<main>all-MiniLM-L6-v2</main>",
+                             absent="models/", secure=True)
+    for row in missing:
+        row.pop("vectors")
+        assert row["device"] == "webgpu" and row["dims"] is None
+        assert row["error"] and "adapter" in row["error"].lower()
+    return {"wasm": wasm, "webgpu": webgpu, "webgpu_without_adapter": missing}
+
+
+def test_webgpu_optional_recipe(tmp_path):
+    """Optional WebGPU is a local browser connection; building it needs no adapter."""
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    first = builder["build_webgpu"](tmp_path / "first")
+    second = builder["build_webgpu"](tmp_path / "second")
+    assert first == second
+    data = (tmp_path / "first" / "webgpu.mjs").read_bytes()
+    assert data == (BUILDER / "webgpu.mjs").read_bytes() == (tmp_path / "second" / "webgpu.mjs").read_bytes()
+    assert first["schema"] == "makimono-webgpu-build/1" and first["native"] is True
+    assert first["exports"] == ["probeWebGPU", "clearAndRead"]
+    assert first["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert (tmp_path / "first" / "webgpu.LICENSE.txt").read_bytes() == (ROOT / "LICENSE").read_bytes()
+    plan = builder["summoning_plan"]("webgpu", tmp_path / "first")
+    assert plan["route"] == "esm" and plan["note"] == "Missing adapter leaves WebGL, Canvas, or text"
+    assert plan["artifact"]["raw_bytes"] == len(data)
+    assert call_node(tmp_path / "first" / "webgpu.mjs", "probeWebGPU", []) == {
+        "available": False, "software": False, "reason": "navigator.gpu missing"}
+    with pytest.raises(Exception):
+        call_node(tmp_path / "first" / "webgpu.mjs", "clearAndRead", [0, 1, [0, 0, 0, 1]])
+
+
+def check_webgpu_browser(output, observe_module):
+    source = entry_module({"./webgpu.mjs": ("probeWebGPU", "clearAndRead")}, """
+const probe = await probeWebGPU();
+let pixels = null, error = null;
+try {
+    const cleared = await clearAndRead(2, 1, [0, 0, 0.5, 1]);
+    pixels = [...cleared.pixels];
+} catch (caught) { error = String(caught && caught.message || caught); }
+window.receipt = {probe, pixels, error};
+""")
+    missing = observe_module(output, "webgpu.mjs", source, "<main>WebGPU</main>", secure=True)
+    rendered = observe_module(output, "webgpu.mjs", source, "<main>WebGPU</main>", secure=True, webgpu=True)
+    for row in missing:
+        assert row["probe"] == {"available": False, "software": False, "reason": "no adapter"}
+        assert row["pixels"] is None and row["error"] == "no adapter"
+    for row in rendered:
+        assert row["probe"]["available"] is True and row["probe"]["software"] is True
+        assert row["probe"]["architecture"] == "swiftshader"
+        assert row["error"] is None and row["pixels"] == [0, 0, 128, 255, 0, 0, 128, 255]
+    return {"missing": missing, "software": rendered}
+
+
+def test_webgpu_browser(tmp_path, observe_module):
+    if not os.environ.get("MAKIMONO_JS_ADOPT"):
+        pytest.skip("real browser asset lane not requested")
+    output = ROOT / "test-results/browser-modules/webgpu"
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    builder["build_webgpu"](output)
+    cases = check_webgpu_browser(output, observe_module)
+    (output / "webgpu.browser.json").write_text(json.dumps({
+        "schema": "makimono-webgpu-browser/1", "cases": cases,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def test_three_webgpu_browser(tmp_path, observe_module):
+    """Same Three.js pin as the WebGL module; SwiftShader WebGPU and the WebGL2 fallback both draw."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
+                    timeout=180, check=True)
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    root = tmp_path / "adopt"
+    builder["prepare_adopted"]("three-webgpu", root, tool)
+    output = ROOT / "test-results/browser-modules/three-webgpu"
+    built = builder["build_adopted"]("three-webgpu", output, root, tool)
+    assert builder["build_adopted"]("three-webgpu", tmp_path / "repeat", root, tool) == built
+    data = (output / "three-webgpu.mjs").read_bytes()
+    assert built["bundle"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert "WebGPURenderer" in built["exports"] and (output / "three-webgpu.LICENSE.txt").stat().st_size > 0
+    source = entry_module({"./three-webgpu.mjs": (
+        "Scene", "Color", "PerspectiveCamera", "WebGPURenderer", "Mesh", "BoxGeometry", "MeshBasicMaterial", "RenderTarget")}, """
+const renderer = new WebGPURenderer({antialias: false});
+await renderer.init();
+const scene = new Scene();
+scene.background = new Color(0x000080);
+scene.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({color: 0xff0000})));
+const camera = new PerspectiveCamera();
+camera.position.z = 3;
+const target = new RenderTarget(16, 16);
+renderer.setRenderTarget(target);
+renderer.render(scene, camera);
+const pixels = await renderer.readRenderTargetPixelsAsync(target, 8, 8, 1, 1);
+window.receipt = {pixel: [...pixels], isWebGPU: !!renderer.backend?.isWebGPUBackend};
+renderer.dispose();
+""")
+    software = observe_module(output, "three-webgpu.mjs", source, "<main>Three WebGPU</main>", secure=True, webgpu=True)
+    fallback = observe_module(output, "three-webgpu.mjs", source, "<main>Three WebGPU</main>", secure=True, software_gl=True)
+    for row in software:
+        assert row["pixel"] == [255, 0, 0, 255] and row["isWebGPU"] is True
+    for row in fallback:
+        assert row["pixel"] == [255, 0, 0, 255] and row["isWebGPU"] is False
+    (output / "three-webgpu.browser.json").write_text(json.dumps({
+        "schema": "makimono-three-webgpu-browser/1", "bundle_sha256": built["bundle"]["sha256"],
+        "software": software, "fallback": fallback,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def test_cvat_canvas_browser(tmp_path, observe_module):
+    """CVAT's 2D canvas draws a caller-supplied rectangle; the server and UI stay out."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
+                    timeout=180, check=True)
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    root = tmp_path / "adopt"
+    builder["prepare_adopted"]("cvat-canvas", root, tool)
+    output = ROOT / "test-results/browser-modules/cvat-canvas"
+    built = builder["build_adopted"]("cvat-canvas", output, root, tool)
+    assert builder["build_adopted"]("cvat-canvas", tmp_path / "repeat", root, tool) == built
+    data = (output / "cvat-canvas.mjs").read_bytes()
+    assert built["bundle"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert built["exports"] == ["Canvas", "RectDrawingMethod", "CuboidDrawingMethod", "CanvasMode",
+                                "CanvasHistorySource", "CanvasEditOperation", "finalizePastedShapePoints"]
+    license_text = (output / "cvat-canvas.LICENSE.txt").read_text(encoding="utf-8")
+    assert "CVAT.ai Corporation" in license_text and "fabric@5.3.0" in license_text
+    source = entry_module({"./cvat-canvas.mjs": ("Canvas",)}, """
+const canvas = new Canvas();
+const root = canvas.html();
+root.style.width = '320px';
+root.style.height = '240px';
+document.body.appendChild(root);
+const image = new Image();
+image.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+await image.decode();
+const bitmap = await createImageBitmap(image);
+canvas.setup({
+    number: 0, deleted: false, width: 32, height: 24,
+    data(done) { done(); return Promise.resolve({renderWidth: 32, renderHeight: 24, imageData: bitmap}); },
+}, [{
+    clientID: 1, shapeType: 'rectangle', objectType: 'shape', points: [4, 3, 20, 15], rotation: 0,
+    occluded: false, hidden: false, outside: false, zOrder: 0, color: '#ff0000',
+    attributes: {}, descriptions: [], label: {id: 1, name: 'box', color: '#ff0000', attributes: []},
+    group: {id: null, color: '#ff0000'}, lock: false, source: 'manual',
+}]);
+const started = performance.now();
+while (!document.getElementById('cvat_canvas_shape_1') && performance.now() - started < 3000) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+}
+const shape = document.getElementById('cvat_canvas_shape_1');
+const box = shape ? shape.getBBox() : null;
+const background = document.getElementById('cvat_canvas_background');
+window.receipt = {
+    styled: !!document.querySelector('style[data-cvat-canvas]'),
+    box: box ? [box.x, box.y, box.width, box.height] : null,
+    background: background ? [background.getAttribute('width'), background.getAttribute('height')] : null,
+    mode: canvas.mode(),
+};
+canvas.destroy();
+""")
+    cases = observe_module(output, "cvat-canvas.mjs", source, "<main>CVAT canvas</main>")
     for row in cases:
-        vectors = row.pop("vectors")
-        assert row["dims"] == [6, 384] and all(math.isclose(dot(v, v), 1, abs_tol=1e-4) for v in vectors)
-        table = [[dot(question, sentence) for sentence in vectors[:3]] for question in vectors[3:]]
-        for index, scores in enumerate(table):                          # each question is nearest to its own sentence,
-            others = [score for other, score in enumerate(scores) if other != index]
-            assert scores[index] > max(others) + 0.2, table             # by a clear margin
-        assert vectors == cases[0].get("first", vectors)                # and every run gives the same vectors
-        cases[0].setdefault("first", vectors)
-        row.update(model=f"{repo}@{revision[:7]}", dtype="q8", cosine=[[round(score, 4) for score in scores]
-                                                                        for scores in table])
-    cases[0].pop("first")
-    return cases
+        assert row["styled"] and row["box"] == [4, 3, 16, 12]
+        assert row["background"] == ["32px", "24px"] and row["mode"] == "idle"
+    (output / "cvat-canvas.browser.json").write_text(json.dumps({
+        "schema": "makimono-cvat-canvas-browser/1", "bundle_sha256": built["bundle"]["sha256"],
+        "cases": cases,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def test_oss_lists_each_upstream_of_the_named_modules_once():
