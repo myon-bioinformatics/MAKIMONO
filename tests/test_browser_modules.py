@@ -2224,33 +2224,57 @@ def check_pretrained_model(output, built, observe_module):
                  "Water speeds up when a pipe becomes narrower."]
     questions = ["How does a gene turn into RNA?", "Who was throwing in the baseball game?",
                  "Why does fluid flow faster through a thin tube?"]
-    source = entry_module({"./transformers.mjs": ("pipeline", "env")}, """
+    engine = sorted(built["onnxruntime-web"]["files"])
+    served = ("transformers.mjs", *("onnxruntime-web/" + name for name in engine),
+              *(f"models/{repo}/{path}" for path in files))
+    page = """
 env.allowRemoteModels = false;                                          // nothing may come from the Hub at run time
 env.allowLocalModels = true;
 env.localModelPath = new URL('./models/', location.href).pathname;      // a path: a full URL here loads nothing
 env.backends.onnx.wasm.wasmPaths = new URL('./onnxruntime-web/', location.href).href;
-const embed = await pipeline('feature-extraction', input.model, {dtype: 'q8', device: 'wasm'});
-const vectors = await embed(input.texts, {pooling: 'mean', normalize: true});
-window.receipt = {dims: vectors.dims, vectors: vectors.tolist(), version: env.version};
-""", data={"model": repo, "texts": sentences + questions})
-    engine = sorted(built["onnxruntime-web"]["files"])
-    cases = observe_module(output, ("transformers.mjs", *("onnxruntime-web/" + name for name in engine),
-                                    *(f"models/{repo}/{path}" for path in files)), source,
-                           "<main>all-MiniLM-L6-v2</main>", absent="models/")
+try {
+    const embed = await pipeline('feature-extraction', input.model, {dtype: 'q8', device: input.device});
+    const vectors = await embed(input.texts, {pooling: 'mean', normalize: true});
+    window.receipt = {dims: vectors.dims, vectors: vectors.tolist(), version: env.version, device: input.device, error: null};
+} catch (caught) {
+    window.receipt = {dims: null, vectors: null, version: env.version, device: input.device,
+                      error: String(caught && caught.message || caught)};
+}
+"""
+    def source_for(device):
+        return entry_module({"./transformers.mjs": ("pipeline", "env")}, page,
+                            data={"model": repo, "texts": sentences + questions, "device": device})
     dot = lambda a, b: sum(x * y for x, y in zip(a, b, strict=True))
-    for row in cases:
-        vectors = row.pop("vectors")
-        assert row["dims"] == [6, 384] and all(math.isclose(dot(v, v), 1, abs_tol=1e-4) for v in vectors)
-        table = [[dot(question, sentence) for sentence in vectors[:3]] for question in vectors[3:]]
-        for index, scores in enumerate(table):                          # each question is nearest to its own sentence,
-            others = [score for other, score in enumerate(scores) if other != index]
-            assert scores[index] > max(others) + 0.2, table             # by a clear margin
-        assert vectors == cases[0].get("first", vectors)                # and every run gives the same vectors
-        cases[0].setdefault("first", vectors)
-        row.update(model=f"{repo}@{revision[:7]}", dtype="q8", cosine=[[round(score, 4) for score in scores]
-                                                                        for scores in table])
-    cases[0].pop("first")
-    return cases
+
+    def accept(cases, device):
+        for row in cases:
+            vectors = row.pop("vectors")
+            assert row["error"] is None and row["device"] == device
+            assert row["dims"] == [6, 384] and all(math.isclose(dot(v, v), 1, abs_tol=1e-4) for v in vectors)
+            table = [[dot(question, sentence) for sentence in vectors[:3]] for question in vectors[3:]]
+            for index, scores in enumerate(table):                      # each question is nearest to its own sentence,
+                others = [score for other, score in enumerate(scores) if other != index]
+                assert scores[index] > max(others) + 0.2, table         # by a clear margin
+            assert vectors == cases[0].get("first", vectors)            # and every run of this device gives the same vectors
+            cases[0].setdefault("first", vectors)
+            row.update(model=f"{repo}@{revision[:7]}", dtype="q8", cosine=[[round(score, 4) for score in scores]
+                                                                            for scores in table])
+        cases[0].pop("first")
+        return cases
+
+    # WASM stays the default observation, including when no WebGPU adapter is present.
+    wasm = accept(observe_module(output, served, source_for("wasm"), "<main>all-MiniLM-L6-v2</main>",
+                                 absent="models/"), "wasm")
+    # WebGPU is exposed only in a secure context; the existing WebGPU checks use the same https fixture.
+    webgpu = accept(observe_module(output, served, source_for("webgpu"), "<main>all-MiniLM-L6-v2</main>",
+                                   absent="models/", webgpu=True, secure=True), "webgpu")
+    missing = observe_module(output, served, source_for("webgpu"), "<main>all-MiniLM-L6-v2</main>",
+                             absent="models/", secure=True)
+    for row in missing:
+        row.pop("vectors")
+        assert row["device"] == "webgpu" and row["dims"] is None
+        assert row["error"] and "adapter" in row["error"].lower()
+    return {"wasm": wasm, "webgpu": webgpu, "webgpu_without_adapter": missing}
 
 
 def test_webgpu_optional_recipe(tmp_path):

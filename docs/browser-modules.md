@@ -646,7 +646,10 @@ profile still leaves the adapter absent, so the missing-adapter path is checked
 in the same lane. vgpu, Dawn and a Node WebGPU runtime are not added: they are
 not the browser API, and MAKIMONO does not host a renderer or an MCP server.
 Local model inference that already runs on CPU stays on the existing llama.cpp
-path and on Transformers.js with `device: 'wasm'`.
+path. Transformers.js keeps `device: 'wasm'` as the path that runs without an
+adapter. The same pinned model can also run with `device: 'webgpu'` when a
+software adapter is present; a missing adapter refuses that device and the
+page keeps WASM.
 
 ### 🎨 Shiki: code colored at build time
 
@@ -857,8 +860,16 @@ It also runs **one pretrained model** end to end in Chromium:
 (sentence embeddings, 8-bit ONNX, 23 MB, Apache-2.0), pinned by Hub commit,
 byte count and SHA-256 and fetched with `prepare_model_file`. Three questions
 are each nearest (cosine, by more than 0.2) to the differently worded sentence
-that answers them, the vectors have unit length, and all four runs return the
-same numbers. No reference implementation checks the vectors themselves.
+that answers them, the vectors have unit length, and all four WASM runs return
+the same numbers. The same files also run with `device: 'webgpu'` on the
+SwiftShader adapter, with the same nearest-sentence check and the same numbers
+within that device. WASM and WebGPU vectors are not required to match each
+other. Without an adapter, `device: 'webgpu'` fails to get a GPU adapter and
+the WASM observation still runs. The WebGPU observation uses the same https
+fixture as the other WebGPU checks, because the API is limited to a secure
+context. No reference implementation checks the vectors themselves. The
+engine folder stays the existing asyncify `.wasm`; this observation did not
+need the separate jsep files.
 The model is the test's own pin, not a builder recipe: models, their
 acquisition and retention are the host's (and CCCC's) responsibility. The upstream bundle embeds ONNX Runtime Web's JavaScript (MIT);
 its license arrives with the engine folder (`onnxruntime-web.LICENSE.txt`,
@@ -1403,6 +1414,12 @@ ozz-animation remain external references rather than forced single-file
 JavaScript conversions. Repository-level licenses are not clearance of every
 binary, dependency, texture, model, audio file or sample. Review the actual
 selected release and its complete redistribution notices first.
+
+A local SwiftShader check of the official Effekseer 1.80.8 WebGL release zip
+drew `Laser01` (624 lit canvas pixels). That zip is a GitHub release asset.
+js_adopt still accepts only a Git raw file or an npm tarball member, so the
+runtime is not registered here. An older unofficial npm repack is a different
+build and is not used as a substitute.
 
 For a selected consumer, use the existing js_adopt/QueRyu source identity,
 CCCC retention and locked build receipts (SHA-256, raw/gzip bytes); prefer
