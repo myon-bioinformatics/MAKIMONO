@@ -553,7 +553,46 @@ def test_bundle_measurement_reads_each_input_once(tmp_path, monkeypatch):
                     for raw, size in zip(samples, expected, strict=True)]
 
 
-def test_real_browser_modules(tmp_path, observe_module):
+def _install_browser_modules():
+    """Install the locked browser build inputs, only for the opted-in lane."""
+    if not os.environ.get("MAKIMONO_JS_ADOPT"):
+        return False
+    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]),
+                    cwd=ROOT, timeout=180, check=True, max_output_bytes=4_000_000)
+    return True
+
+
+@pytest.fixture(scope="module")
+def locked_browser_modules(record_testsuite_property):
+    # The builder only reads this shared tree; each test still has its own
+    # adopted sources, generated files, browser contexts and assertions.
+    # A selected test in a fresh pytest process always gets a fresh npm ci.
+    from time import perf_counter
+    started = perf_counter()
+    if _install_browser_modules():
+        record_testsuite_property("browser_modules_npm_ci_count", 1)
+        record_testsuite_property("browser_modules_npm_ci_wall_seconds", perf_counter() - started)
+
+
+def test_locked_browser_modules_install_is_opt_in(monkeypatch):
+    calls = []
+    monkeypatch.setattr(CLI, "Command", tuple)
+    monkeypatch.setattr(CLI, "run_command", lambda command, **kwargs: calls.append((command, kwargs)))
+    monkeypatch.delenv("MAKIMONO_JS_ADOPT", raising=False)
+    assert not _install_browser_modules()
+    assert not calls
+    monkeypatch.setenv("MAKIMONO_JS_ADOPT", "/fixture/js_adopt.py")
+    assert _install_browser_modules()
+    assert calls == [(("npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"),
+                      {"cwd": ROOT, "timeout": 180, "check": True, "max_output_bytes": 4_000_000})]
+    def failed(*args, **kwargs):
+        raise RuntimeError("npm ci failed")
+    monkeypatch.setattr(CLI, "run_command", failed)
+    with pytest.raises(RuntimeError, match="npm ci failed"):
+        _install_browser_modules()
+
+
+def test_real_browser_modules(tmp_path, observe_module, locked_browser_modules):
     """Exercise built ExcelJS in Node and Plotly/ExcelJS in a real browser."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
@@ -562,7 +601,6 @@ def test_real_browser_modules(tmp_path, observe_module):
     def run(*argv, cwd=ROOT):
         return CLI.run_command(CLI.Command([str(x) for x in argv]), cwd=cwd,
                                timeout=180, check=True, max_output_bytes=4_000_000).stdout
-    run("npm", "ci", "--prefix", BUILDER, "--ignore-scripts")
     adopt = tmp_path / "adopt"
     module = runpy.run_path(str(BUILDER / "build.py"))
     for name in ("exceljs", "plotly", "mermaid"):
@@ -2037,13 +2075,11 @@ window.receipt = {ids, repeatedIds, exactIds, inputUtf8Bytes: new TextEncoder().
     return cases
 
 
-def test_browser_engines(tmp_path, observe_module):
+def test_browser_engines(tmp_path, observe_module, locked_browser_modules):
     """🦆🤗 The two .wasm engines run for real in Chromium, from exactly the delivered files."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
         pytest.skip("real npm asset lane not requested")
-    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
-                    timeout=180, check=True, max_output_bytes=4_000_000)
     builder = runpy.run_path(str(BUILDER / "build.py"))
     output, adopt = tmp_path / "site", tmp_path / "adopt"     # 64 MB of .wasm: only the receipt is kept as evidence
     from time import perf_counter
@@ -2356,13 +2392,11 @@ def test_webgpu_browser(tmp_path, observe_module):
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def test_three_webgpu_browser(tmp_path, observe_module):
+def test_three_webgpu_browser(tmp_path, observe_module, locked_browser_modules):
     """Same Three.js pin as the WebGL module; SwiftShader WebGPU and the WebGL2 fallback both draw."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
         pytest.skip("real browser asset lane not requested")
-    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
-                    timeout=180, check=True)
     builder = runpy.run_path(str(BUILDER / "build.py"))
     root = tmp_path / "adopt"
     builder["prepare_adopted"]("three-webgpu", root, tool)
@@ -2400,13 +2434,11 @@ renderer.dispose();
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def test_cvat_canvas_browser(tmp_path, observe_module):
+def test_cvat_canvas_browser(tmp_path, observe_module, locked_browser_modules):
     """CVAT's 2D canvas draws a caller-supplied rectangle; the server and UI stay out."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
         pytest.skip("real browser asset lane not requested")
-    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
-                    timeout=180, check=True)
     builder = runpy.run_path(str(BUILDER / "build.py"))
     root = tmp_path / "adopt"
     builder["prepare_adopted"]("cvat-canvas", root, tool)
