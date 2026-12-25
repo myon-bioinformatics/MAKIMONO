@@ -2402,10 +2402,15 @@ const root = canvas.html();
 root.style.width = '320px';
 root.style.height = '240px';
 document.body.appendChild(root);
-const image = new Image();
-image.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-await image.decode();
-const bitmap = await createImageBitmap(image);
+const frameCanvas = document.createElement('canvas');
+frameCanvas.width = 32;
+frameCanvas.height = 24;
+const frameContext = frameCanvas.getContext('2d');
+frameContext.fillStyle = '#ff0000';
+frameContext.fillRect(0, 0, 32, 24);
+frameContext.fillStyle = '#0000ff';
+frameContext.fillRect(4, 3, 16, 12);
+const bitmap = await createImageBitmap(frameCanvas);
 canvas.setup({
     number: 0, deleted: false, width: 32, height: 24,
     data(done) { done(); return Promise.resolve({renderWidth: 32, renderHeight: 24, imageData: bitmap}); },
@@ -2422,9 +2427,21 @@ while (!document.getElementById('cvat_canvas_shape_1') && performance.now() - st
 const shape = document.getElementById('cvat_canvas_shape_1');
 const box = shape ? shape.getBBox() : null;
 const background = document.getElementById('cvat_canvas_background');
+const cut = box ? await createImageBitmap(bitmap, box.x, box.y, box.width, box.height) : null;
+const cutCanvas = document.createElement('canvas');
+let cropPixel = null;
+if (cut) {
+    cutCanvas.width = cut.width;
+    cutCanvas.height = cut.height;
+    cutCanvas.getContext('2d').drawImage(cut, 0, 0);
+    cropPixel = [...cutCanvas.getContext('2d').getImageData(0, 0, 1, 1).data];
+    cut.close();
+}
 window.receipt = {
     styled: !!document.querySelector('style[data-cvat-canvas]'),
     box: box ? [box.x, box.y, box.width, box.height] : null,
+    crop: cut ? [cutCanvas.width, cutCanvas.height] : null,
+    cropPixel,
     background: background ? [background.getAttribute('width'), background.getAttribute('height')] : null,
     mode: canvas.mode(),
 };
@@ -2433,6 +2450,7 @@ canvas.destroy();
     cases = observe_module(output, "cvat-canvas.mjs", source, "<main>CVAT canvas</main>")
     for row in cases:
         assert row["styled"] and row["box"] == [4, 3, 16, 12]
+        assert row["crop"] == [16, 12] and row["cropPixel"] == [0, 0, 255, 255]
         assert row["background"] == ["32px", "24px"] and row["mode"] == "idle"
     (output / "cvat-canvas.browser.json").write_text(json.dumps({
         "schema": "makimono-cvat-canvas-browser/1", "bundle_sha256": built["bundle"]["sha256"],

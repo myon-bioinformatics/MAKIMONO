@@ -1122,7 +1122,8 @@ and injects that CSS when a document exists. A page constructs `Canvas`,
 appends `html()`, and calls `setup` with a frame whose `data()` resolves to
 `{renderWidth, renderHeight, imageData}` and with object states. The browser
 lane draws one rectangle on a 32×24 frame and checks the box
-`[4, 3, 16, 12]`. Label Studio, labelme, the CVAT server and the 3D canvas
+`[4, 3, 16, 12]`. The same box is then cut out of the frame bitmap with
+`createImageBitmap`, and the cropped pixel is the blue rectangle. Label Studio, labelme, the CVAT server and the 3D canvas
 are separate applications or clients and are not part of this recipe.
 
 The exact npm archive integrities for Rough.js and Motion are taken from
