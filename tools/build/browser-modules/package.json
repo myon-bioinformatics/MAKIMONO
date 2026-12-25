@@ -25,5 +25,8 @@
   },
   "scripts": {
     "build": "python -S build.py"
+  },
+  "overrides": {
+    "tar": "8.2.1"
   }
 }
