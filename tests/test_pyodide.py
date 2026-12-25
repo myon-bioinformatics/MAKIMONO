@@ -262,13 +262,16 @@ await assert.rejects(room.call("reply", ["hi"]), /not started/);
 const [a, b] = await Promise.all([room.boot(), room.boot()]);
 assert.deepEqual(a, {python: "3.test", setup: "configure|https://site.test/i.json"}); assert.equal(a, b);
 assert.equal(workers.length, 1); assert.equal(urls.size, 0); assert.equal(room.ready, true);
-assert.deepEqual(workers[0].messages[0].slice(1), ["boot", ["https://cdn.test/py/", "https://site.test/bot.json", "bot", ["configure", "https://site.test/i.json"], []]]);
+assert.deepEqual(workers[0].messages[0].slice(1), ["boot", ["https://cdn.test/py/", ["https://site.test/bot.json"], "bot", ["configure", "https://site.test/i.json"], []]]);
 await pythonRoom({runtime: "./py/", sources: "b.json", module: "m", Worker}).boot();
-assert.deepEqual(workers[1].messages[0][2].slice(0, 2), ["https://site.test/tools/py/", "https://site.test/tools/b.json"]);   // relative: to the page
+assert.deepEqual(workers[1].messages[0][2].slice(0, 2), ["https://site.test/tools/py/", ["https://site.test/tools/b.json"]]);   // relative: to the page
 const packages = ["numpy"];                                                                    // 🧮 NumPy comes from the Pyodide distribution
 await pythonRoom({runtime: "./py/", sources: "b.json", module: "m", packages, Worker}).boot();
 assert.deepEqual(workers[2].messages[0][2][4], ["numpy"]); assert.notStrictEqual(workers[2].messages[0][2][4], packages);
 assert.match(PYTHON_ROOM, /if \(packages\.length\) await py\.loadPackage\(packages\);/);
+await pythonRoom({runtime: "./py/", sources: ["shared.json", "tool.json"], module: "m", Worker}).boot();   // 📦 several bundles, in order
+assert.deepEqual(workers[3].messages[0][2][1], ["https://site.test/tools/shared.json", "https://site.test/tools/tool.json"]);
+assert.match(PYTHON_ROOM, /Promise\.all\(\[sources\]\.flat\(\)\.map/);
 workers.splice(1); urls.clear();
 assert.deepEqual(JSON.parse(await room.call("reply", ["hi"], {place: "home"})), {args: ["hi"], kwargs: {place: "home"}});
 assert.equal(workers[0].messages.at(-1).length, 4);
@@ -282,6 +285,78 @@ await room.boot(); assert.equal(workers.length, 2); assert.equal(room.ready, tru
 await assert.rejects(room.call("hang", [], undefined, {timeoutMs: 5}), /timed out/);        // past its deadline: lost, once
 assert.equal(lost.length, 2); assert.equal(workers[1].terminated, 1);
 await room.boot(); room.close(); assert.equal(lost.length, 2); assert.equal(workers[2].terminated, 1); assert.equal(room.ready, false);
+""")
+
+
+def test_python_room_rejects_empty_or_invalid_source_lists_before_starting_worker():
+    node_js(r"""
+import assert from "node:assert/strict";
+import {pythonRoom} from "./js/pyodide.js";
+let workers = 0;
+class Worker extends EventTarget { constructor() { super(); workers++; } }
+globalThis.location = {href: "https://site.test/tools/"};
+for (const sources of [undefined, null, 3, "", "  ", [], ["valid.json", ""],
+                       ["valid.json", null], [["nested.json"]], Array(1)]) {
+  const room = pythonRoom({runtime: "./py/", sources, module: "calc", Worker});
+  await assert.rejects(room.boot(), /one or more nonempty source URLs/);
+  assert.equal(room.ready, false);
+  await assert.rejects(room.boot(), /one or more nonempty source URLs/);
+}
+assert.equal(workers, 0);
+""")
+
+
+def test_python_room_worker_installs_bundles_in_declared_order_and_rejects_failed_fetches():
+    node_js(r"""
+import assert from "node:assert/strict";
+import {PYTHON_ROOM} from "./js/pyodide.js";
+
+// Execute the actual emitted worker, substituting only Pyodide and transport.
+// The runtime is a local data module; no test URL is fetched over the network.
+const runtime = "data:text/javascript,export const loadPyodide=()=>globalThis.fixturePyodide;//";
+globalThis.onmessage = null;
+new Function(PYTHON_ROOM)();
+const source = name => "https://fixture.test/" + name;
+const shared = source("shared.json"), tool = source("tool.json");
+for (const mode of ["single", "reverse", "network", "json"]) {
+  const writes = [], imports = [], packages = [], responses = [], pending = new Map();
+  globalThis.fixturePyodide = {
+    FS: {mkdirTree() {}, writeFile(path, text) { writes.push([path, text]); }},
+    loadPackage(names) { packages.push(names); },
+    runPython() { return "3.test"; },
+    pyimport(name) { imports.push(name); return {configure: value => value}; }
+  };
+  globalThis.postMessage = value => responses.push(value);
+  const sources = mode === "single" ? [tool] : [shared, tool];
+  let allStarted;
+  const started = new Promise(resolve => { allStarted = resolve; });
+  globalThis.fetch = url => new Promise((resolve, reject) => {
+    pending.set(url, {resolve, reject});
+    if (pending.size === sources.length) allStarted();
+  });
+  const boot = globalThis.onmessage({data: [1, "boot", [runtime, sources, "calc", ["configure", "kept"], ["numpy"]]]});
+  await started;
+  assert.deepEqual([...pending.keys()], sources);
+  const local = {"calc.py": "tool"};
+  if (mode === "network") pending.get(tool).reject(Error("fixture network failure"));
+  else pending.get(tool).resolve({json: async () => {
+    if (mode === "json") throw SyntaxError("fixture JSON failure");
+    return local;
+  }});
+  if (mode !== "single") pending.get(shared).resolve({json: async () => ({"pkg/base.py": "base", "calc.py": "shared"})});
+  await boot;
+  assert.deepEqual(packages, [["numpy"]]);
+  if (mode === "network" || mode === "json") {
+    assert.deepEqual(writes, []);
+    assert.deepEqual(imports, []);
+    assert.deepEqual(responses, [[1, mode === "network" ? "fixture network failure" : "fixture JSON failure"]]);
+  } else {
+    assert.deepEqual(writes, mode === "single" ? [["/py/calc.py", "tool"]] :
+      [["/py/pkg/base.py", "base"], ["/py/calc.py", "shared"], ["/py/calc.py", "tool"]]);
+    assert.deepEqual(imports, ["calc"]);
+    assert.deepEqual(responses, [[1, null, {python: "3.test", setup: "kept"}]]);
+  }
+}
 """)
 
 

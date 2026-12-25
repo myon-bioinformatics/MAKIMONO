@@ -47,7 +47,7 @@ def python_room_source() -> str:
 _PYTHON_ROOM_SOURCE = r"""
 /** 🐍 One Pyodide room for every page that runs Python (the chat, the Python lab). A module worker loads Pyodide from ``runtime`` (the
  * folder of pyodide.mjs; it and ``sources`` may be relative to the page), loads ``packages`` from that same Pyodide distribution
- * (e.g. ["numpy"]: NumPy in a browser is Pyodide's own build, not a second bundle), writes ``sources`` (the URL of a JSON {file: text}; a package's file as folder/file) under /py, imports
+ * (e.g. ["numpy"]: NumPy in a browser is Pyodide's own build, not a second bundle), writes ``sources`` (a URL, or several URLs in order, of JSON {file: text}; a package's file as folder/file; a later bundle's file replaces an earlier one) under /py, imports
  * ``module`` and, with ``setup`` [name, ...args], calls that once; the boot answers {python: version, setup: what it returned}. Then a
  * call is the message [n, name, args, kwargs] (kwargs: keyword arguments), its answer [n, error, value]. A function answers what a
  * worker can post (str, number, bool, None): JSON text for anything larger. */
@@ -56,7 +56,8 @@ export const PYTHON_ROOM = "(" + (() => { let mod; onmessage = async ({data: [n,
   const [runtime, sources, module, setup, packages] = args, {loadPyodide} = await import(runtime + "pyodide.mjs"), py = await loadPyodide({indexURL: runtime});
   if (packages.length) await py.loadPackage(packages);
   py.FS.mkdirTree("/py");
-  for (const [file, text] of Object.entries(await (await fetch(sources)).json())) {     // 📦 a package's modules under its folder
+  const bundles = await Promise.all([sources].flat().map(async url => (await fetch(url)).json()));
+  for (const bundle of bundles) for (const [file, text] of Object.entries(bundle)) {   // 📦 shared bundles first, the tool's own last
     if (file.includes("/")) py.FS.mkdirTree("/py/" + file.split("/").slice(0, -1).join("/"));
     py.FS.writeFile("/py/" + file, text);
   }
@@ -80,11 +81,15 @@ export function pythonRoom({runtime, sources, module, setup = null, packages = [
       const stopped = () => new DOMException("Worker stopped", "AbortError");
       const attempt = Promise.resolve().then(() => {
         if (booting !== attempt) throw stopped();
+        const sourceList = Array.isArray(sources) ? Array.from(sources) : [sources];
+        if (!sourceList.length || sourceList.some(source => typeof source !== "string" || !source.trim())) {
+          throw new TypeError("expected one or more nonempty source URLs");
+        }
         url = URL.createObjectURL(new Blob([PYTHON_ROOM], {type: "text/javascript"}));
         const worker = new Worker(url, {type: "module"});
         mine = client = workerClient(worker, {onClose: error => lose(mine, error)});
         const here = (path) => new URL(path, location.href).href;    // a blob worker has no base: it gets absolute addresses
-        return mine.request(["boot", [here(runtime), here(sources), module, setup, [...packages]]], {timeoutMs: bootMs}).promise;
+        return mine.request(["boot", [here(runtime), sourceList.map(here), module, setup, [...packages]]], {timeoutMs: bootMs}).promise;
       }).then(value => {
         if (mine !== client) throw stopped();
         booted = value;
