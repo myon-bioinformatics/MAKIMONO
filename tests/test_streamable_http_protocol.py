@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio, contextlib, json, os, socket, subprocess, sys, tempfile, time
-from collections.abc import Iterator; from contextlib import contextmanager; from dataclasses import dataclass; from pathlib import Path
+from collections.abc import Callable, Iterator; from contextlib import contextmanager; from dataclasses import dataclass; from pathlib import Path
 
 import httpx
 import pytest
@@ -36,12 +36,46 @@ class RunningServer:
     process: subprocess.Popen[str]
 
 
+def _stop(process: subprocess.Popen[str]) -> None:
+    process.terminate()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
+@contextmanager
+def running_http_server(
+    argv: list[str], *, cwd: Path, env: dict[str, str], port: int, ready: Callable[[int], object], label: str,
+) -> Iterator[RunningServer]:
+    """Start a local Streamable HTTP MCP process on ``port``; ``ready(port)`` raises httpx.TransportError until it listens."""
+    stderr_path = Path(tempfile.mkstemp(prefix="mcp-stderr-", suffix=".log")[1])
+    with stderr_path.open("w", encoding="utf-8") as stderr_file:
+        process = subprocess.Popen(argv, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=stderr_file, text=True)
+        try:
+            for _ in range(50):
+                if process.poll() is not None:
+                    raise RuntimeError(f"{label} exited {process.returncode}: {_read_tail(stderr_path)}")
+                try:
+                    ready(port)
+                    break
+                except httpx.TransportError:
+                    time.sleep(0.1)
+            else:
+                _stop(process)
+                raise RuntimeError(f"{label} did not start: {_read_tail(stderr_path)}")
+            yield RunningServer(url=f"http://127.0.0.1:{port}/mcp", process=process)
+        finally:
+            _stop(process)
+    stderr_path.unlink(missing_ok=True)
+
+
 @contextmanager
 def running_mcp_server(
     **extra_env: str,
 ) -> Iterator[RunningServer]:
     port = _free_port()
-    stderr_path = Path(tempfile.mkstemp(prefix="mcp-stderr-", suffix=".log")[1])
     env = {
         **os.environ,
         "MCP_HOST": "127.0.0.1",
@@ -50,41 +84,10 @@ def running_mcp_server(
         **extra_env,
     }
     python = env.get("MCP_SERVER_PYTHON", sys.executable)
-    with stderr_path.open("w", encoding="utf-8") as stderr_file:
-        process = subprocess.Popen(
-            [python, "-m", "makimono"],
-            cwd=ROOT,
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=stderr_file,
-            text=True,
-        )
-        url = f"http://127.0.0.1:{port}/mcp"
-        try:
-            for _ in range(50):
-                if process.poll() is not None:
-                    raise RuntimeError(
-                        f"MCP server exited {process.returncode}: {_read_tail(stderr_path)}"
-                    )
-                try:
-                    # A malformed request is enough to prove the HTTP listener is ready.
-                    httpx.post(url, timeout=0.2, content=b"{}")
-                    break
-                except httpx.TransportError:
-                    time.sleep(0.1)
-            else:
-                process.terminate()
-                process.wait(timeout=5)
-                raise RuntimeError(f"MCP server did not start: {_read_tail(stderr_path)}")
-            yield RunningServer(url=url, process=process)
-        finally:
-            process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
-    stderr_path.unlink(missing_ok=True)
+    # A malformed request is enough to prove the HTTP listener is ready.
+    with running_http_server([python, "-m", "makimono"], cwd=ROOT, env=env, port=port, label="MCP server",
+                             ready=lambda p: httpx.post(f"http://127.0.0.1:{p}/mcp", timeout=0.2, content=b"{}")) as server:
+        yield server
 
 
 @pytest.fixture()

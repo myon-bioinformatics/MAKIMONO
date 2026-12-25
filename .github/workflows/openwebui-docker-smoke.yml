@@ -20,7 +20,6 @@ on:
       - "makimonolib/chat_ui.py"
       - "makimonolib/frontends.py"
       - "makimonolib/mcp_http.py"
-      - "makimonolib/__main__.py"
       - "makimonolib/server.py"
       - "makimonolib/markdown_lib.py"
       - "makimonolib/wikipedia_tool.py"

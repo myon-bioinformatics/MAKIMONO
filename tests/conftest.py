@@ -9,9 +9,18 @@ test's payload). Default ``pytest -q`` stays network-free.
 from __future__ import annotations
 
 import os
-from pathlib import Path
+import socket
 
 import pytest
+
+
+@pytest.fixture
+def forbid_network(monkeypatch):
+    """Offline tests: any socket connection fails the test."""
+    def blocked(*args, **kwargs):
+        raise AssertionError('unexpected network access')
+    monkeypatch.setattr(socket.socket, 'connect', blocked)
+    monkeypatch.setattr(socket, 'create_connection', blocked)
 
 
 @pytest.fixture(autouse=True)

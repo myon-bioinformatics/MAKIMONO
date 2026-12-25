@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 from makimonolib import source_access as source
 from makimonolib.adapters.css_inspect import declarations, inspect_css
 from makimonolib.adapters.html_snapshot import MAX_BYTES, extract
-from makimonolib.adapters.niconico_source import register_niconico
 from makimonolib.conversation_url import main, parse_reference
 from makimonolib.github_public_resolver import candidate_urls, diagnostics_payload, probe_url, resolve_public_github, write_diagnostics
 from makimonolib.source_access import default_registry, make_snapshot
@@ -29,14 +28,6 @@ from makimonolib.trace_probe import extract_ids_from_url
 
 # ═══ · source access ═════════════════════════════════════════════════════════════════════════════════════
 # All transport is injected; saved-source reprocessing must never access network.
-
-@pytest.fixture
-def forbid_network(monkeypatch):
-    def blocked(*args, **kwargs):
-        raise AssertionError('unexpected network access')
-    monkeypatch.setattr(socket.socket, 'connect', blocked)
-    monkeypatch.setattr(socket, 'create_connection', blocked)
-
 
 class Response(io.BytesIO):
     status = 200
@@ -1295,14 +1286,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # ═══ · css inspect ═══════════════════════════════════════════════════════════════════════════════════════
 
-@pytest.fixture
-def no_network(monkeypatch):
-    blocked = Mock(side_effect=AssertionError('CSS inspection must not fetch'))
-    monkeypatch.setattr(socket.socket, 'connect', blocked)
-    monkeypatch.setattr(socket, 'create_connection', blocked)
-
-
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_ids_colors_variables_comments_and_duplicate_declarations():
     result = inspect_css('''/* #fff is a comment */
     #calendar, .day { --accent: #abc; color: var(--accent, #112233);
@@ -1319,7 +1303,7 @@ def test_ids_colors_variables_comments_and_duplicate_declarations():
     assert rule['unknown'] == ['broken']
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_conditions_import_and_unsupported_blocks_are_not_silently_applied():
     result = inspect_css('''@import url("saved.css");
     @media (max-width: 600px) { @supports (display: grid) { .day {display: grid;} } }
@@ -1332,7 +1316,7 @@ def test_conditions_import_and_unsupported_blocks_are_not_silently_applied():
     assert result['computed_styles'] is False
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 @pytest.mark.parametrize('css', ['/* unclosed', 'a {color: "x;}', 'a {color: rgb(1;}',
                                  'a { color:red;', '}', 'a {x: ' + '(' * 129],
                          ids=['comment', 'string', 'function', 'block', 'extra-close', 'depth'])
@@ -1341,7 +1325,7 @@ def test_malformed_css_rejected(css):
         inspect_css(css)
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_inline_embedded_saved_stylesheet_and_unloaded_references():
     html = '''<style>#calendar {color:#000;} .day {color:var(--accent);}
     .day:hover {color:#fff;} .absent {display:none;}</style>
@@ -1364,7 +1348,7 @@ def test_inline_embedded_saved_stylesheet_and_unloaded_references():
     assert registry.invoke('css', 'inspect', {'css': 'body {color:#fff;}'})['data']['rules']
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_balanced_tokens_in_data_urls_strings_and_custom_properties():
     result = declarations('background:url("data:image/svg+xml;a:b,{x}"); --x:var(--y, rgb(1,2,3)); content:"a:b;c";')
     assert len(result['declarations']) == 3
@@ -1372,7 +1356,7 @@ def test_balanced_tokens_in_data_urls_strings_and_custom_properties():
     assert result['declarations'][1]['variables'] == ['--y']
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_pinned_web_ui_reference_styles_are_read_without_fetching():
     fixture = json.loads((Path(__file__).parent / 'fixtures/web-ui-css-reference.json').read_text())
     assert fixture['source_commit'] == '365b33dc2c16cf1f90b91e88095cbb576f49cbd9'
@@ -1390,7 +1374,7 @@ def test_pinned_web_ui_reference_styles_are_read_without_fetching():
                for match in result['selector_matches'])
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_inactive_style_subtrees_are_not_treated_as_active_sources():
     from makimonolib.adapters.css_inspect import inspect_html_styles
     result = inspect_html_styles('<template><style>body{color:#fff}</style></template><main>x</main>',
@@ -1398,7 +1382,7 @@ def test_inactive_style_subtrees_are_not_treated_as_active_sources():
     assert result['sources'] == []
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 @pytest.mark.parametrize('token', [
     '#dead-beef', '#abc-name', '#abc_name', '#abcd_name', '#abcdef-name',
     '#deadbeef_name', '#abcg', '#abcde', '#abcdef0', '#abcdef012',
@@ -1413,7 +1397,7 @@ def test_hex_colors_do_not_accept_partial_or_escaped_hash_tokens(token):
          'hex_colors': [], 'variables': []}], 'unknown': []}
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 @pytest.mark.parametrize('token', ['#abc', '#aBcD', '#AbCdEf', '#deadbeef'])
 @pytest.mark.parametrize('template', ['{}', 'var(--accent, {})', 'linear-gradient({}, #000)',
                                      '{} !important', '{}/* boundary */'])
@@ -1422,12 +1406,12 @@ def test_standalone_hex_lengths_keep_spelling_and_order(token, template):
     assert result['hex_colors'] == [token] + (['#000'] if 'gradient' in template else [])
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_escaped_backslash_does_not_escape_following_hash():
     assert declarations(r'--x: \\#abc')['declarations'][0]['hex_colors'] == ['#abc']
 
 
-@pytest.mark.usefixtures("no_network")
+@pytest.mark.usefixtures("forbid_network")
 def test_registry_color_boundaries_for_saved_and_inline_css():
     css = r':root {--bad: #dead-beef #abc_name \#abc #abc\#def; --ok: #abc #abcd #abcdef #deadbeef;}'
     registry = default_registry()

@@ -1,19 +1,13 @@
 """Wikipedia in the browser and over Deno: the Pages #wiki client and the Deno Streamable HTTP MCP."""
 from __future__ import annotations
 
-import sys
 import asyncio
 import json
 import os
 import shutil
-import socket
 import subprocess
-import tempfile
-import textwrap
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
@@ -30,7 +24,7 @@ from makimonolib.stub_front import (
 from makimonolib.wikipedia_mcp_catalog import CATALOG_PATH, WIKIPEDIA_TOOL_NAMES, catalog_document, load_wikipedia_specs, write_catalog
 from makimonolib.wikipedia_tool import FIXTURE_ENV
 from tests.test_schema import EXPECTED_TOOL_SPECS
-from tests.test_streamable_http_protocol import running_mcp_server
+from tests.test_streamable_http_protocol import RunningServer, _free_port, running_http_server, running_mcp_server
 
 
 from makimonolib.vendor_support import load_cli_args
@@ -710,36 +704,15 @@ def test_python_fastmcp_wikipedia_subset_matches_generated_catalog() -> None:
         assert wiki == recorded
 
 
-def _free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
-def _read_tail(path: Path, limit: int = 4000) -> str:
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except FileNotFoundError:
-        return ""
-    return text[-limit:]
-
-
-@dataclass
-class RunningDeno:
-    url: str
-    process: subprocess.Popen[str]
-
-
 @contextmanager
 def running_wikipedia_mcp(
     extra_env: dict[str, str] | None = None,
     *,
     entrypoint: Path | None = None,
-) -> Iterator[RunningDeno]:
+) -> Iterator[RunningServer]:
     if not Path(DENO).is_file():
         pytest.skip("deno is not installed")
     port = _free_port()
-    stderr_path = Path(tempfile.mkstemp(prefix="wiki-mcp-stderr-", suffix=".log")[1])
     env = {
         **os.environ,
         "MCP_HOST": "127.0.0.1",
@@ -748,51 +721,10 @@ def running_wikipedia_mcp(
     }
     if extra_env:
         env.update(extra_env)
-    with stderr_path.open("w", encoding="utf-8") as stderr_file:
-        process = subprocess.Popen(
-            [
-                DENO,
-                "run",
-                "--allow-net",
-                "--allow-env",
-                "--allow-read",
-                str(entrypoint) if entrypoint is not None else "main.ts",
-            ],
-            cwd=DENO_DIR,
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=stderr_file,
-            text=True,
-        )
-        url = f"http://127.0.0.1:{port}/mcp"
-        try:
-            for _ in range(50):
-                if process.poll() is not None:
-                    raise RuntimeError(
-                        f"Deno Wikipedia MCP exited {process.returncode}: {_read_tail(stderr_path)}"
-                    )
-                try:
-                    httpx.get(f"http://127.0.0.1:{port}/health", timeout=0.2)
-                    break
-                except httpx.TransportError:
-                    time.sleep(0.1)
-            else:
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
-                raise RuntimeError(f"Deno Wikipedia MCP did not start: {_read_tail(stderr_path)}")
-            yield RunningDeno(url=url, process=process)
-        finally:
-            process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
-    stderr_path.unlink(missing_ok=True)
+    argv = [DENO, "run", "--allow-net", "--allow-env", "--allow-read", str(entrypoint) if entrypoint is not None else "main.ts"]
+    with running_http_server(argv, cwd=DENO_DIR, env=env, port=port, label="Deno Wikipedia MCP",
+                             ready=lambda p: httpx.get(f"http://127.0.0.1:{p}/health", timeout=0.2)) as server:
+        yield server
 
 
 class DenoMcpSession:

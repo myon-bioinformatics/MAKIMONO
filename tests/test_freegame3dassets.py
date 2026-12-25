@@ -2,7 +2,6 @@
 
 import copy
 import json
-import socket
 from pathlib import Path
 
 import pytest
@@ -16,12 +15,7 @@ ASSET = json.loads((FIXTURES / 'asset_axe.json').read_text(encoding='utf-8'))
 ID = 'model/anime-axe-kit'
 
 
-@pytest.fixture(autouse=True)
-def forbid_network(monkeypatch):
-    def blocked(*args, **kwargs):
-        raise AssertionError('unexpected network access')
-    monkeypatch.setattr(socket.socket, 'connect', blocked)
-    monkeypatch.setattr(socket, 'create_connection', blocked)
+pytestmark = pytest.mark.usefixtures('forbid_network')
 
 
 def answering(payload, asked):
