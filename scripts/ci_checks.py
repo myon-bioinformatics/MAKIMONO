@@ -17,7 +17,7 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from makimonolib.vendor_support import load_cli_args
+from makimonolib.vendor_support import json_structure, load_cli_args
 
 _cli_args = load_cli_args()
 
@@ -194,11 +194,12 @@ def cmd_verify_pages_outputs() -> int:
 
 
 def cmd_align_render_receipts(*, root: Path = ROOT) -> int:
-    """Copy each locked provider's commit and blob into render_sources.json (the lock follows main; the scroll repeats it)."""
+    """Copy each locked provider's commit and blob into render_sources.toon (the lock follows main; the scroll repeats it)."""
     import json
 
-    path = root / "makimonolib/render_sources.json"
-    manifest = json.loads(path.read_text(encoding="utf-8"))
+    toon = json_structure()
+    path = root / "makimonolib/render_sources.toon"
+    manifest = toon.parse_toon(path.read_bytes())
     lock = json.loads((root / "vendor.lock.json").read_text(encoding="utf-8"))
     for name, provider in manifest["providers"].items():
         rows = [row for row in lock["files"] if row["repository"] == provider["repository"] and row["source"] == name + ".py"]
@@ -208,7 +209,7 @@ def cmd_align_render_receipts(*, root: Path = ROOT) -> int:
         provider["commit"] = row["commit"]
         provider["files"] = [{"path": row["source"], "blob_sha": row["blob_sha"]}]
         print(f"{name}: {row['commit']}")
-    path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(toon.dump_toon(manifest), encoding="utf-8")
     return 0
 
 
@@ -267,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     dd.add_argument("--overlay", default="", help="Optional overlay flags.")
 
     sub.add_parser("verify-pages-outputs", help="Ensure generated Pages files exist and are non-empty.")
-    sub.add_parser("align-render-receipts", help="Rewrite render_sources.json receipts from vendor.lock.json.")
+    sub.add_parser("align-render-receipts", help="Rewrite render_sources.toon receipts from vendor.lock.json.")
     sub.add_parser("follow-main-after", help="Follow-main after step: rebuild terminal.css, then align-render-receipts.")
 
 

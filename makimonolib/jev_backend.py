@@ -15,8 +15,8 @@ shape -- the exact one ``jev_shim.validate_payload`` checks and
 ``jev_typesafe`` builds/parses -- so a downstream consumer never has to
 know which backend answered:
 
-- ``FixtureBackend``: replays a canned answer recorded in a JSON fixture
-  file, keyed by question name. No HTTP client involved at all; fully
+- ``FixtureBackend``: replays a canned answer recorded in a TOON (or JSON)
+  fixture file, keyed by question name. No HTTP client involved at all; fully
   deterministic and offline.
 - ``TypeSafeMockBackend``: goes through the *real* request-building
   (``jev_typesafe.build_system_one_request``) and response-parsing
@@ -44,12 +44,13 @@ parallel logging path.
 
 from __future__ import annotations
 
-import json, os, time
+import os, time
 from dataclasses import dataclass, field; from datetime import datetime, UTC; from pathlib import Path; from typing import Any, Callable, Protocol
 
 from makimonolib.jev_shim import KINDS, validate_payload
 from makimonolib.jev_typesafe import TypeSafeClient
 from makimonolib.mock.common import append_jsonl
+from makimonolib.vendor_support import json_structure
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE_DIR = REPO_ROOT / "fixtures" / "jev_backend"
@@ -104,7 +105,7 @@ class FixtureBackend:
 
     @classmethod
     def from_path(cls, path: Path) -> "FixtureBackend":
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json_structure().parse_json_or_toon(path.read_bytes())
         if not isinstance(payload, dict):
             raise ValueError(f"{path} is not a JSON object")
         return cls(fixtures=payload)
@@ -176,7 +177,7 @@ class KeywordBackend:
 
     @classmethod
     def from_path(cls, path: Path) -> "KeywordBackend":
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json_structure().parse_json_or_toon(path.read_bytes())
         if not isinstance(payload, dict):
             raise ValueError(f"{path} is not a JSON object")
         return cls(weights=payload)

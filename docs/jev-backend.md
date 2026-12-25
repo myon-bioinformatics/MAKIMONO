@@ -77,18 +77,20 @@ intentionally deferred to later, independently mergeable PRs:
 
 ## Default CI
 
-`fixtures/jev_backend/sample_answers.json`, `tests/test_jev.py`, and
+`fixtures/jev_backend/sample_answers.toon`, `tests/test_jev.py`, and
 `tests/test_jev.py` run under plain `pytest -q` — no network, no `TYPESAFE_API_KEY`, no opt-in
 marker, matching this repo's "default pytest stays network-free"
 convention (see `tests/conftest.py`, `docs/jev-shim.md`).
 
 ## Usage
 
+`FixtureBackend.from_path` and `KeywordBackend.from_path` read a 📜 TOON file (the shipped fixtures) or a JSON one, through Ironmate's vendored `parse_json_or_toon`.
+
 ```python
 from makimonolib.jev_backend import DEFAULT_FIXTURE_DIR, FixtureBackend, TypeSafeMockBackend, answer_with_trace
 from makimonolib.jev_typesafe import noul_question
 
-fixture_backend = FixtureBackend.from_path(DEFAULT_FIXTURE_DIR / "sample_answers.json")
+fixture_backend = FixtureBackend.from_path(DEFAULT_FIXTURE_DIR / "sample_answers.toon")
 answer_with_trace(fixture_backend, "is_actionable", noul_question(), state="some state")
 
 def respond(name, question, state):

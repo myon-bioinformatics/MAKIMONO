@@ -11,9 +11,10 @@ from pathlib import Path
 import pytest
 
 import makimono
+from makimonolib.vendor_support import json_structure
 from makimonolib.curl_request import CURL_MAX_BYTES, CURL_MAX_TOKENS, CurlParseError, _curl_sensitive, curl_tokenize, mask_curl, parse_curl
 
-CURL_CASES = json.loads((Path(__file__).resolve().parent / "fixtures" / "curl_request_cases.json").read_text(encoding="utf-8"))["cases"]
+CURL_CASES = json_structure().parse_toon((Path(__file__).resolve().parent / "fixtures" / "curl_request_cases.toon").read_bytes())["cases"]
 
 
 @pytest.mark.parametrize("case", CURL_CASES, ids=[case["id"] for case in CURL_CASES])

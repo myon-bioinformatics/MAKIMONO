@@ -91,6 +91,15 @@ packages = ["makimonolib"]
 "vendor/markdown.py" = "makimonolib/vendor/markdown.py"
 "vendor/markdown-LICENSE" = "makimonolib/vendor/markdown-LICENSE"
 "vendor.lock.json" = "makimonolib/vendor.lock.json"
+"vendor/ironmate/ironlib/json_structure.py" = "makimonolib/vendor/ironmate/ironlib/json_structure.py"
+"vendor/ironmate/toon_format/__init__.py" = "makimonolib/vendor/ironmate/toon_format/__init__.py"
+"vendor/ironmate/toon_format/_api.py" = "makimonolib/vendor/ironmate/toon_format/_api.py"
+"vendor/ironmate/toon_format/_decoder.py" = "makimonolib/vendor/ironmate/toon_format/_decoder.py"
+"vendor/ironmate/toon_format/_encoder.py" = "makimonolib/vendor/ironmate/toon_format/_encoder.py"
+"vendor/ironmate/toon_format/_errors.py" = "makimonolib/vendor/ironmate/toon_format/_errors.py"
+"vendor/ironmate/toon_format/_text.py" = "makimonolib/vendor/ironmate/toon_format/_text.py"
+"vendor/ironmate/toon_format/LICENSE" = "makimonolib/vendor/ironmate/toon_format/LICENSE"
+"vendor/Ironmate-LICENSE" = "makimonolib/vendor/Ironmate-LICENSE"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

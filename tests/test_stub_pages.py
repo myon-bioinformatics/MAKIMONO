@@ -66,7 +66,8 @@ def test_installed_layout_preserves_markdown_and_browser_tools(tmp_path) -> None
     config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     includes = config["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
     assert includes["makimono.py"] == "makimono.py"
-    for rel in ("vendor/cli_args.py", "vendor/markdown.py", "vendor/markdown-LICENSE", "vendor.lock.json"):
+    for rel in ("vendor/cli_args.py", "vendor/markdown.py", "vendor/markdown-LICENSE", "vendor.lock.json",
+                "vendor/ironmate/ironlib/json_structure.py", "vendor/ironmate/toon_format/_decoder.py", "vendor/Ironmate-LICENSE"):
         expected = "makimonolib/cli_args.py" if rel == "vendor/cli_args.py" else "makimonolib/" + rel
         assert includes[rel] == expected
     dist = tmp_path / "dist"
@@ -151,6 +152,16 @@ assert article["canonical_title"] == "Installed wheel fixture" and "Fixture body
 assert len(requests) == 1 and requests[0].startswith("https://en.wikipedia.org/")
 assert "export function pythonRoom" in makimono.python_room_source()
 assert makimono.invoke_json("math", "dist", '{"args":[[0,0],[3,4]]}') == "5.0"
+# 📜 The public Jev loaders read TOON in the installed wheel too (the locked Ironmate reader ships inside the package).
+from makimonolib.jev_backend import FixtureBackend
+from makimonolib.jev_benchmark import load_cases
+answers = Path(sys.argv[1]).parent / "answers.toon"
+answers.write_text("ok:\\n  type: noul\\n  noul: 0.5\\n", encoding="utf-8")
+assert FixtureBackend.from_path(answers).answer("ok", {}, None) == {"type": "noul", "noul": 0.5}
+assert Path(sys.modules["makimono_json_structure"].__file__).resolve() == root / "vendor/ironmate/ironlib/json_structure.py"
+cases = answers.with_name("cases.toon")
+cases.write_text("[1]:\\n  - id: a\\n", encoding="utf-8")
+assert load_cases(cases) == [{"id": "a"}]
 frontends, = (ep for ep in distribution.entry_points
               if ep.group == "console_scripts" and ep.name == "makimono-frontends")
 checkout, = (ep for ep in distribution.entry_points

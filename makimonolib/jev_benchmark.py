@@ -1,20 +1,20 @@
 """Deterministic #39 benchmark harness for Jev-assisted routing policy."""
 from __future__ import annotations
 
-import json
 from pathlib import Path; from typing import Any, Callable
 
 from makimonolib.mcp_client import McpClient
 from makimonolib.jev_assisted import benchmark_row, benchmark_summary, execute_jev_assisted
 from makimonolib.jev_backend import FixtureBackend
 from makimonolib.jev_router import TOOL_FAMILIES as _FAMILIES
+from makimonolib.vendor_support import json_structure
 
 
 
 def load_cases(path: str | Path) -> list[dict[str, Any]]:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json_structure().parse_json_or_toon(Path(path).read_bytes())
     if not isinstance(data, list):
-        raise ValueError("benchmark fixture must be a JSON list")
+        raise ValueError("benchmark fixture must be a list")
     return data
 
 
