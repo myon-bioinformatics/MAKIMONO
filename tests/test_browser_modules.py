@@ -221,6 +221,31 @@ def test_prepare_adopted_uses_declared_paths_and_canonical_provider(name, comman
 
 
 
+@pytest.mark.parametrize(("status", "diagnostic", "expected"), [
+    (2, "error: download failed: HTTP 503\n", "error: download failed: HTTP 503"),
+    (2, "error: download failed: HTTP 404\r\n", "error: download failed: HTTP 404"),
+    (2, "error: download failed: byte limit exceeded\n", "error: download failed: byte limit exceeded"),
+    (2, "error: download failed: total deadline exceeded\n", "error: download failed: total deadline exceeded"),
+    (2, "error: download failed: incomplete response\n", "error: download failed: incomplete response"),
+    (2, "error: download failed: HTTP 503\nhttps://example.invalid/?secret=x\n", None),
+    (2, "error: download failed: HTTP 503 https://example.invalid\n", None),
+    (2, "error: download failed: HTTP 503", None),
+    (2, "error: download failed, exceeded byte limit or total deadline\n", None),
+    (1, "error: download failed: HTTP 503\n", None),
+])
+def test_prepare_adopted_relays_only_safe_download_diagnostic(status, diagnostic, expected, tmp_path, capsys):
+    import subprocess
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    tool = tmp_path / "adopt.py"
+    tool.write_text(f"import sys\nsys.stderr.write({diagnostic!r})\nsys.exit({status})\n", encoding="utf-8")
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        module["prepare_adopted"]("plotly", tmp_path / "adopt", tool)
+    assert error.value.returncode == status
+    assert capsys.readouterr().err == (expected or
+        "error: JS adoption subprocess failed without a recognized download diagnostic") + "\n"
+    assert not list((tmp_path / "adopt").iterdir())
+
+
 def test_recast_adoption_uses_pinned_upstream_members(tmp_path):
     """Mixed npm origins are not inferred from a local package resolver."""
     from unittest.mock import patch
