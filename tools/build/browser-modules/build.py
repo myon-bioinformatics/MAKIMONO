@@ -179,6 +179,14 @@ ADOPTED = {
                   "mediabunny-license": ("LICENSE", "assets/mediabunny/LICENSE")},
         "output": "mediabunny.mjs", "native": True,
     },
+    # Browser image read, crop, resize and JPEG/PNG write. The official browser ESM is already bundled.
+    "jimp": {
+        "origin": {"source": "npm", "package": "jimp", "version": "2.3.1", "license": "MIT",
+                   "tarball_integrity": "sha512-lotAI0I/r2rJUt+t9mKp2AQzGDL3CCTPOd5CFDt93/6B663AUjH1n7VSOQM+zPUjQfH4RUZWLhZg/7m6TTbPpQ=="},
+        "files": {"jimp": ("dist/browser/index.js", "assets/jimp/index.js"),
+                  "jimp-license": ("LICENSE", "assets/jimp/LICENSE")},
+        "output": "jimp.mjs", "native": True,
+    },
     "tone-midi": {
         "origin": {"source": "npm", "package": "@tonejs/midi", "version": "2.0.28", "license": "MIT",
                    "tarball_integrity": "sha512-RII6YpInPsOZ5t3Si/20QKpNqB1lZ2OCFJSOzJxz38YdY/3zqDr3uaml4JuCWkdixuPqP1/TBnXzhQ39csyoVg=="},
@@ -1366,7 +1374,7 @@ def oss(*names):
 
     # 🐙 where each npm release is developed: its registry metadata's GitHub repository
     github = {"tone": "Tonejs/Tone.js", "shiki": "shikijs/shiki", "roughjs": "pshihn/rough", "motion": "motiondivision/motion",
-              "mediabunny": "Vanilagy/mediabunny", "@tonejs/midi": "Tonejs/Midi",
+              "mediabunny": "Vanilagy/mediabunny", "jimp": "jimp-dev/jimp", "@tonejs/midi": "Tonejs/Midi",
               "opensheetmusicdisplay": "opensheetmusicdisplay/opensheetmusicdisplay",
               "exceljs": "exceljs/exceljs", "mermaid": "mermaid-js/mermaid", "3dmol": "3dmol/3Dmol.js",
               "fflate": "101arrowz/fflate", "wavesurfer.js": "katspaugh/wavesurfer.js", "temml": "ronkok/Temml",
