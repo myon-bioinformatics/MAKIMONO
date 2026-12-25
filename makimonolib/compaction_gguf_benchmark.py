@@ -6,10 +6,11 @@ Only the repository's synthetic test cases are ever submitted to the server.
 """
 from __future__ import annotations
 
-import argparse, hashlib, json, statistics, time, urllib.error, urllib.parse, urllib.request
+import argparse, json, statistics, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path; from typing import Any, Callable
 
 from makimonolib.compaction import compact
+from makimonolib.mock.common import sha256_file
 
 SCHEMA = "compaction-gguf-benchmark/1"
 EXPECTED_IMAGE = "ghcr.io/ggml-org/llama.cpp:server-b11669@sha256:8ffe0d28ff5261cc2f78ca1f67db1515bc2529b904a3c25f5b24f4cedfc3411d"
@@ -236,11 +237,6 @@ def run_benchmark(
         "aggregate": _aggregate(rows),
         "samples": rows,
     }
-
-
-def sha256_file(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def main(argv: list[str] | None = None) -> int:

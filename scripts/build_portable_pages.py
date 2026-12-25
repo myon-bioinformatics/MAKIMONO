@@ -1,12 +1,13 @@
 """Static export, optionally generating declared summaries in an owned local model."""
 from __future__ import annotations
 
-import argparse, hashlib, json, os, shutil, subprocess, tempfile, zipfile
+import argparse, json, os, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
 
 from makimonolib.adapters.engine_adapter import distill_engine_adapter, export_adapter_cache, extract_engine_spec
 from makimonolib.catalog import dispatch_tool
 from makimonolib.portable_execution import CONTRACT, execute, request_sha256
+from makimonolib.mock.common import sha256_file
 from makimonolib.record import record_call
 from makimonolib.portable_summary_build import build_summaries
 import sys
@@ -35,11 +36,6 @@ def _write_redirect(out: Path) -> None:
 
 def write_json(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
-
-
-def asset_sha256(path: Path) -> str:
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def build(out: Path, source_sha: str, *, model_path: Path | None = None, llama_server: Path | None = None,
@@ -120,7 +116,7 @@ def build(out: Path, source_sha: str, *, model_path: Path | None = None, llama_s
         for path in sorted(runtime.rglob('*')):
             if path.is_file():
                 archive.write(path, path.relative_to(runtime))
-    meta['assets'] = {str(path.relative_to(target)): asset_sha256(path) for path in sorted(target.rglob('*')) if path.is_file() and path.name != 'build.json'}
+    meta['assets'] = {str(path.relative_to(target)): sha256_file(path) for path in sorted(target.rglob('*')) if path.is_file() and path.name != 'build.json'}
     write_json(target / 'build.json', meta)
     (out / '.nojekyll').touch()
 
