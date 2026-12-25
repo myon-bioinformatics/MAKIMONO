@@ -25,6 +25,7 @@ from makimonolib.jev_shim import (
     parse_completion as parse_completion_jev_shim, replay_case, replay_fixtures, validate_choice_payload, validate_noul_payload,
     validate_payload as validate_payload_jev_backend, validate_score_payload,
 )
+from makimonolib.vendor_support import json_structure
 from makimonolib.jev_typesafe import (
     SYSTEM_ONE_PATH, TypeSafeClient, build_system_one_request, choice_question, noul_question, parse_system_one_response, score_question,
     urllib_post as urllib_post_jev_typesafe,
@@ -253,7 +254,7 @@ def test_benchmark_separates_execution_failure_from_scope_fallback():
 # matching this repo's "default pytest stays network-free" convention.
 
 def _sample_fixture_backend() -> FixtureBackend:
-    return FixtureBackend.from_path(DEFAULT_FIXTURE_DIR / "sample_answers.json")
+    return FixtureBackend.from_path(DEFAULT_FIXTURE_DIR / "sample_answers.toon")
 
 
 # --- FixtureBackend ----------------------------------------------------
@@ -299,7 +300,7 @@ def test_fixture_backend_from_path_rejects_non_object_json(tmp_path: Path) -> No
 
 
 def test_shipped_sample_fixtures_are_all_wire_valid() -> None:
-    payload = json.loads((DEFAULT_FIXTURE_DIR / "sample_answers.json").read_text(encoding="utf-8"))
+    payload = json_structure().parse_toon((DEFAULT_FIXTURE_DIR / "sample_answers.toon").read_bytes())
     assert set(payload) == {"is_actionable", "category", "severity"}
     for answer in payload.values():
         assert validate_payload_jev_backend(answer["type"], answer) is True
@@ -407,7 +408,7 @@ def test_answer_with_trace_tags_typesafe_mock_prob_source(tmp_path: Path, monkey
 
 # --- KeywordBackend (light local judgment) -----------------------------
 
-BENCHMARK = Path(__file__).parents[1] / "fixtures" / "jev_assisted" / "benchmark_cases.json"
+BENCHMARK = Path(__file__).parents[1] / "fixtures" / "jev_assisted" / "benchmark_cases.toon"
 
 
 def _route(text):
@@ -425,7 +426,7 @@ def test_keyword_backend_never_routes_wrong_on_the_benchmark_cases():
 
     backend = KeywordBackend()
     rows = []
-    for case in json.loads(BENCHMARK.read_text(encoding="utf-8")):
+    for case in json_structure().parse_toon(BENCHMARK.read_bytes()):
         rows.append({**asdict(decide_route(backend, case["state"])), "expected_tool_family": case["expected_tool_family"]})
     matrix = confusion_matrix(rows)
     assert matrix["routed-wrong"] == 0 and matrix["fallback-wrong"] == 0
@@ -487,7 +488,7 @@ def test_keyword_judgment_then_keyword_fetch_end_to_end_offline():
 
 # ═══ · jev benchmark ═════════════════════════════════════════════════════════════════════════════════════
 
-FIXTURE = Path(__file__).parents[1] / "fixtures" / "jev_assisted" / "benchmark_cases.json"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "jev_assisted" / "benchmark_cases.toon"
 
 
 class FakeSession_jev_benchmark:
@@ -1377,6 +1378,9 @@ def test_keyword_explicit_external_weights_remain_supported(tmp_path):
     path.write_text('{"mock":{"test":2}}', encoding="utf-8")
     backend = KeywordBackend.from_path(path)
     assert backend.scores("TEST") == {"mock": 2}
+    toon = tmp_path / "custom.toon"
+    toon.write_text("mock:\n  test: 2\n", encoding="utf-8")
+    assert KeywordBackend.from_path(toon).weights == backend.weights
     assert "github" not in backend.weights
     path.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError, match="not a JSON object"):

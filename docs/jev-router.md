@@ -66,7 +66,7 @@ scores, or only the generic `_lookup` cues ("look this up", "調べ", ...), end
 below the threshold and fall back to the LLM. `prob_source` is `keyword`: a
 rule score, not a calibrated probability.
 
-Measured on the 12 `fixtures/jev_assisted/benchmark_cases.json` cases it routes
+Measured on the 12 `fixtures/jev_assisted/benchmark_cases.toon` cases it routes
 all 12 correctly with no fallback, but the weights were written while reading
 those cases, so that is a regression guard, not held-out accuracy. A cue-free
 request is a confident `none` by construction; add a cue (or a `_lookup` word)

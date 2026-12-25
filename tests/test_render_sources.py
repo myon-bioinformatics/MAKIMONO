@@ -4,12 +4,14 @@ import re
 import unittest
 from pathlib import Path
 
+from makimonolib.vendor_support import json_structure
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class RenderSourceDefinitionTests(unittest.TestCase):
     def test_rich_markdown_definition_is_complete_and_explicit(self):
-        definition = json.loads((ROOT / "makimonolib/render_sources.json").read_text(encoding="utf-8"))
+        definition = json_structure().parse_toon((ROOT / "makimonolib/render_sources.toon").read_bytes())
         self.assertEqual(definition["schema"], "makimono-render-sources/1")
         providers = definition["providers"]
         recipe = definition["recipes"]["rich-markdown"]
@@ -61,18 +63,19 @@ class RenderSourceDefinitionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "makimonolib").mkdir()
-            shutil.copy(ROOT / "makimonolib/render_sources.json", root / "makimonolib/render_sources.json")
+            shutil.copy(ROOT / "makimonolib/render_sources.toon", root / "makimonolib/render_sources.toon")
             lock = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
             moved = {"myon-bioinformatics/markdown": ("a" * 40, "b" * 40), "myon-bioinformatics/ascii_artist": ("c" * 40, "d" * 40)}
             for row in lock["files"]:
                 if row["repository"] in moved and row["source"].endswith(".py"):
                     row["commit"], row["blob_sha"] = moved[row["repository"]]
             (root / "vendor.lock.json").write_text(json.dumps(lock), encoding="utf-8")
-            before = json.loads((root / "makimonolib/render_sources.json").read_text(encoding="utf-8"))
+            toon = json_structure()
+            before = toon.parse_toon((root / "makimonolib/render_sources.toon").read_bytes())
             self.assertEqual(checks.cmd_align_render_receipts(root=root), 0)
-            raw = (root / "makimonolib/render_sources.json").read_text(encoding="utf-8")
-            after = json.loads(raw)
-            self.assertEqual(raw, json.dumps(after, indent=2, ensure_ascii=False) + "\n")
+            raw = (root / "makimonolib/render_sources.toon").read_text(encoding="utf-8")
+            after = toon.parse_toon(raw)
+            self.assertEqual(raw, toon.dump_toon(after))
             for name in ("markdown", "ascii_artist"):
                 commit, blob = moved[after["providers"][name]["repository"]]
                 self.assertEqual(after["providers"][name]["commit"], commit)
@@ -84,7 +87,7 @@ class RenderSourceDefinitionTests(unittest.TestCase):
         import ast
         import hashlib
 
-        manifest = json.loads((ROOT / "makimonolib/render_sources.json").read_text(encoding="utf-8"))
+        manifest = json_structure().parse_toon((ROOT / "makimonolib/render_sources.toon").read_bytes())
         lock = json.loads((ROOT / "vendor.lock.json").read_text(encoding="utf-8"))
         for name in ("ascii_artist", "markdown"):
             with self.subTest(provider=name):

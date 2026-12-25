@@ -11,7 +11,7 @@ The report keeps the existing #45 counters: wrong routes, policy fallbacks, exec
 
 ## What the fixture proves
 
-`fixtures/jev_assisted/benchmark_cases.json` contains realistic-shaped requests across GitHub, Wikipedia, mock, and no-tool families, including Japanese and English. It exercises the complete policy and metric plumbing deterministically in default CI.
+`fixtures/jev_assisted/benchmark_cases.toon` (📜 TOON; `load_cases` also takes a JSON list) contains realistic-shaped requests across GitHub, Wikipedia, mock, and no-tool families, including Japanese and English. It exercises the complete policy and metric plumbing deterministically in default CI.
 
 The probabilities in this file are **scenario labels**, not measured outputs from a live Jev/TypeSafe/OpenAI-compatible model. Therefore the fixture can prove that the benchmark arithmetic and fallback policy behave as intended, but it must not be cited as evidence that Jev really saves 50% of LLM calls in production.
 

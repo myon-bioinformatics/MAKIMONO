@@ -3,7 +3,7 @@
 MAKIMONO owns HTTP request intake (``parse_curl``) and the masking of credentials it marks
 (``mask_curl``); PySaiyanWeBoo keeps only the panel that shows the draft (``curl_panel_html``)
 and its page module ``curl.js``, which is checked against this reference on the golden file
-``tests/fixtures/curl_request_cases.json``. Ported from flutter_navigation_basic
+``tests/fixtures/curl_request_cases.toon``. Ported from flutter_navigation_basic
 python/curl_request.py @39d659e (the Flutter editor's lexer and rules; that golden file is its own).
 Standard library only and no makimonolib imports, so consumers vendor it byte-for-byte.
 """
