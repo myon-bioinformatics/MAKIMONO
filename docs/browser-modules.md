@@ -78,7 +78,7 @@ python -S tools/build/browser-modules/build.py three /tmp/assets --plan \
 
 | Route | Meaning | Typical cases |
 | --- | --- | --- |
-| `esm` | Module recipe available; assess the actual workload | Three.js core, Shiki, fflate, Aseprite Canvas helper |
+| `esm` | Module recipe available; assess the actual workload | Three.js core, Three.js WebGPU, optional WebGPU connection, Shiki, fflate, Aseprite Canvas helper |
 | `esm-plus-assets` | A module alone does not provide the entire capability | Sculta, Recast, PSD2Live playback, DuckDB, Transformers, PixelSprite inference |
 | `esm-job-only` | ESM prepares a job; actual execution is external | FormFrame |
 | `asset-only` | Separate asset folder; not a standalone ESM | ONNX Runtime Web engine, DuckDB engine, sampled audio |
@@ -623,6 +623,31 @@ The CI artifact is not a permanent asset store: reusable asset retention,
 sync and restoration belong to CCCC and the existing locks. No new asset
 registry or runtime npm installation is introduced.
 
+### Optional WebGPU connection
+
+WebGPU is a browser API, not a renderer MAKIMONO owns. The optional `webgpu`
+recipe copies `webgpu.mjs` and this repository's MIT notice. It needs no npm
+install and no GPU to build:
+
+```sh
+python -S tools/build/browser-modules/build.py webgpu /tmp/assets
+```
+
+`probeWebGPU()` returns `{available, software, vendor, architecture, description}`
+or `{available: false, reason}`. A missing `navigator.gpu` or adapter is a normal
+result: keep the existing WebGL, Canvas, or text path. Software adapters such as
+SwiftShader count as available. `clearAndRead(width, height, color)` clears an
+`rgba8unorm` target and reads the pixels back; it throws when no adapter is
+present. Dimensions must be positive integers and at most 1,048,576 pixels.
+
+The existing browser lane launches Chromium with SwiftShader and
+`--enable-unsafe-webgpu` for this observation. The ordinary software WebGL
+profile still leaves the adapter absent, so the missing-adapter path is checked
+in the same lane. vgpu, Dawn and a Node WebGPU runtime are not added: they are
+not the browser API, and MAKIMONO does not host a renderer or an MCP server.
+Local model inference that already runs on CPU stays on the existing llama.cpp
+path and on Transformers.js with `device: 'wasm'`.
+
 ### 🎨 Shiki: code colored at build time
 
 Shiki highlights with VS Code's TextMate grammars and themes. It comes from the
@@ -1068,7 +1093,8 @@ requests. The actual browser/build results are required before publication.
 
 | Name | Upstream | Scope |
 | --- | --- | --- |
-| three | [Three.js r187](https://github.com/mrdoob/three.js/tree/7e89746a687bb88271253698fa108b1dd59825d0) | Full WebGL module plus its core, one closed ESM; not WebGPU/add-ons |
+| three | [Three.js r187](https://github.com/mrdoob/three.js/tree/7e89746a687bb88271253698fa108b1dd59825d0) | Full WebGL module plus its core, one closed ESM; not add-ons |
+| three-webgpu | Same Three.js r187 pin | `three-webgpu.mjs` from `three.webgpu.js`, `three.core.js` and `three.tsl.js`; `WebGPURenderer` uses a software adapter when present and falls back to WebGL2 when none is |
 | anime | [Anime.js v5.0.0](https://github.com/juliangarnier/anime/tree/7335a6585502055b8ee85272822d9dafac0f4310) | Native ESM, no React |
 | lottie | [Lottie-web](https://github.com/airbnb/lottie-web/tree/bede03d25d232826e0c9dca1733d542d8a7754fb) | Native SVG light player, not the expression-enabled/full player; trusted local animation data only |
 | roughjs | [Rough.js 4.6.6](https://www.npmjs.com/package/roughjs/v/4.6.6) | Official closed browser ESM distribution, default export |
@@ -1213,7 +1239,8 @@ initial handoff candidate:
 
 3. Use a rights-cleared local Blender/glTF export when a browser needs GLB.
    The existing [Three.js recipe](#optional-sketch-3d-and-motion-modules)
-   supplies the WebGL core, not the GLTFLoader/FBXLoader add-ons. Select the
+   supplies the WebGL core, and the optional `three-webgpu` recipe supplies the
+   same pin's WebGPU renderer, not the GLTFLoader/FBXLoader add-ons. Select the
    official matching loader only when a concrete consumer needs it; do not
    introduce a parser, custom skinning player or a second engine. PSWB
    handles placement and rich Markdown + TOON, and CCCC handles verified

@@ -91,6 +91,7 @@ def test_summoning_plan_receipt_variants(tmp_path):
     for name, stem, schema, key in (
         ("tone", "tone-studio", "pswb-audio-build/1", "subset"),
         ("shiki", "shiki", "makimono-shiki-build/1", "bundle"),
+        ("webgpu", "webgpu", "makimono-webgpu-build/1", "module"),
         ("sculta", "sculta", "makimono-sculta-build/1", "module"),
     ):
         (tmp_path / f"{stem}.build.json").write_text(json.dumps({"schema": schema, key: row}))
@@ -129,7 +130,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
                                   "cinetic", "canvas-confetti", "animate-css", "curtainsjs", "auto-animate",
-                                  "three", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
+                                  "three", "three-webgpu", "anime", "lottie", "roughjs", "motion", "paperkit-2d", "paper-motion", "p2l", "recast", "rapier", "sculta",
                                   *RECORDINGS, *STAMPS])
 def test_adopted_receipt_contract(name, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
@@ -177,7 +178,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("wavesurfer", "add-npm", "BSD-3-Clause"),
     ("cinetic", "add", "MIT"), ("canvas-confetti", "add", "ISC"), ("animate-css", "add", "MIT"),
     ("curtainsjs", "add", "MIT"), ("auto-animate", "add", "MIT"),
-    ("three", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
+    ("three", "add", "MIT"), ("three-webgpu", "add", "MIT"), ("anime", "add", "MIT"), ("lottie", "add", "MIT"),
     ("roughjs", "add-npm", "MIT"), ("motion", "add-npm", "MIT"),
     ("paperkit-2d", "add", "MIT"), ("paper-motion", "add", "MIT"), ("p2l", "add", "MIT"), ("sculta", "add", "GPL-3.0-or-later"),
     ("temml", "add-npm", "MIT"),
@@ -1534,17 +1535,20 @@ def _module_browsers():
 
         def browser_for(software_gl=False):
             nonlocal playwright
-            if software_gl not in browsers:
+            profile = software_gl if software_gl == "webgpu" else bool(software_gl)
+            if profile not in browsers:
                 from playwright.sync_api import sync_playwright
                 if playwright is None:
                     playwright = stack.enter_context(sync_playwright())
-                args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if software_gl else []
+                args = (["--enable-unsafe-webgpu", "--use-gl=angle", "--use-angle=swiftshader",
+                         "--enable-unsafe-swiftshader"] if profile == "webgpu" else
+                        ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if profile else [])
                 # Use Playwright directly, just as protocol_chromium does. PSWB owns rendering, not browser launch.
                 executable_path = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None
                 browser = playwright.chromium.launch(executable_path=executable_path, args=args)
                 stack.callback(browser.close)
-                browsers[software_gl] = browser
-            return browsers[software_gl]
+                browsers[profile] = browser
+            return browsers[profile]
 
         yield browser_for
 
@@ -1555,22 +1559,28 @@ def test_module_browser_launch_reuses_profiles_and_closes(monkeypatch):
 
     driver = MagicMock()
     playwright = driver.__enter__.return_value
-    plain, gl = MagicMock(), MagicMock()
-    playwright.chromium.launch.side_effect = [plain, gl]
+    plain, gl, webgpu = MagicMock(), MagicMock(), MagicMock()
+    playwright.chromium.launch.side_effect = [plain, gl, webgpu]
     monkeypatch.setattr(sync_api, "sync_playwright", lambda: driver)
     monkeypatch.setenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/fixture/chromium")
     with _module_browsers() as browser_for:
         assert browser_for() is browser_for() is plain
         assert browser_for(True) is browser_for(True) is gl
+        assert browser_for("webgpu") is browser_for("webgpu") is webgpu
         assert playwright.chromium.launch.call_args_list == [
             call(executable_path="/fixture/chromium", args=[]),
             call(executable_path="/fixture/chromium", args=[
                 "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+            call(executable_path="/fixture/chromium", args=[
+                "--enable-unsafe-webgpu", "--use-gl=angle", "--use-angle=swiftshader",
+                "--enable-unsafe-swiftshader"]),
         ]
         plain.close.assert_not_called()
         gl.close.assert_not_called()
+        webgpu.close.assert_not_called()
     plain.close.assert_called_once_with()
     gl.close.assert_called_once_with()
+    webgpu.close.assert_called_once_with()
     driver.__exit__.assert_called_once()
 
 
@@ -1582,7 +1592,7 @@ def observe_module():
         yield partial(_observe_module, browser_for=browser_for)
 
 
-def _observe_module(output, module, source, markup, css="", *, browser_for, software_gl=False, absent=None, secure=False):
+def _observe_module(output, module, source, markup, css="", *, browser_for, software_gl=False, webgpu=False, absent=None, secure=False):
     """Observe the exact delivered module in the existing Chromium test lane.
 
     ``absent`` names a folder (below the page) the host does not serve: requests there are answered 404 and listed
@@ -1593,7 +1603,7 @@ def _observe_module(output, module, source, markup, css="", *, browser_for, soft
     names = (module,) if isinstance(module, str) else module
     bundles = {origin + "/nested/" + name: (output / name).read_bytes() for name in names}
     cases = []
-    browser = browser_for(software_gl)
+    browser = browser_for("webgpu" if webgpu else software_gl)
     for width in (320, 1280):
         for theme in ("modern", "github-like"):
             with browser.new_context(viewport={"width": width, "height": 720}) as context:
@@ -2241,6 +2251,105 @@ window.receipt = {dims: vectors.dims, vectors: vectors.tolist(), version: env.ve
                                                                         for scores in table])
     cases[0].pop("first")
     return cases
+
+
+def test_webgpu_optional_recipe(tmp_path):
+    """Optional WebGPU is a local browser connection; building it needs no adapter."""
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    first = builder["build_webgpu"](tmp_path / "first")
+    second = builder["build_webgpu"](tmp_path / "second")
+    assert first == second
+    data = (tmp_path / "first" / "webgpu.mjs").read_bytes()
+    assert data == (BUILDER / "webgpu.mjs").read_bytes() == (tmp_path / "second" / "webgpu.mjs").read_bytes()
+    assert first["schema"] == "makimono-webgpu-build/1" and first["native"] is True
+    assert first["exports"] == ["probeWebGPU", "clearAndRead"]
+    assert first["module"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert (tmp_path / "first" / "webgpu.LICENSE.txt").read_bytes() == (ROOT / "LICENSE").read_bytes()
+    plan = builder["summoning_plan"]("webgpu", tmp_path / "first")
+    assert plan["route"] == "esm" and plan["note"] == "Missing adapter leaves WebGL, Canvas, or text"
+    assert plan["artifact"]["raw_bytes"] == len(data)
+    assert call_node(tmp_path / "first" / "webgpu.mjs", "probeWebGPU", []) == {
+        "available": False, "software": False, "reason": "navigator.gpu missing"}
+    with pytest.raises(Exception):
+        call_node(tmp_path / "first" / "webgpu.mjs", "clearAndRead", [0, 1, [0, 0, 0, 1]])
+
+
+def check_webgpu_browser(output, observe_module):
+    source = entry_module({"./webgpu.mjs": ("probeWebGPU", "clearAndRead")}, """
+const probe = await probeWebGPU();
+let pixels = null, error = null;
+try {
+    const cleared = await clearAndRead(2, 1, [0, 0, 0.5, 1]);
+    pixels = [...cleared.pixels];
+} catch (caught) { error = String(caught && caught.message || caught); }
+window.receipt = {probe, pixels, error};
+""")
+    missing = observe_module(output, "webgpu.mjs", source, "<main>WebGPU</main>", secure=True)
+    rendered = observe_module(output, "webgpu.mjs", source, "<main>WebGPU</main>", secure=True, webgpu=True)
+    for row in missing:
+        assert row["probe"] == {"available": False, "software": False, "reason": "no adapter"}
+        assert row["pixels"] is None and row["error"] == "no adapter"
+    for row in rendered:
+        assert row["probe"]["available"] is True and row["probe"]["software"] is True
+        assert row["probe"]["architecture"] == "swiftshader"
+        assert row["error"] is None and row["pixels"] == [0, 0, 128, 255, 0, 0, 128, 255]
+    return {"missing": missing, "software": rendered}
+
+
+def test_webgpu_browser(tmp_path, observe_module):
+    if not os.environ.get("MAKIMONO_JS_ADOPT"):
+        pytest.skip("real browser asset lane not requested")
+    output = ROOT / "test-results/browser-modules/webgpu"
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    builder["build_webgpu"](output)
+    cases = check_webgpu_browser(output, observe_module)
+    (output / "webgpu.browser.json").write_text(json.dumps({
+        "schema": "makimono-webgpu-browser/1", "cases": cases,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def test_three_webgpu_browser(tmp_path, observe_module):
+    """Same Three.js pin as the WebGL module; SwiftShader WebGPU and the WebGL2 fallback both draw."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    CLI.run_command(CLI.Command(["npm", "ci", "--prefix", str(BUILDER), "--ignore-scripts"]), cwd=ROOT,
+                    timeout=180, check=True)
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    root = tmp_path / "adopt"
+    builder["prepare_adopted"]("three-webgpu", root, tool)
+    output = ROOT / "test-results/browser-modules/three-webgpu"
+    built = builder["build_adopted"]("three-webgpu", output, root, tool)
+    assert builder["build_adopted"]("three-webgpu", tmp_path / "repeat", root, tool) == built
+    data = (output / "three-webgpu.mjs").read_bytes()
+    assert built["bundle"]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert "WebGPURenderer" in built["exports"] and (output / "three-webgpu.LICENSE.txt").stat().st_size > 0
+    source = entry_module({"./three-webgpu.mjs": (
+        "Scene", "Color", "PerspectiveCamera", "WebGPURenderer", "Mesh", "BoxGeometry", "MeshBasicMaterial", "RenderTarget")}, """
+const renderer = new WebGPURenderer({antialias: false});
+await renderer.init();
+const scene = new Scene();
+scene.background = new Color(0x000080);
+scene.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({color: 0xff0000})));
+const camera = new PerspectiveCamera();
+camera.position.z = 3;
+const target = new RenderTarget(16, 16);
+renderer.setRenderTarget(target);
+renderer.render(scene, camera);
+const pixels = await renderer.readRenderTargetPixelsAsync(target, 8, 8, 1, 1);
+window.receipt = {pixel: [...pixels], isWebGPU: !!renderer.backend?.isWebGPUBackend};
+renderer.dispose();
+""")
+    software = observe_module(output, "three-webgpu.mjs", source, "<main>Three WebGPU</main>", secure=True, webgpu=True)
+    fallback = observe_module(output, "three-webgpu.mjs", source, "<main>Three WebGPU</main>", secure=True, software_gl=True)
+    for row in software:
+        assert row["pixel"] == [255, 0, 0, 255] and row["isWebGPU"] is True
+    for row in fallback:
+        assert row["pixel"] == [255, 0, 0, 255] and row["isWebGPU"] is False
+    (output / "three-webgpu.browser.json").write_text(json.dumps({
+        "schema": "makimono-three-webgpu-browser/1", "bundle_sha256": built["bundle"]["sha256"],
+        "software": software, "fallback": fallback,
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def test_oss_lists_each_upstream_of_the_named_modules_once():
