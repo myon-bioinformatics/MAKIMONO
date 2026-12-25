@@ -184,11 +184,11 @@
     {
       "repository": "myon-bioinformatics/PySaiyanWeBoo",
       "ref": "main",
-      "commit": "3c6951a7ca6b01f6620934133beac53447cc08ee",
-      "source": "tests/fixtures/source/pokeapi.spec.json",
-      "destination": "fixtures/pokeapi/pokeapi.spec.json",
-      "blob_sha": "cdf969428fd665548233ad61f43c865655d95596",
-      "sha256": "0602403ce5264eea95f5c9d698886d7b9cc92c0ce2f222b6ecdd57e5ec66ef17"
+      "commit": "e16cc8933b2b2a8d8b08035cfcee0f9bf92a428b",
+      "source": "tests/fixtures/source/pokeapi.spec.toon",
+      "destination": "fixtures/pokeapi/pokeapi.spec.toon",
+      "blob_sha": "acc002b5bae9215559a2947b015a29cd2693ce2b",
+      "sha256": "083c27f7f4bdbf9a9dd1aaa062b82776783387c08ed2d9a91e3fda38281e512c"
     },
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",

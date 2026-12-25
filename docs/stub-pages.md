@@ -162,7 +162,7 @@ once from the browser, **Open JSON** opens that URL so you can copy the text
 the browser shows (its view-source / raw tab), and pasting it back runs
 **Extract** with no network at all. The panel is PySaiyanWeBoo's shared source panel
 (the pinned `pysaiyanweboo`: `source_panel_html`, `source.js`, `source.css`); this repo
-keeps only its JSON spec, `fixtures/pokeapi/pokeapi.spec.json`, and no panel
+keeps only its 📜 TOON spec, `fixtures/pokeapi/pokeapi.spec.toon`, and no panel
 script or stylesheet of its own. The spec reads the same fields as
 `adapters/pokeapi.py` and writes the same Markdown tables, which
 `tests/test_stub_pages.py::test_pokemon_spec_writes_the_python_adapter_markdown_byte_for_byte`

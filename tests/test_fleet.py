@@ -92,7 +92,7 @@ def test_vendor_lock_lists_expected_sources():
         ("myon-bioinformatics/SakAnalytics", "sakalib/team_season.sql", "tests/fixtures/team_season.sql"),
         ("myon-bioinformatics/SakAnalytics", "LICENSE", "vendor/SakAnalytics-LICENSE"),
         ("myon-bioinformatics/PySaiyanWeBoo", "tests/fixtures/source/ditto.json", "fixtures/pokeapi/ditto.json"),
-        ("myon-bioinformatics/PySaiyanWeBoo", "tests/fixtures/source/pokeapi.spec.json", "fixtures/pokeapi/pokeapi.spec.json"),
+        ("myon-bioinformatics/PySaiyanWeBoo", "tests/fixtures/source/pokeapi.spec.toon", "fixtures/pokeapi/pokeapi.spec.toon"),
         (fleet.PARENT, "tests/fixtures/lean/lean-toolchain", "formal/lean-toolchain"),
         ("myon-bioinformatics/Ironmate", "ironlib/json_structure.py", "vendor/ironmate/ironlib/json_structure.py"),
         ("myon-bioinformatics/Ironmate", "LICENSE", "vendor/Ironmate-LICENSE"),
