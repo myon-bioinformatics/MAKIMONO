@@ -12,7 +12,7 @@ installation, independent downloader, player, spreadsheet engine, molecular rend
 """
 from __future__ import annotations
 
-import argparse, base64, gzip, hashlib, json, math, os, re, runpy, sys, tempfile
+import argparse, base64, gzip, hashlib, json, math, os, re, runpy, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -1289,13 +1289,27 @@ def prepare_adopted(name, root, adopt_tool):
             rename = ()
         else:
             raise ValueError("unsupported adoption source")
-        _cli.run_command(
-            _cli.Command([sys.executable, "-S", str(adopt_tool), "--root", str(root),
-                          *command, path, "--name", key, *rename,
-                          "--dest", target.parent.as_posix(), "--license", origin["license"],
-                          *(("--allow-license",) if origin.get("license_reviewed") else ())]),
-            cwd=root, timeout=180, check=True, max_output_bytes=4_000_000,
-        )
+        try:
+            _cli.run_command(
+                _cli.Command([sys.executable, "-S", str(adopt_tool), "--root", str(root),
+                              *command, path, "--name", key, *rename,
+                              "--dest", target.parent.as_posix(), "--license", origin["license"],
+                              *(("--allow-license",) if origin.get("license_reviewed") else ())]),
+                cwd=root, timeout=180, check=True, max_output_bytes=4_000_000,
+            )
+        except subprocess.CalledProcessError as error:
+            # js_adopt owns download diagnostics. Relay only its complete, fixed
+            # error line; never forward response text, URLs or arbitrary stderr.
+            diagnostic = error.stderr if isinstance(error.stderr, str) else ""
+            if error.returncode == 2 and re.fullmatch(
+                r"error: download failed: (?:HTTP [1-5][0-9]{2}|HTTP error|invalid content length|"
+                r"byte limit exceeded|incomplete response|response timeout|transport error|HTTP protocol error|"
+                r"total deadline exceeded|reader error)\r?\n", diagnostic,
+            ):
+                print(diagnostic.rstrip("\r\n"), file=sys.stderr)
+            else:
+                print("error: JS adoption subprocess failed without a recognized download diagnostic", file=sys.stderr)
+            raise
 
 
 def adopted_sources(name, lock):
