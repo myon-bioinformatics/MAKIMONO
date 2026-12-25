@@ -318,7 +318,17 @@ globalThis.onmessage = null;
 new Function(PYTHON_ROOM)();
 const source = name => "https://fixture.test/" + name;
 const shared = source("shared.json"), tool = source("tool.json");
-for (const mode of ["single", "reverse", "network", "json", "same", "lost"]) {
+const malformed = {
+  lost: {"copy/base.py": {same: "absent.py"}},
+  chain: {"copy/base.py": {same: "alias.py"}, "alias.py": {same: "pkg/base.py"}},
+  cycle: {"copy/base.py": {same: "alias.py"}, "alias.py": {same: "copy/base.py"}},
+  self: {"copy/base.py": {same: "copy/base.py"}},
+  extra: {"copy/base.py": {same: "pkg/base.py", unexpected: true}},
+  nonstring: {"copy/base.py": {same: ["pkg/base.py"]}},
+  inherited: {"copy/base.py": Object.create({same: "pkg/base.py"})},
+  proto: JSON.parse('{"__proto__":{"ghost.py":"synthetic"},"copy/base.py":{"same":"ghost.py"}}'),
+};
+for (const mode of ["single", "reverse", "network", "json", "same", "forward", ...Object.keys(malformed)]) {
   const writes = [], imports = [], packages = [], responses = [], pending = new Map();
   globalThis.fixturePyodide = {
     FS: {mkdirTree() {}, writeFile(path, text) { writes.push([path, text]); }},
@@ -338,25 +348,28 @@ for (const mode of ["single", "reverse", "network", "json", "same", "lost"]) {
   await started;
   assert.deepEqual([...pending.keys()], sources);
   // ♻️ a file whose bytes repeat another's names it, in any bundle; one that names nothing fails the boot before a write
-  const local = {"calc.py": "tool", ...(mode === "same" ? {"copy/base.py": {same: "pkg/base.py"}} : mode === "lost" ? {"copy/base.py": {same: "absent.py"}} : {})};
+  const local = {"calc.py": "tool", ...(mode === "same" ? {"copy/base.py": {same: "pkg/base.py"}} : malformed[mode] ?? {})};
   if (mode === "network") pending.get(tool).reject(Error("fixture network failure"));
   else pending.get(tool).resolve({json: async () => {
     if (mode === "json") throw SyntaxError("fixture JSON failure");
     return local;
   }});
-  if (mode !== "single") pending.get(shared).resolve({json: async () => ({"pkg/base.py": "base", "calc.py": "shared"})});
+  if (mode !== "single") pending.get(shared).resolve({json: async () => ({
+    ...(mode === "forward" ? {"copy/final.py": {same: "calc.py"}} : {}), "pkg/base.py": "base", "calc.py": "shared"})});
   await boot;
   assert.deepEqual(packages, [["numpy"]]);
-  if (mode === "lost") {
+  if (Object.hasOwn(malformed, mode)) {
+    assert.deepEqual(writes, []);
     assert.deepEqual(imports, []);
-    assert.deepEqual(responses, [[1, "no text for copy/base.py"]]);
+    assert.deepEqual(responses, [[1, mode === "proto" ? "invalid room entry __proto__" : "no text for copy/base.py"]]);
   } else if (mode === "network" || mode === "json") {
     assert.deepEqual(writes, []);
     assert.deepEqual(imports, []);
     assert.deepEqual(responses, [[1, mode === "network" ? "fixture network failure" : "fixture JSON failure"]]);
   } else {
     assert.deepEqual(writes, mode === "single" ? [["/py/calc.py", "tool"]] :
-      [["/py/pkg/base.py", "base"], ["/py/calc.py", "tool"], ...(mode === "same" ? [["/py/copy/base.py", "base"]] : [])]);   // the tool's own calc.py replaced the shared one
+      [...(mode === "forward" ? [["/py/copy/final.py", "tool"]] : []),
+       ["/py/pkg/base.py", "base"], ["/py/calc.py", "tool"], ...(mode === "same" ? [["/py/copy/base.py", "base"]] : [])]);   // the tool's own calc.py replaced the shared one
     assert.deepEqual(imports, ["calc"]);
     assert.deepEqual(responses, [[1, null, {python: "3.test", setup: "kept"}]]);
   }

@@ -58,10 +58,18 @@ export const PYTHON_ROOM = "(" + (() => { let mod; onmessage = async ({data: [n,
   if (packages.length) await py.loadPackage(packages);
   py.FS.mkdirTree("/py");
   const bundles = await Promise.all([sources].flat().map(async url => (await fetch(url)).json()));
-  const files = Object.assign({}, ...bundles);                                        // 📦 shared bundles first, the tool's own last
-  for (const [file, held] of Object.entries(files)) {
-    const text = typeof held === "string" ? held : files[held?.same];               // ♻️ {same: file}: that file's text, shipped once
+  const files = Object.assign(Object.create(null), ...bundles);                     // 📦 shared first, own last; no prototype setters
+  // Validate the complete manifest before writing any files. A same-file alias names a literal
+  // text entry (not an inherited property, alias chain or cycle) in the final merged room.
+  const entries = Object.entries(files).map(([file, held]) => {
+    if (file === "__proto__") throw new TypeError("invalid room entry " + file);
+    const alias = held !== null && typeof held === "object" && Object.keys(held).length === 1 &&
+      Object.hasOwn(held, "same") && typeof held.same === "string" && Object.hasOwn(files, held.same);
+    const text = typeof held === "string" ? held : alias ? files[held.same] : undefined;
     if (typeof text !== "string") throw new TypeError("no text for " + file);
+    return [file, text];
+  });
+  for (const [file, text] of entries) {
     if (file.includes("/")) py.FS.mkdirTree("/py/" + file.split("/").slice(0, -1).join("/"));
     py.FS.writeFile("/py/" + file, text);
   }
