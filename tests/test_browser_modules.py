@@ -79,6 +79,19 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
             repository, commit, license, entry)
         assert native["files"][entry] == blob and native["automatic_acquisition"] is False
         assert all(len(value) == 40 for value in native["files"].values())
+    quadrupeds = ('opencat', 'stanford-doggo', 'mini-pupper', 'spotmicro', 'open-quadruped', 'mjbots-quad', 'cheetah-software', 'champ', 'spot-sdk', 'go2-ros2-sdk', 'unitree-mujoco', 'spot-mini-mini', 'rex-gym', 'walk-these-ways', 'extreme-parkour', 'rl-sar')
+    for name in quadrupeds:
+        row = plan(name, out)
+        assert row["route"] == "no-esm-recipe" and row["artifact"] is None
+        native = row["native_provider"]
+        assert len(native["commit"]) == 40 and len(native["files"]) >= 2
+        assert all(len(blob) == 40 for blob in native["files"].values())
+        assert native["automatic_acquisition"] is native["execution_verified"] is False
+        assert native["scope"] in {"hardware-reference", "reference-only", "simulation-candidate"}
+    assert plan("spot-sdk", out)["native_provider"]["scope"] == "reference-only"
+    assert plan("extreme-parkour", out)["native_provider"]["code_license"] == "CC-BY-NC-4.0"
+    assert plan("unitree-mujoco", out)["native_provider"]["files"]["unitree_robots/go2/scene.xml"] == "e7ad5402a9e45fbfa04ca245f3a7ab8843995b47"
+    assert not out.exists()
     assert "native_provider" not in plan("../unknown", out)
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
