@@ -1428,6 +1428,30 @@ remain unverified. The MAKIMONO browser builder must report
 `no-esm-recipe` for
 `python -S tools/build/browser-modules/build.py physfauna /tmp/assets --plan`.
 
+## AutoHuman smartphone video to MetaHuman (research reference)
+
+[AutoHuman](https://github.com/yxuhan/AutoHuman/tree/0b10763720e6acb93f4ae9b781cc29e1b4e9651c)
+is the original source for the pipeline described in
+[the technical report](https://arxiv.org/abs/2612.21482v1) and
+[project page](https://yxuhan.github.io/AutoHuman/index.html). It reconstructs
+geometry and material maps, removes captured illumination, then creates an
+animatable MetaHuman. The repository has a GPL v3 license; the Unreal Engine,
+MetaHuman assets, model checkpoints and bundled components have separate terms
+that need independent review before adoption. This scroll is a source reference,
+not a vendored implementation or a browser module.
+
+The original entry `run.py` delegates to `autohuman.cli.main`. Windows runs UE
+5.8 and its Python; the Ubuntu GPU server (which may run under WSL2) is connected
+via SSH. The pinned README specifies two profiles: standard, 24 GB VRAM and
+32 GB RAM with local Qwen; low-VRAM, 11 GB VRAM and 16 GB RAM with external
+Qwen APIs. The low-VRAM mode is not fully local. No credentials, input videos,
+weights, network calls, UE install or end-to-end execution are part of this
+registry. Aoi may verify isolated rights-cleared components separately.
+
+Inspect the original CLI, configuration, setup guides and license identities
+through `python -S tools/build/browser-modules/build.py autohuman /tmp/assets --plan`.
+
+
 ## Image-to-mesh and automatic humanoid rigging (external providers)
 
 [InstantMesh](https://github.com/TencentARC/InstantMesh) and
