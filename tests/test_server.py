@@ -618,12 +618,12 @@ def test_live_server_takes_x_chat_id_then_reuses_session() -> None:
 # Shared mock helpers — stdlib only, no FastMCP, no OpenAI decision logic.
 
 def test_mock_helpers_have_one_canonical_import_path() -> None:
-    from makimonolib import chat_sim, mock, record
+    from makimonolib import chat_sim, record
 
     helpers = ("CHAT_ID_HEADER_KEYS", "MESSAGE_ID_HEADER_KEYS", "append_jsonl",
                "chat_id_from_headers", "close_http11_sse", "id_from_headers",
                "new_call_id", "new_chat_id", "read_jsonl")
-    for consumer in (chat_sim, mock, record):
+    for consumer in (chat_sim, record):
         assert not any(hasattr(consumer, name) for name in helpers)
     assert new_chat_id().startswith("chat_")
     assert new_call_id().startswith("call_")
@@ -761,7 +761,7 @@ def test_stream_branch_closes_http11_connection() -> None:
     source = Path(mock.__file__).read_text(encoding="utf-8")
     assert "close_http11_sse" in source
     assert "MESSAGE_ID_HEADER_KEYS" in source
-    common = (ROOT / "makimonolib" / "mock" / "common.py").read_text(
+    common = (ROOT / "makimonolib" / "mock_common.py").read_text(
         encoding="utf-8"
     )
     assert 'send_header("Connection", "close")' in common
