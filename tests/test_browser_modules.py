@@ -49,8 +49,20 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("instantmesh", out)["decision"] == "no-standalone-esm"
     assert plan("matsynth", out)["route"] == "no-esm-recipe"
     assert plan("matsynth", out)["decision"] == "no-standalone-esm"
-    assert plan("physfauna", out)["route"] == "no-esm-recipe"
-    assert plan("physfauna", out)["decision"] == "no-standalone-esm"
+    physfauna = plan("physfauna", out)
+    assert physfauna["route"] == "no-esm-recipe"
+    assert physfauna["decision"] == "no-standalone-esm"
+    assert physfauna["artifact"] is None
+    native = physfauna["native_provider"]
+    assert native["repository"] == "yoharol/PhysFauna"
+    assert native["commit"] == "b2acc425c0f2922438a549541f4c539c6b702936"
+    assert native["code_license"] == "MIT"
+    assert native["weights_license"] == native["dataset_license"] == "CC-BY-NC-SA-4.0"
+    assert native["geometry"] == "physfauna.kinematics.fk_17pts"
+    assert "keypoints_to_3d" in native["exports"] and "video_to_3d" in native["exports"]
+    assert native["files"][native["cli"]] == "abec7ec9d2bc9e171bf474581690a76929fa0d4b"
+    assert native["automatic_acquisition"] is False
+    assert "native_provider" not in plan("../unknown", out)
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
     assert plan("sculta", out)["route"] == "esm-plus-assets"

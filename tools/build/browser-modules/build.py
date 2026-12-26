@@ -1788,6 +1788,35 @@ def _receipt_cost(name, out):
     }
 
 
+def native_provider(name):
+    """Identify opt-in native providers without importing or acquiring them."""
+    if name == "physfauna":
+        return {
+            "repository": "yoharol/PhysFauna",
+            "commit": "b2acc425c0f2922438a549541f4c539c6b702936",
+            "code_license": "MIT",
+            "weights_license": "CC-BY-NC-SA-4.0",
+            "dataset_license": "CC-BY-NC-SA-4.0",
+            "runtime": "separate Python/PyTorch environment",
+            "python_package": "physfauna",
+            "exports": ["load_model", "predict_full_clip", "keypoints_to_3d",
+                        "video_to_3d", "save_prediction_npz"],
+            "geometry": "physfauna.kinematics.fk_17pts",
+            "cli": "scripts/infer_video.py",
+            "files": {
+                "LICENSE": "ea0f54823bbc003b64cc8ee42f119b0005c33562",
+                "physfauna/__init__.py": "40c34154359e3eadeb5cfbe923a83ea5f8bc4893",
+                "physfauna/kinematics.py": "1a5c12ab81beb084289751f5ae163f94fa036c4e",
+                "physfauna/pipeline.py": "e3a4ec2d5d99e6d830db45e072f024254091f401",
+                "physfauna/checkpoint.py": "7e64e14e64e96c4b9249e34fbdab06e3dde18320",
+                "scripts/infer_video.py": "abec7ec9d2bc9e171bf474581690a76929fa0d4b",
+            },
+            "checkpoint_policy": "explicit local rights-cleared checkpoint; disable hub fallback",
+            "automatic_acquisition": False,
+        }
+    return None
+
+
 def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joules=None, estimate_basis=None):
     """Evaluate declared budgets; a reported bundle size is not a runtime energy measurement."""
     if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
@@ -1801,8 +1830,10 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
     ):
         raise ValueError("estimated_joules requires a nonempty estimate_basis, and vice versa")
     provider = ADOPTED.get(name)
+    native = native_provider(name)
     if provider is None and name not in ("tone", "shiki", "webgpu"):
-        route, note = "no-esm-recipe", "No registered browser-module recipe"
+        route, note = "no-esm-recipe", ("Registered native provider; separate execution"
+                                        if native else "No registered browser-module recipe")
     elif provider and provider.get("folder"):
         route, note = "asset-only", "Separate asset folder, not a standalone ESM"
     elif provider and provider.get("external_execution"):
@@ -1836,6 +1867,7 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
         "tool": name, "route": route, "note": note, "decision": decision, "reasons": reasons,
         "artifact": size, "estimated_joules": estimated_joules, "estimate_basis": estimate_basis,
         "budget": {"raw_bytes": max_bytes, "joules": max_joules},
+        **({"native_provider": native} if native else {}),
     }
 
 

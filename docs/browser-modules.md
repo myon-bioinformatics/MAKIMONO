@@ -1295,16 +1295,20 @@ must return `no-esm-recipe` without acquisition or output.
 
 ## Quadruped video-to-motion (research reference)
 
-[PhysFauna](https://github.com/yoharol/PhysFauna) is recorded as a
-**research-only external reference**, not an installed tool or a selected
-production inference provider. Reviewed revision:
+[PhysFauna](https://github.com/yoharol/PhysFauna) is registered as an
+**optional native code provider**. Its open MIT mechanism is separately
+callable; its pretrained checkpoint and dataset are research-only.
+It is not installed into or executed by MAKIMONO. Reviewed revision:
 [`b2acc425`](https://github.com/yoharol/PhysFauna/tree/b2acc425c0f2922438a549541f4c539c6b702936).
 The [license notice](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/LICENSE)
 separates MIT source code from CC BY-NC-SA 4.0 pretrained weights and
 derived 23-species motion data. Do not assume the MIT code license applies
 to weights, training data or videos. AiM3D/Kirin source media, ViTPose
-and detector checkpoints have separate terms. No weight, data, video,
-native dependency or executable is included or automatically fetched.
+and detector checkpoints have separate terms. The existing `--plan physfauna` supplies a machine-readable
+`native_provider` record with the exact upstream source pin, entry points,
+reviewed Git blobs, code and asset licenses and an explicit no-acquisition
+policy. Nothing (including a checkpoint, video, dependency or executable)
+is automatically acquired.
 
 The reviewed [manifest](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/pyproject.toml)
 uses Python 3.10+, PyTorch 2.1+, NumPy, SciPy, OpenCV, torchvision,
@@ -1323,6 +1327,29 @@ inputs and weights rather than the auto-download path:
 python scripts/infer_video.py --keypoints-npz tracks.npz --ckpt /local/approved.safetensors --output motion.npz
 ```
 
+The MIT package's public [API](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/physfauna/__init__.py)
+can be called directly inside that isolated environment. The
+[kinematics](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/physfauna/kinematics.py)
+`fk_17pts(morph, dirs)` takes `(B,23)` morphology and `(B,T,14,3)`
+direction vectors and produces `(B,T,17,3)` body-frame landmarks without
+any trained weights. The original network, gravity-view camera transforms
+and projection routines remain in PhysFauna; no extraction/reimplementation.
+
+```python
+from physfauna import load_model, keypoints_to_3d, save_prediction_npz
+
+# Local checkpoint explicitly chosen and rights-cleared by the caller.
+model = load_model(checkpoint_path, hf_repo=None, device="cpu")
+motion = keypoints_to_3d(model, obs_2d, obs_gate, K, dt,
+                         camera_mode="level", device="cpu")
+save_prediction_npz(output_path, motion)
+```
+
+For raw RGB, prefer the original `video_to_3d` function with caller-supplied
+detector/pose estimator. Optional local model training or validation is
+separate from importing the MIT mechanism; an untrained model is only a
+shape/kinematic smoke test, not a useful motion reconstruction.
+
 The [schema](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/DATA_SCHEMA.md)
 declares 17 tracked landmarks and ordered LF/RF/LH/RH contact flags, 3D
 world coordinates `(T,17,3)` in clip spine-length units (not metres),
@@ -1340,9 +1367,18 @@ then hand numeric motion to existing FFSS/SSIS/DRAW/PSWB timeline and
 visualization functions. Keep estimated landmarks distinct from simulated
 mechanics; do not recalculate the motion with a duplicate model. CCCC can
 verify approved artifact bytes and BTK can inspect existing display.
-No proprietary data or actual inference is needed to test a synthetic
-contract. Do not present any real video conversion, accuracy or GPU
-performance as verified. The MAKIMONO browser builder must report
+A local offline CPU witness (Python 3.12.16, torch 2.7.1+cpu,
+torchvision 0.22.1+cpu, OpenCV 5.1.0) verified all six registered Git
+blobs and four upstream tests. The weight-free `fk_17pts` test returned
+`(1,12,17,3)`, with maximum measured bone-length change 2.98e-8 in
+normalized coordinates. The original CLI using a locally initialized
+**untrained** checkpoint and synthetic 12-frame 2D keypoints produced
+`(12,17,3)` landmarks and `(12,4)` contact flags; finite values, contact
+probability range/threshold, `dt` and rate passed. The median reprojection
+residual was 2736.259 px, so this is a working mechanism test, emphatically
+not valid motion recovery. No pretrained weights, videos or dataset were
+downloaded. Real video conversion, recovery accuracy and GPU performance
+remain unverified. The MAKIMONO browser builder must report
 `no-esm-recipe` for
 `python -S tools/build/browser-modules/build.py physfauna /tmp/assets --plan`.
 
