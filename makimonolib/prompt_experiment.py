@@ -14,13 +14,12 @@ for the HTTP/JSON-RPC records in the fixtures.
 
 from __future__ import annotations
 
-import argparse, json, sys
+import json
 from pathlib import Path; from typing import Any
 
-from makimonolib.fixture_selection import fixture_records, selection_arguments, list_selection
+from makimonolib.fixture_selection import fixture_records, replay_main, write_audit
 
 from makimonolib.mcp_http import extract_sse_data
-from makimonolib.mock_common import append_jsonl
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE_PATH = REPO_ROOT / "fixtures" / "prompt_experiments" / "cases.jsonl"
@@ -359,15 +358,6 @@ def replay_case(case: dict[str, Any]) -> dict[str, Any]:
     return audit
 
 
-def write_audit(path: Path, audits: list[dict[str, Any]]) -> Path:
-    """Write comparison-only JSONL. Prompts, arguments, and ids stay off this file."""
-    if path.exists():
-        path.unlink()
-    for audit in audits:
-        append_jsonl(path, {key: audit.get(key) for key in AUDIT_KEYS})
-    return path
-
-
 def replay_fixtures(
     path: Path | None = None,
     *,
@@ -376,36 +366,20 @@ def replay_fixtures(
 ) -> list[dict[str, Any]]:
     audits = [replay_case(case) for case in iter_cases(path, patterns=patterns, exclude=exclude)]
     if out is not None:
-        write_audit(out, audits)
+        write_audit(out, audits, AUDIT_KEYS)  # comparison fields only: prompts, arguments and ids stay off it
     return audits
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m makimonolib.prompt_experiment")
-    sub = parser.add_subparsers(dest="cmd")
-    replay = sub.add_parser("replay", help="judge shipped fixtures offline and write audit JSONL")
-    replay.add_argument("--fixtures", default=str(DEFAULT_FIXTURE_PATH))
-    replay.add_argument("--out", default="")
-    selection_arguments(replay)
-    args = parser.parse_args(argv)
-    if args.cmd != "replay":
-        parser.print_help()
-        return 2
-    try:
-        if args.list:
-            list_selection(args)
-            return 0
+    def replay(args):
         audits = replay_fixtures(
             Path(args.fixtures),
             out=Path(args.out) if args.out else None,
             patterns=args.case or ('*',), exclude=args.exclude or (),
         )
-        print(json.dumps(audits, ensure_ascii=False, indent=2))
-        return 0 if all(row.get("matched_expected") for row in audits) else 1
-    except (OSError, ValueError) as error:
-        print(f'error: {error}', file=sys.stderr)
-        return 2
+        return audits, all(row.get("matched_expected") for row in audits)
 
+    return replay_main(argv, prog="python -m makimonolib.prompt_experiment", fixtures=DEFAULT_FIXTURE_PATH, replay=replay)
 
 
 if __name__ == "__main__":
