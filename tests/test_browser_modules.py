@@ -1066,7 +1066,7 @@ const settled = async want => {
     if (painted() !== want || root._fullLayout.yaxis.zerolinecolor !== want || root._fullLayout.yaxis2.color !== 'rgb(180, 0, 0)')
         throw Error('the drawn figure did not follow its page: ' + painted() + ' / ' + want);
 };
-await Plotly.relayout(root, {'xaxis.range': [0.25, 0.75]});
+await Plotly.relayout(root, {'xaxis.range': [-0.25, 0.75]});
 root.style.color = '';
 document.body.style.color = 'rgb(201, 211, 221)';
 await settled('rgb(201, 211, 221)');
@@ -1076,7 +1076,7 @@ await new Promise(requestAnimationFrame);
 const width = root._fullLayout.width;
 root.style.display = '';
 await settled('rgb(31, 41, 51)');
-if (root._fullLayout.xaxis.range.join(',') !== '0.25,0.75' || root._fullLayout.width !== width)
+if (root._fullLayout.xaxis.range.join(',') !== '-0.25,0.75' || root._fullLayout.width !== width)
     throw Error('following the theme lost the zoom or the size');
 document.body.style.color = '';
 root.style.color = ink;
