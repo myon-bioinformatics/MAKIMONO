@@ -825,7 +825,9 @@ def test_matrix_setup_precedes_bare_python_and_keeps_exact_pins_and_reports():
         {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
          "part": "real", "select": "-k test_real_browser_modules"},
         {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
-         "part": "rest", "select": "-k 'not test_real_browser_modules and not test_native_browser_modules'"},
+         "part": "rest", "select": "-k 'not test_real_browser_modules and not test_native_browser_modules and not test_browser_engines'"},
+        {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
+         "part": "engines", "select": "-k test_browser_engines"},
         {"python-version": "3.15", "node-version": "26.15.1", "lane": "browser_modules",
          "part": "native", "select": "-k test_native_browser_modules"},
     ]
