@@ -20,7 +20,7 @@ from pathlib import Path; from typing import Any
 from makimonolib.fixture_selection import fixture_records, selection_arguments, list_selection
 
 from makimonolib.mcp_http import extract_sse_data
-from makimonolib.mock.common import append_jsonl
+from makimonolib.mock_common import append_jsonl
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE_PATH = REPO_ROOT / "fixtures" / "prompt_experiments" / "cases.jsonl"

@@ -27,7 +27,7 @@ from makimonolib.antipatterns import (
     write_observation,
 )
 from makimonolib.record import mcp_tool_calls
-from makimonolib.mock import common
+from makimonolib import mock_common as common
 from makimonolib.frontends import (
     SAMPLE_PROMPT,
     ChatFrontend,

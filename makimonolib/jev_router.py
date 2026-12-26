@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass; from datetime import datetime, UTC; f
 from makimonolib.jev_backend import Backend
 from makimonolib.jev_shim import brier_score
 from makimonolib.jev_typesafe import choice_question, noul_question
-from makimonolib.mock.common import append_jsonl
+from makimonolib.mock_common import append_jsonl
 
 EVENT_ROUTE_DECISION = "jev/route_decision"
 TOOL_FAMILIES = ("github", "wikipedia", "pokeapi", "mock", "none")

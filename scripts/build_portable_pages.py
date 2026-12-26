@@ -7,7 +7,7 @@ from pathlib import Path
 from makimonolib.engine_adapter import distill_engine_adapter, export_adapter_cache, extract_engine_spec
 from makimonolib.catalog import dispatch_tool
 from makimonolib.portable_execution import CONTRACT, execute, request_sha256
-from makimonolib.mock.common import sha256_file
+from makimonolib.mock_common import sha256_file
 from makimonolib.record import record_call
 from makimonolib.portable_summary_build import build_summaries
 import sys

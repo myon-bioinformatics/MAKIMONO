@@ -27,7 +27,7 @@ import json, os, sys, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer; from typing import Any; from urllib.parse import urlparse
 
 try:
-    from makimonolib.mock.common import (
+    from makimonolib.mock_common import (
         CHAT_ID_HEADER_KEYS,
         MESSAGE_ID_HEADER_KEYS,
         append_jsonl,
@@ -35,7 +35,7 @@ try:
         id_from_headers,
         new_call_id,
     )
-except ImportError:  # Docker smoke copies mock/common.py next to this file
+except ImportError:  # Docker smoke copies mock_common.py next to this file as common.py
     from common import (  # type: ignore[no-redef]
         CHAT_ID_HEADER_KEYS,
         MESSAGE_ID_HEADER_KEYS,

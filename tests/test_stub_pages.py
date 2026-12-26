@@ -1362,7 +1362,7 @@ def test_librechat_smoke_compose_uses_shared_docker_network() -> None:
     openai_df = (ROOT / "docker" / "librechat-smoke" / "Dockerfile.openai").read_text(
         encoding="utf-8"
     )
-    assert "makimonolib/mock/common.py" in openai_df
+    assert "makimonolib/mock_common.py" in openai_df
     assert "openai_toolcall_mock.py" in openai_df
     assert "server.py" not in openai_df
 

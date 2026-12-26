@@ -39,7 +39,7 @@ from makimonolib.markdown_lib import (
     slugify,
 )
 from makimonolib.mcp_http import McpStdlibSession
-from makimonolib.mock import common
+from makimonolib import mock_common as common
 from makimonolib.pixiv_dictionary_tool import PixivDictionaryFetchError
 from makimonolib.record import (
     OUTCOME_EMPTY,

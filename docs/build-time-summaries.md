@@ -179,7 +179,7 @@ misses. A cached success remains available in a mixed no-runtime export.
 ## Execution observations
 
 Actual successful completions append `portable/summary_generation` observations
-through the existing `mock.common.append_jsonl` writer. These are **not** MCP
+through the existing `mock_common.append_jsonl` writer. These are **not** MCP
 `tools/call` events. The observation records request hashes, actual server token
 usage, elapsed time, stop reason and generated-text SHA-256, not raw source,
 prompt or completion text. Receipt metrics are read back from those observations.

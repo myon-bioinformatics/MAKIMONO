@@ -9,7 +9,7 @@ from fastmcp import FastMCP
 from fastmcp.server.middleware import Middleware, MiddlewareContext
 
 from .catalog import TOOL_DESCRIPTIONS, dispatch_tool
-from .mock import common
+from . import mock_common as common
 from .record import (
     EVENT_INITIALIZE,
     EVENT_INITIALIZED,

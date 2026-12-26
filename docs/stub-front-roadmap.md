@@ -15,7 +15,7 @@ split. It is not a product clone and not a CommonMark engine.
 - MCP pattern table (`SUCCESS` / `EMPTY` / `ERROR` / `UNREACHABLE` vs heading)
 - `chat_id` on URL, form, `_meta`, and `X-Chat-Id`
 - README-shaped + Wikipedia-shaped ATX fixtures
-- Shared mock helpers (`makimonolib.mock.common`: JSONL, id mints,
+- Shared mock helpers (`makimonolib.mock_common`: JSONL, id mints,
   chat headers, SSE close). MCP log schema and OpenAI `tool_calls`
   decision stay in their own files
 - `dispatch_tool`, stdlib `McpStdlibSession`

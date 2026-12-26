@@ -1,6 +1,6 @@
 """MCP call and protocol records shared by servers, clients and adapters.
 
-Id mints, header lookup, and the JSONL writer live in ``mock.common`` so the
+Id mints, header lookup, and the JSONL writer live in ``mock_common`` so the
 OpenAI demo can use the same helpers without importing this MCP log schema.
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, UTC; from typing import Any, Callable
 
-from .mock import common
+from . import mock_common as common
 
 OUTCOME_SUCCESS = "success"
 OUTCOME_EMPTY = "empty"

@@ -9,7 +9,7 @@ import argparse, hashlib, json, os, subprocess, sys
 from pathlib import Path; from typing import Any
 
 from .engine_adapter import execute_via_adapter, load_adapter_cache
-from .mock.common import append_jsonl
+from .mock_common import append_jsonl
 from .esm import NodeArgumentError, call_node
 
 CONTRACT = "lab-execution/1"

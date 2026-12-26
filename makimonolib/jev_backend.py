@@ -49,7 +49,7 @@ from dataclasses import dataclass, field; from datetime import datetime, UTC; fr
 
 from makimonolib.jev_shim import KINDS, validate_payload
 from makimonolib.jev_typesafe import TypeSafeClient
-from makimonolib.mock.common import append_jsonl
+from makimonolib.mock_common import append_jsonl
 from makimonolib.vendor_support import json_structure
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

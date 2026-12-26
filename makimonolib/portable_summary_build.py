@@ -12,7 +12,7 @@ from .model_prepare import IntegrityError, verify_model_file
 from . import model_runtime as _runtime
 from .model_runtime import ModelRuntimeError, runtime_version_matches
 from .portable_execution import canonical_request, execute, request_sha256
-from .mock.common import append_jsonl
+from .mock_common import append_jsonl
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "fixtures/portable_summary/public_sources.json"

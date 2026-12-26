@@ -40,7 +40,7 @@ from dataclasses import dataclass; from typing import Any
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from makimonolib.mock import common
+from makimonolib import mock_common as common
 
 __all__ = [
     "ChatTrace",
