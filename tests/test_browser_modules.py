@@ -49,6 +49,17 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("instantmesh", out)["decision"] == "no-standalone-esm"
     assert plan("matsynth", out)["route"] == "no-esm-recipe"
     assert plan("matsynth", out)["decision"] == "no-standalone-esm"
+    auto = plan("autohuman", out)
+    assert auto["route"] == "no-esm-recipe" and auto["artifact"] is None
+    native = auto["native_provider"]
+    assert native["repository"] == "yxuhan/AutoHuman"
+    assert native["code_license"] == "GPL-3.0" and native["scope"] == "reference-only"
+    assert native["files"][native["cli"]] == "45fdd3065dceadb26a82af9168260460e371bfbc"
+    assert native["profiles"]["standard"]["minimum_vram_gb"] == 24
+    assert native["profiles"]["low_vram"]["minimum_vram_gb"] == 11
+    assert native["profiles"]["low_vram"]["qwen"] == "external API"
+    assert native["automatic_acquisition"] is native["execution_verified"] is False
+    assert not out.exists()
     physfauna = plan("physfauna", out)
     assert physfauna["route"] == "no-esm-recipe"
     assert physfauna["decision"] == "no-standalone-esm"

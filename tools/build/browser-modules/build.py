@@ -1789,7 +1789,6 @@ def _receipt_cost(name, out):
 
 
 def native_provider(name):
-    """Identify opt-in native providers without importing or acquiring them."""
     if name == "matsynth":
         return {
             "repository": "xirtus/Matsynth",
@@ -1855,6 +1854,33 @@ def native_provider(name):
             "checkpoint_policy": "separately review selected checkpoint, backbone, Mixamo assets and export tools",
             "automatic_acquisition": False,
         }
+    if name == "autohuman":
+        return {'repository': 'yxuhan/AutoHuman',
+         'commit': '0b10763720e6acb93f4ae9b781cc29e1b4e9651c',
+         'code_license': 'GPL-3.0',
+         'scope': 'reference-only',
+         'runtime': 'Separate Windows UE 5.8 client and Ubuntu/WSL2 GPU server via SSH',
+         'cli': 'run.py',
+         'exports': ['autohuman.cli.main'],
+         'paper': 'https://arxiv.org/abs/2612.21482v1',
+         'project': 'https://yxuhan.github.io/AutoHuman/index.html',
+         'profiles': {'standard': {'minimum_vram_gb': 24, 'minimum_ram_gb': 32, 'qwen': 'local'},
+                      'low_vram': {'minimum_vram_gb': 11,
+                                   'minimum_ram_gb': 16,
+                                   'qwen': 'external API'}},
+         'files': {'LICENSE': 'f288702d2fa16d3cdf0035b15a9fcbc552cd88e7',
+                   'README.md': '8ea603a63d5e8ad7d7ac23595fc6d519cbc838d7',
+                   'run.py': '45fdd3065dceadb26a82af9168260460e371bfbc',
+                   'ENV_LOCAL.md': '9f32ed5c21a93cd6f5fa782235fe0bb337b9b3f8',
+                   'ENV_SERVER.md': '78ce67bbaee982cf98c28cedf4b04c0ab4d710a4',
+                   'ENV_SERVER_LOW_VRAM.md': 'cd150643e185ce140b26c7e89248235f6e77ec33',
+                   'configs/local.example.json': '37c9597ed4cde32a6569352d2f4179cbbfe0afd0',
+                   'autohuman/cli.py': '027573fc646d8c70045eae394dca86d0e9443439'},
+         'checkpoint_policy': 'Separate review of UE/MetaHuman terms, model weights, upstream '
+                              'components and input consent; no automatic acquisition',
+         'automatic_acquisition': False,
+         'execution_verified': False}
+    """Identify opt-in native providers without importing or acquiring them."""
     if name == "physfauna":
         return {
             "repository": "yoharol/PhysFauna",
