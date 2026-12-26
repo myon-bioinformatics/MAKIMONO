@@ -1057,7 +1057,10 @@ const lines = [axes.yaxis.zerolinecolor, axes.xaxis.linecolor, axes.xaxis.tickco
 if (lines.join(' ') !== [ink, ink, ink, 'rgb(180, 0, 0)', 'rgba(128,128,128,.3)'].join(' '))
     throw Error('an axis kept a color its page can hide: ' + lines);
 // The page's theme changes after the drawing: ink follows, a reader's zoom stays, and a hidden figure waits until it is shown.
-const painted = () => getComputedStyle(root.querySelector('.xtick text')).fill;
+const painted = () => {   // the labels leave the page for a moment while Plotly draws them again
+    const label = root.querySelector('.xtick text');
+    return label && getComputedStyle(label).fill;
+};
 const settled = async want => {
     for (let frame = 0; frame < 60 && painted() !== want; frame += 1) await new Promise(requestAnimationFrame);
     if (painted() !== want || root._fullLayout.yaxis.zerolinecolor !== want || root._fullLayout.yaxis2.color !== 'rgb(180, 0, 0)')
