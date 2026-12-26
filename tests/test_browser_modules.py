@@ -1071,6 +1071,40 @@ if (root._fullLayout.paper_bgcolor !== 'rgba(0,0,0,0)' || root._fullLayout.plot_
     throw Error('transparent surfaces or inherited grid style were lost');
 if (JSON.stringify([themedFigure.layout, themeOptions]) !== originals)
     throw Error('theme application mutated the caller layout or options');
+// Lines and ticks are readable too, on every axis, unless the figure names their color.
+const many = {data: [{...input.traces[0], y: row}, {...input.traces[0], y: row, yaxis: 'y2'}], config,
+              layout: {...layout, xaxis: {range: [0, 1], showline: true, ticks: 'outside'},
+                       yaxis2: {overlaying: 'y', color: 'rgb(180, 0, 0)'}}};
+await renderFigure(root, many, {inheritTheme: true});
+const axes = root._fullLayout;
+const lines = [axes.yaxis.zerolinecolor, axes.xaxis.linecolor, axes.xaxis.tickcolor, axes.yaxis2.color, axes.yaxis2.gridcolor];
+if (lines.join(' ') !== [ink, ink, ink, 'rgb(180, 0, 0)', 'rgba(128,128,128,.3)'].join(' '))
+    throw Error('an axis kept a color its page can hide: ' + lines);
+// The page's theme changes after the drawing: ink follows, a reader's zoom stays, and a hidden figure waits until it is shown.
+const painted = () => {   // the labels leave the page for a moment while Plotly draws them again
+    const label = root.querySelector('.xtick text');
+    return label && getComputedStyle(label).fill;
+};
+const settled = async want => {
+    for (let frame = 0; frame < 60 && painted() !== want; frame += 1) await new Promise(requestAnimationFrame);
+    if (painted() !== want || root._fullLayout.yaxis.zerolinecolor !== want || root._fullLayout.yaxis2.color !== 'rgb(180, 0, 0)')
+        throw Error('the drawn figure did not follow its page: ' + painted() + ' / ' + want);
+};
+await Plotly.relayout(root, {'xaxis.range': [-0.25, 0.75]});
+root.style.color = '';
+document.body.style.color = 'rgb(201, 211, 221)';
+await settled('rgb(201, 211, 221)');
+root.style.display = 'none';
+document.body.style.color = 'rgb(31, 41, 51)';
+await new Promise(requestAnimationFrame);
+const width = root._fullLayout.width;
+root.style.display = '';
+await settled('rgb(31, 41, 51)');
+if (root._fullLayout.xaxis.range.join(',') !== '-0.25,0.75' || root._fullLayout.width !== width)
+    throw Error('following the theme lost the zoom or the size');
+document.body.style.color = '';
+root.style.color = ink;
+await renderFigure(root, themedFigure, themeOptions);
 const prior = globalThis.__makimonoPriorPlotly;
 const actual = Object.getOwnPropertyDescriptor(globalThis, 'Plotly');
 if (prior === undefined ? actual !== undefined :

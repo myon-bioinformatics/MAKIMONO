@@ -820,17 +820,50 @@ try {
 export default Plotly;
 export const newPlot = (...args) => Plotly.newPlot(...args);
 export const react = (...args) => Plotly.react(...args);
-export const purge = (...args) => Plotly.purge(...args);
+const themed = new WeakMap();
+const release = root => { if (themed.has(root)) themed.get(root).paths = []; };
+export const purge = root => (release(root), Plotly.purge(root));
+// An axis line, tick, zero line and title take axis.color; Plotly's own default is a dark gray that a dark page hides.
+function themeLayout(root, layout, state) {
+    const {color} = getComputedStyle(root), grid = 'rgba(128,128,128,.3)', paths = ['font.color'];
+    const dress = (part, pattern, prefix, always) => {
+        const names = new Set([...always, ...Object.keys(part ?? {}).filter(name => pattern.test(name))]);
+        return Object.fromEntries([...names].map(name => {
+            if (part?.[name]?.color === undefined) paths.push(`${prefix}${name}.color`);
+            return [name, {color, ...part?.[name], gridcolor: grid}];
+        }));
+    };
+    const scenes = new Set(['scene', ...Object.keys(layout).filter(name => /^scene\\d+$/.test(name))]);
+    Object.assign(layout, {paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: {...layout.font, color}},
+                  dress(layout, /^[xy]axis\\d+$/, '', ['xaxis', 'yaxis']));
+    for (const name of scenes)
+        layout[name] = {...layout[name], ...dress(layout[name], /^$/, `${name}.`, ['xaxis', 'yaxis', 'zaxis'])};
+    Object.assign(state, {color, paths});
+}
+// A page can change its theme after the figure was drawn: only the inherited colors are drawn again, so a reader's zoom stays.
+// A hidden figure has no size to draw into and waits until it is shown.
+function followTheme(root) {
+    const state = {color: '', paths: []}, follow = () => {
+        const {color} = getComputedStyle(root);
+        if (!root._fullLayout || !root.getClientRects().length || !state.paths.length || color === state.color) return;
+        state.color = color;
+        const drawn = path => path.split('.').slice(0, -1).reduce((part, key) => part?.[key], root._fullLayout);
+        Plotly.relayout(root, Object.fromEntries(state.paths.filter(drawn).map(path => [path, color])));
+    };
+    const attributes = new MutationObserver(follow);
+    for (const host of [document.documentElement, document.body]) attributes.observe(host, {attributes: true});
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', follow);
+    new ResizeObserver(follow).observe(root);
+    themed.set(root, state);
+    return state;
+}
 export function renderFigure(root, figure, options = {}) {
     const layout = {...figure.layout, ...options.layout};
+    release(root);
     if (options.inheritTheme === true) {
-        const style = getComputedStyle(root);
-        Object.assign(layout, {
-            paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-            font: {family: style.fontFamily, ...figure.layout?.font, ...options.layout?.font, color: style.color},
-            xaxis: {...figure.layout?.xaxis, ...options.layout?.xaxis, gridcolor: 'rgba(128,128,128,.3)'},
-            yaxis: {...figure.layout?.yaxis, ...options.layout?.yaxis, gridcolor: 'rgba(128,128,128,.3)'}
-        });
+        for (const name of ['font', 'xaxis', 'yaxis']) layout[name] = {...figure.layout?.[name], ...options.layout?.[name]};
+        layout.font = {family: getComputedStyle(root).fontFamily, ...layout.font};
+        themeLayout(root, layout, themed.get(root) ?? followTheme(root));
     }
     return react(root, figure.data, layout, {...figure.config, ...options.config});
 }
