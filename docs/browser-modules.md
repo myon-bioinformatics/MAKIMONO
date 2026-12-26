@@ -82,7 +82,7 @@ python -S tools/build/browser-modules/build.py three /tmp/assets --plan \
 | `esm-plus-assets` | A module alone does not provide the entire capability | Sculta, Recast, PSD2Live playback, DuckDB, Transformers, PixelSprite inference |
 | `esm-job-only` | ESM prepares a job; actual execution is external | FormFrame |
 | `asset-only` | Separate asset folder; not a standalone ESM | ONNX Runtime Web engine, DuckDB engine, sampled audio |
-| `no-esm-recipe` | No recipe registered in this builder (not proof of impossibility upstream) | InstantMesh, Make-It-Animatable, Blender, Matsynth |
+| `no-esm-recipe` | No recipe registered in this builder (not proof of impossibility upstream) | InstantMesh, Make-It-Animatable, Blender, Matsynth, PhysFauna |
 
 The JSON `decision` is `within-budget` (both caller-provided limits satisfied by
 reported module bytes and the caller-supplied energy estimate), `review`
@@ -95,6 +95,14 @@ Module bytes exclude companion assets and caller data; folder raw bytes sum
 reported files and gzip is unavailable unless every file reports it. Compare the
 complete selected artifact closure, including optional samples when used.
 Do not add a second catalog or repeat acquisition just to compute this view.
+Known native providers (`matsynth`, `physfauna`, `instantmesh`,
+`make-it-animatable`, `make-it-animatable-v2`) keep the same no-ESM
+decision but return a `native_provider` record from this planner. It
+specifies source identity, original CLI/exports, source-license and
+asset/checkpoint boundaries. Unknown names do not return this record.
+It is read-only, with no dependency installation, weight acquisition or
+execution. Use original callable mechanisms in separately provisioned
+environments; no wrapper runtime is necessary.
 
 Keep these observation dimensions distinct:
 
@@ -1282,12 +1290,105 @@ same-UV close crops, 2×2 tile seams, color-space/normal convention and
 missing/corrupt-map rejection.
 Record source revision, Cargo.lock identity, toolchain, parameters,
 hashes, elapsed time and peak RAM; use BTK on the actual selected 3D
-workshop renderer for near/far display and texture disposal. Native
-generation, cross-resolution visual quality, actual browser rendering
-and measured performance are still unverified at registration; the
-external provider is deliberately not included in the browser builder.
+workshop renderer for near/far display and texture disposal. An isolated native CPU witness in [Aoi #624](https://github.com/myon-bioinformatics/Aoi/pull/624)
+built the pinned Rust 1.95.0 source and verified all four same-seed
+256² PNGs byte-for-byte, a different seed, 1024² rebaking, native
+16-bit height bytes, a masked pixel-art preview, and CCCC restoration.
+The candidate records source/build hashes, timing and seam metrics.
+Cross-resolution visual quality and actual browser rendering remain
+unverified; the external provider is deliberately not included in
+the browser builder.
 `python -S tools/build/browser-modules/build.py matsynth /tmp/assets --plan`
 must return `no-esm-recipe` without acquisition or output.
+
+## Quadruped video-to-motion (research reference)
+
+[PhysFauna](https://github.com/yoharol/PhysFauna) is registered as an
+**optional native code provider**. Its open MIT mechanism is separately
+callable; its pretrained checkpoint and dataset are research-only.
+It is not installed into or executed by MAKIMONO. Reviewed revision:
+[`b2acc425`](https://github.com/yoharol/PhysFauna/tree/b2acc425c0f2922438a549541f4c539c6b702936).
+The [license notice](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/LICENSE)
+separates MIT source code from CC BY-NC-SA 4.0 pretrained weights and
+derived 23-species motion data. Do not assume the MIT code license applies
+to weights, training data or videos. AiM3D/Kirin source media, ViTPose
+and detector checkpoints have separate terms. The existing `--plan physfauna` supplies a machine-readable
+`native_provider` record with the exact upstream source pin, entry points,
+reviewed Git blobs, code and asset licenses and an explicit no-acquisition
+policy. Nothing (including a checkpoint, video, dependency or executable)
+is automatically acquired.
+
+The reviewed [manifest](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/pyproject.toml)
+uses Python 3.10+, PyTorch 2.1+, NumPy, SciPy, OpenCV, torchvision,
+safetensors and Hugging Face Hub; its optional DINO profile adds
+Transformers. Keep all of these in a separate provider environment.
+The original
+[`scripts/infer_video.py`](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/scripts/infer_video.py)
+accepts RGB video or supplied local 2D landmarks. The latter path does not
+need an image detector or pose-estimation model but still needs a
+compatible, rights-cleared PhysFauna checkpoint. Only after separately
+reviewing rights for a non-commercial research run, use explicit local
+inputs and weights rather than the auto-download path:
+
+```sh
+# In the separately provisioned, pinned upstream environment, not MAKIMONO.
+python scripts/infer_video.py --keypoints-npz tracks.npz --ckpt /local/approved.safetensors --output motion.npz
+```
+
+The MIT package's public [API](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/physfauna/__init__.py)
+can be called directly inside that isolated environment. The
+[kinematics](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/physfauna/kinematics.py)
+`fk_17pts(morph, dirs)` takes `(B,23)` morphology and `(B,T,14,3)`
+direction vectors and produces `(B,T,17,3)` body-frame landmarks without
+any trained weights. The original network, gravity-view camera transforms
+and projection routines remain in PhysFauna; no extraction/reimplementation.
+
+```python
+from physfauna import load_model, keypoints_to_3d, save_prediction_npz
+
+# Local checkpoint explicitly chosen and rights-cleared by the caller.
+model = load_model(checkpoint_path, hf_repo=None, device="cpu")
+motion = keypoints_to_3d(model, obs_2d, obs_gate, K, dt,
+                         camera_mode="level", device="cpu")
+save_prediction_npz(output_path, motion)
+```
+
+For raw RGB, prefer the original `video_to_3d` function with caller-supplied
+detector/pose estimator. Optional local model training or validation is
+separate from importing the MIT mechanism; an untrained model is only a
+shape/kinematic smoke test, not a useful motion reconstruction.
+
+The [schema](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/DATA_SCHEMA.md)
+declares 17 tracked landmarks and ordered LF/RF/LH/RH contact flags, 3D
+world coordinates `(T,17,3)` in clip spine-length units (not metres),
+right-handed +Z up, and video-time interval `dt` with physical time
+scaling `rate`. Dataset-only approximate metric scale is separate.
+This is landmark motion, not a directly skinned mesh, muscle model,
+guarantee of physical dynamics or a validated species classifier. The
+authors report 20,906 clips across 23 species, 3,552 meeting their gates;
+those figures are upstream claims, not a local evaluation.
+
+Aoi can use a rights-cleared synthetic fixture of this declared schema
+to validate finite coordinates, stable 17-point ordering, positive time
+step, contact ranges/order, scale and reprojection/rotation conventions,
+then hand numeric motion to existing FFSS/SSIS/DRAW/PSWB timeline and
+visualization functions. Keep estimated landmarks distinct from simulated
+mechanics; do not recalculate the motion with a duplicate model. CCCC can
+verify approved artifact bytes and BTK can inspect existing display.
+A local offline CPU witness (Python 3.12.16, torch 2.7.1+cpu,
+torchvision 0.22.1+cpu, OpenCV 5.1.0) verified all six registered Git
+blobs and four upstream tests. The weight-free `fk_17pts` test returned
+`(1,12,17,3)`, with maximum measured bone-length change 2.98e-8 in
+normalized coordinates. The original CLI using a locally initialized
+**untrained** checkpoint and synthetic 12-frame 2D keypoints produced
+`(12,17,3)` landmarks and `(12,4)` contact flags; finite values, contact
+probability range/threshold, `dt` and rate passed. The median reprojection
+residual was 2736.259 px, so this is a working mechanism test, emphatically
+not valid motion recovery. No pretrained weights, videos or dataset were
+downloaded. Real video conversion, recovery accuracy and GPU performance
+remain unverified. The MAKIMONO browser builder must report
+`no-esm-recipe` for
+`python -S tools/build/browser-modules/build.py physfauna /tmp/assets --plan`.
 
 ## Image-to-mesh and automatic humanoid rigging (external providers)
 
@@ -1349,6 +1450,21 @@ initial handoff candidate:
    bytes. DRAgoWing may visualize quantitative geometry/rig observations;
    BTK owns actual browser evidence. A terminal fallback is metadata or a
    still image, not interactive 3D.
+
+The planner now also exposes native code records for `instantmesh`,
+`make-it-animatable` (v1) and `make-it-animatable-v2` at the exact
+revisions above. InstantMesh's original
+[`src.utils.camera_util`](https://github.com/TencentARC/InstantMesh/blob/08822c52fdc399b93ea00e4fa9e596344ed52ccc/src/utils/camera_util.py)
+is a no-weight mechanism: a local CPU witness verified the pinned source
+blob, 4/8/16 camera poses at radius 2.5 and elevation 30°, orthonormal
+rotations (max residual 5.96e-8), determinant +1 and normalized field of
+view intrinsics. This does not run image-to-mesh inference.
+Make-It-Animatable's original `util.utils` exposes normalization,
+composition and decomposition of transforms; it imports PyTorch3D and
+the reviewed entry apps also require the provider's Blender environment.
+These two versions' source identity and API names are registered, but
+their native app and geometry import are not yet executed here. Do not
+stand in missing dependencies or claim it performs mesh rigging.
 
 The source licenses above are distinct from the weight licenses: the
 [InstantMesh model card](https://huggingface.co/TencentARC/InstantMesh)

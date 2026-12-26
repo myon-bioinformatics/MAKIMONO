@@ -49,6 +49,37 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("instantmesh", out)["decision"] == "no-standalone-esm"
     assert plan("matsynth", out)["route"] == "no-esm-recipe"
     assert plan("matsynth", out)["decision"] == "no-standalone-esm"
+    physfauna = plan("physfauna", out)
+    assert physfauna["route"] == "no-esm-recipe"
+    assert physfauna["decision"] == "no-standalone-esm"
+    assert physfauna["artifact"] is None
+    native = physfauna["native_provider"]
+    assert native["repository"] == "yoharol/PhysFauna"
+    assert native["commit"] == "b2acc425c0f2922438a549541f4c539c6b702936"
+    assert native["code_license"] == "MIT"
+    assert native["weights_license"] == native["dataset_license"] == "CC-BY-NC-SA-4.0"
+    assert native["geometry"] == "physfauna.kinematics.fk_17pts"
+    assert "keypoints_to_3d" in native["exports"] and "video_to_3d" in native["exports"]
+    assert native["files"][native["cli"]] == "abec7ec9d2bc9e171bf474581690a76929fa0d4b"
+    assert native["automatic_acquisition"] is False
+    for name, repository, commit, license, entry, blob in (
+        ("matsynth", "xirtus/Matsynth", "43de6b6ff9ce85756360b4a750c2d28e41ec39f0", "MPL-2.0",
+         "src/bin/matsynth.rs", "6cdfd778459b144aef1a11f15f1241412c198e91"),
+        ("instantmesh", "TencentARC/InstantMesh", "08822c52fdc399b93ea00e4fa9e596344ed52ccc", "Apache-2.0",
+         "run.py", "1454253e1cdc382225b98b6282d31de3151750e5"),
+        ("make-it-animatable", "jasongzy/Make-It-Animatable", "edbe5b8ddda1cc4b45e54b8ccf383a264591de29",
+         "MIT", "app.py", "3db1c1bdbcf849bc9501c9aca45217e56874859d"),
+        ("make-it-animatable-v2", "jasongzy/Make-It-Animatable", "10d2f2a05452f44c9e757745e4311090810d0d55",
+         "MIT", "app_v2.py", "dc0b61a4f22f6bb5ecf93ccd2a01a99365d1750a"),
+    ):
+        row = plan(name, out)
+        assert row["route"] == "no-esm-recipe" and row["artifact"] is None
+        native = row["native_provider"]
+        assert (native["repository"], native["commit"], native["code_license"], native["cli"]) == (
+            repository, commit, license, entry)
+        assert native["files"][entry] == blob and native["automatic_acquisition"] is False
+        assert all(len(value) == 40 for value in native["files"].values())
+    assert "native_provider" not in plan("../unknown", out)
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
     assert plan("sculta", out)["route"] == "esm-plus-assets"
