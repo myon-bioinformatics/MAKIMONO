@@ -1053,9 +1053,9 @@ const many = {data: [{...input.traces[0], y: row}, {...input.traces[0], y: row, 
                        yaxis2: {overlaying: 'y', color: 'rgb(180, 0, 0)'}}};
 await renderFigure(root, many, {inheritTheme: true});
 const axes = root._fullLayout;
-const lines = [axes.yaxis.zerolinecolor, axes.xaxis.linecolor, axes.xaxis.tickcolor, axes.yaxis2.color];
-if (lines.join(' ') !== [ink, ink, ink, 'rgb(180, 0, 0)'].join(' ') || axes.yaxis2.showgrid)
-    throw Error('an axis kept a color its page can hide: ' + JSON.stringify([lines, axes.yaxis2.showgrid]));
+const lines = [axes.yaxis.zerolinecolor, axes.xaxis.linecolor, axes.xaxis.tickcolor, axes.yaxis2.color, axes.yaxis2.gridcolor];
+if (lines.join(' ') !== [ink, ink, ink, 'rgb(180, 0, 0)', 'rgba(128,128,128,.3)'].join(' '))
+    throw Error('an axis kept a color its page can hide: ' + lines);
 // The page's theme changes after the drawing: ink follows, a reader's zoom stays, and a hidden figure waits until it is shown.
 const painted = () => getComputedStyle(root.querySelector('.xtick text')).fill;
 const settled = async want => {
