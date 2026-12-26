@@ -95,6 +95,14 @@ Module bytes exclude companion assets and caller data; folder raw bytes sum
 reported files and gzip is unavailable unless every file reports it. Compare the
 complete selected artifact closure, including optional samples when used.
 Do not add a second catalog or repeat acquisition just to compute this view.
+Known native providers (`matsynth`, `physfauna`, `instantmesh`,
+`make-it-animatable`, `make-it-animatable-v2`) keep the same no-ESM
+decision but return a `native_provider` record from this planner. It
+specifies source identity, original CLI/exports, source-license and
+asset/checkpoint boundaries. Unknown names do not return this record.
+It is read-only, with no dependency installation, weight acquisition or
+execution. Use original callable mechanisms in separately provisioned
+environments; no wrapper runtime is necessary.
 
 Keep these observation dimensions distinct:
 
@@ -1442,6 +1450,21 @@ initial handoff candidate:
    bytes. DRAgoWing may visualize quantitative geometry/rig observations;
    BTK owns actual browser evidence. A terminal fallback is metadata or a
    still image, not interactive 3D.
+
+The planner now also exposes native code records for `instantmesh`,
+`make-it-animatable` (v1) and `make-it-animatable-v2` at the exact
+revisions above. InstantMesh's original
+[`src.utils.camera_util`](https://github.com/TencentARC/InstantMesh/blob/08822c52fdc399b93ea00e4fa9e596344ed52ccc/src/utils/camera_util.py)
+is a no-weight mechanism: a local CPU witness verified the pinned source
+blob, 4/8/16 camera poses at radius 2.5 and elevation 30°, orthonormal
+rotations (max residual 5.96e-8), determinant +1 and normalized field of
+view intrinsics. This does not run image-to-mesh inference.
+Make-It-Animatable's original `util.utils` exposes normalization,
+composition and decomposition of transforms; it imports PyTorch3D and
+the reviewed entry apps also require the provider's Blender environment.
+These two versions' source identity and API names are registered, but
+their native app and geometry import are not yet executed here. Do not
+stand in missing dependencies or claim it performs mesh rigging.
 
 The source licenses above are distinct from the weight licenses: the
 [InstantMesh model card](https://huggingface.co/TencentARC/InstantMesh)

@@ -1790,6 +1790,71 @@ def _receipt_cost(name, out):
 
 def native_provider(name):
     """Identify opt-in native providers without importing or acquiring them."""
+    if name == "matsynth":
+        return {
+            "repository": "xirtus/Matsynth",
+            "commit": "43de6b6ff9ce85756360b4a750c2d28e41ec39f0",
+            "code_license": "MPL-2.0",
+            "runtime": "separate Rust 1.95+ environment",
+            "rust_crate": "matsynth",
+            "exports": ["grow", "grow_raw", "flora_layers", "solid::look"],
+            "cli": "src/bin/matsynth.rs",
+            "files": {
+                "LICENSE": "ee6256cdb62a765749a71aae3abea32884301cd1",
+                "Cargo.toml": "c6b29e74a2f16d3421e44f405a5c5105b5ff2c1e",
+                "Cargo.lock": "804fb52538582c0cd445b90922ea124eb465e259",
+                "src/lib.rs": "0fe80479dfb42b7d1d6a0fc3e6eb09bad24ce51e",
+                "src/bin/matsynth.rs": "6cdfd778459b144aef1a11f15f1241412c198e91",
+                "src/solid.rs": "1f2b938eed7b71dec40184ea6efb505780977037",
+                "src/material.rs": "1359e25da3416e8de16b844437327b678ca4165a",
+            },
+            "checkpoint_policy": "no model checkpoint for procedural generation; reference scan terms separate",
+            "automatic_acquisition": False,
+        }
+    if name == "instantmesh":
+        return {
+            "repository": "TencentARC/InstantMesh",
+            "commit": "08822c52fdc399b93ea00e4fa9e596344ed52ccc",
+            "code_license": "Apache-2.0",
+            "model_card_license": "Apache-2.0",
+            "runtime": "separate Python/PyTorch/CUDA environment for reconstruction",
+            "cli": "run.py",
+            "geometry": "src.utils.camera_util.get_circular_camera_poses",
+            "exports": ["center_looking_at_camera_pose", "spherical_camera_pose",
+                        "get_circular_camera_poses", "FOV_to_intrinsics"],
+            "files": {
+                "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+                "run.py": "1454253e1cdc382225b98b6282d31de3151750e5",
+                "src/utils/camera_util.py": "b45a17cc0117082be3a5fffd132c57e27ad535e9",
+                "src/utils/mesh_util.py": "0ec4663eeaa5c54209e08771969ec4f2a739c0b4",
+            },
+            "checkpoint_policy": "separately reviewed local checkpoints/backbones and dependency terms",
+            "automatic_acquisition": False,
+        }
+    if name in ("make-it-animatable", "make-it-animatable-v2"):
+        v2 = name.endswith("-v2")
+        entry = "app_v2.py" if v2 else "app.py"
+        return {
+            "repository": "jasongzy/Make-It-Animatable",
+            "commit": ("10d2f2a05452f44c9e757745e4311090810d0d55" if v2
+                       else "edbe5b8ddda1cc4b45e54b8ccf383a264591de29"),
+            "code_license": "MIT",
+            "model_card_license": "Apache-2.0 (repository label, not per-checkpoint clearance)",
+            "runtime": "separate PyTorch/Gradio/PyTorch3D/Blender environment",
+            "cli": entry,
+            "geometry": "util.utils.get_normalize_transform",
+            "exports": ["normalize_pts", "normalize_pts_torch", "get_normalize_transform",
+                        "compose_transform", "decompose_transform"],
+            "files": {
+                "LICENSE": "2bb375e9b82d59aa47c2682459192b9656adfbca",
+                entry: ("dc0b61a4f22f6bb5ecf93ccd2a01a99365d1750a" if v2
+                        else "3db1c1bdbcf849bc9501c9aca45217e56874859d"),
+                "util/utils.py": ("b346ee7f234f9c59bc48e58c675880711db0ef03" if v2
+                                 else "2e5736a844a4d67a73563fc17e3c4f69b1913816"),
+            },
+            "checkpoint_policy": "separately review selected checkpoint, backbone, Mixamo assets and export tools",
+            "automatic_acquisition": False,
+        }
     if name == "physfauna":
         return {
             "repository": "yoharol/PhysFauna",
