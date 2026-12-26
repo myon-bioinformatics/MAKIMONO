@@ -17,6 +17,7 @@ from makimonolib.compaction_gguf_benchmark import (
     score,
 )
 from makimonolib.mock_common import sha256_file
+from makimonolib.vendor_support import json_structure
 
 SCHEMA = "aoi-compaction-gguf/1"
 AOI_COMMIT = "7084f4bd8463dc8b4732f020ff96c431c7172bf8"
@@ -143,15 +144,8 @@ def _as_digit(response: dict[str, Any]) -> int | None:
         answer = response["choices"][0]["message"]["content"]
         if not isinstance(answer, str):
             return None
-        # Reject duplicate keys, not just duplicates with different values.
-        def unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-            obj: dict[str, Any] = {}
-            for key, value in pairs:
-                if key in obj:
-                    raise ValueError("duplicate JSON key")
-                obj[key] = value
-            return obj
-        parsed = json.loads(answer, object_pairs_hook=unique_object)
+        # 📜 Ironmate's strict reader: a repeated key (even with the same value) is a ValueError.
+        parsed = json_structure().parse_json(answer)
         if not isinstance(parsed, dict) or set(parsed) != {"exit_code"}:
             return None
         value = parsed["exit_code"]

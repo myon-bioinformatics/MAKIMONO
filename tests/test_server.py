@@ -47,7 +47,7 @@ from makimonolib.mock_common import (
 from makimonolib.prompt_experiment import (
     AUDIT_KEYS, DEFAULT_FIXTURE_PATH, MCP_INITIALIZE, MCP_INITIALIZED, MCP_TOOLS_CALL, MCP_TOOLS_LIST, VERDICT_FAIL, VERDICT_PASS, hop_method,
     hop_request, hop_response, hop_was_sent, iter_cases, iter_mcp_hops, resolve_case, main as main_prompt_experiment, mcp_call_hops, replay_case,
-    replay_fixtures, request_header, response_header, tool_result_messages, write_audit,
+    replay_fixtures, request_header, response_header, tool_result_messages,
 )
 from makimonolib.record import (
     mcp_tool_calls,
@@ -2126,9 +2126,8 @@ def test_invented_tool_call_is_fail() -> None:
 
 
 def test_audit_jsonl_is_comparison_fields_only(tmp_path: Path) -> None:
-    audits = replay_fixtures()
     path = tmp_path / "prompt-experiments.jsonl"
-    write_audit(path, audits)
+    replay_fixtures(out=path)
     text = path.read_text(encoding="utf-8")
     assert "Exampleville" not in text
     assert "query_unadvertised_tool" not in text

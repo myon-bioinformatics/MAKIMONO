@@ -1,8 +1,10 @@
 """Strict ID selection for offline replay records, using the existing JSONL reader."""
 from __future__ import annotations
 
+import argparse
 import fnmatch
 import json
+import sys
 from pathlib import Path
 
 
@@ -48,3 +50,40 @@ def list_selection(args):
         raise ValueError('--list cannot be combined with --out')
     records = fixture_records(args.fixtures, patterns=args.case or ('*',), exclude=args.exclude or ())
     print(json.dumps({'cases': [row['id'] for row in records]}))
+
+
+def write_audit(path, audits, keys):
+    """Write comparison-only audit JSONL (only ``keys`` of each audit), replacing an earlier file."""
+    from makimonolib.mock_common import append_jsonl
+
+    path = Path(path)
+    if path.exists():
+        path.unlink()
+    for audit in audits:
+        append_jsonl(path, {key: audit.get(key) for key in keys})
+    return path
+
+
+def replay_main(argv, *, prog, fixtures, replay):
+    """The offline ``replay`` CLI: ``replay(args)`` judges the selected fixtures (writing ``--out``) and returns
+    ``(payload, ok)``; the payload is printed as JSON, exit 0 when ok, 1 when not, 2 on a usage or input error."""
+    parser = argparse.ArgumentParser(prog=prog)
+    sub = parser.add_subparsers(dest="cmd")
+    command = sub.add_parser("replay", help="judge shipped fixtures offline and write audit JSONL")
+    command.add_argument("--fixtures", default=str(fixtures))
+    command.add_argument("--out", default="")
+    selection_arguments(command)
+    args = parser.parse_args(argv)
+    if args.cmd != "replay":
+        parser.print_help()
+        return 2
+    try:
+        if args.list:
+            list_selection(args)
+            return 0
+        payload, ok = replay(args)
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0 if ok else 1
+    except (OSError, ValueError) as error:
+        print(f'error: {error}', file=sys.stderr)
+        return 2

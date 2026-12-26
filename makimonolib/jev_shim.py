@@ -44,12 +44,10 @@ calls a model.
 
 from __future__ import annotations
 
-import argparse, json, math, sys
+import json, math
 from pathlib import Path; from typing import Any
 
-from makimonolib.fixture_selection import fixture_records, selection_arguments, list_selection
-
-from makimonolib.mock_common import append_jsonl
+from makimonolib.fixture_selection import fixture_records, replay_main, write_audit
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE_PATH = REPO_ROOT / "fixtures" / "jev_shim" / "cases.jsonl"
@@ -249,47 +247,24 @@ def calibration_summary(cases: list[dict[str, Any]], audits: list[dict[str, Any]
     return {"brier_score": brier_score(predictions), "n": len(predictions)}
 
 
-def write_audit(path: Path, audits: list[dict[str, Any]]) -> Path:
-    if path.exists():
-        path.unlink()
-    for audit in audits:
-        append_jsonl(path, {key: audit.get(key) for key in AUDIT_KEYS})
-    return path
-
-
 def replay_fixtures(path: Path | None = None, *, out: Path | None = None, patterns=('*',), exclude=()) -> list[dict[str, Any]]:
     cases = iter_cases(path, patterns=patterns, exclude=exclude)
     audits = [replay_case(case) for case in cases]
     if out is not None:
-        write_audit(out, audits)
+        write_audit(out, audits, AUDIT_KEYS)
     return audits
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m makimonolib.jev_shim")
-    sub = parser.add_subparsers(dest="cmd")
-    replay = sub.add_parser("replay", help="judge shipped fixtures offline and write audit JSONL")
-    replay.add_argument("--fixtures", default=str(DEFAULT_FIXTURE_PATH))
-    replay.add_argument("--out", default="")
-    selection_arguments(replay)
-    args = parser.parse_args(argv)
-    if args.cmd != "replay":
-        parser.print_help()
-        return 2
-    try:
-        if args.list:
-            list_selection(args)
-            return 0
+    def replay(args):
         cases = iter_cases(Path(args.fixtures), patterns=args.case or ('*',), exclude=args.exclude or ())
         audits = [replay_case(case) for case in cases]
         if args.out:
-            write_audit(Path(args.out), audits)
-        print(json.dumps({"audits": audits, "calibration": calibration_summary(cases, audits)}, ensure_ascii=False, indent=2))
-        return 0 if all(row.get("verdict") == VERDICT_PASS for row in audits) else 1
-    except (OSError, ValueError) as error:
-        print(f'error: {error}', file=sys.stderr)
-        return 2
+            write_audit(Path(args.out), audits, AUDIT_KEYS)
+        return ({"audits": audits, "calibration": calibration_summary(cases, audits)},
+                all(row.get("verdict") == VERDICT_PASS for row in audits))
 
+    return replay_main(argv, prog="python -m makimonolib.jev_shim", fixtures=DEFAULT_FIXTURE_PATH, replay=replay)
 
 
 if __name__ == "__main__":
