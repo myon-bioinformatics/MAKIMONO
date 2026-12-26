@@ -82,7 +82,7 @@ python -S tools/build/browser-modules/build.py three /tmp/assets --plan \
 | `esm-plus-assets` | A module alone does not provide the entire capability | Sculta, Recast, PSD2Live playback, DuckDB, Transformers, PixelSprite inference |
 | `esm-job-only` | ESM prepares a job; actual execution is external | FormFrame |
 | `asset-only` | Separate asset folder; not a standalone ESM | ONNX Runtime Web engine, DuckDB engine, sampled audio |
-| `no-esm-recipe` | No recipe registered in this builder (not proof of impossibility upstream) | InstantMesh, Make-It-Animatable, Blender, Matsynth |
+| `no-esm-recipe` | No recipe registered in this builder (not proof of impossibility upstream) | InstantMesh, Make-It-Animatable, Blender, Matsynth, PhysFauna |
 
 The JSON `decision` is `within-budget` (both caller-provided limits satisfied by
 reported module bytes and the caller-supplied energy estimate), `review`
@@ -1282,12 +1282,69 @@ same-UV close crops, 2×2 tile seams, color-space/normal convention and
 missing/corrupt-map rejection.
 Record source revision, Cargo.lock identity, toolchain, parameters,
 hashes, elapsed time and peak RAM; use BTK on the actual selected 3D
-workshop renderer for near/far display and texture disposal. Native
-generation, cross-resolution visual quality, actual browser rendering
-and measured performance are still unverified at registration; the
-external provider is deliberately not included in the browser builder.
+workshop renderer for near/far display and texture disposal. An isolated native CPU witness in [Aoi #624](https://github.com/myon-bioinformatics/Aoi/pull/624)
+built the pinned Rust 1.95.0 source and verified all four same-seed
+256² PNGs byte-for-byte, a different seed, 1024² rebaking, native
+16-bit height bytes, a masked pixel-art preview, and CCCC restoration.
+The candidate records source/build hashes, timing and seam metrics.
+Cross-resolution visual quality and actual browser rendering remain
+unverified; the external provider is deliberately not included in
+the browser builder.
 `python -S tools/build/browser-modules/build.py matsynth /tmp/assets --plan`
 must return `no-esm-recipe` without acquisition or output.
+
+## Quadruped video-to-motion (research reference)
+
+[PhysFauna](https://github.com/yoharol/PhysFauna) is recorded as a
+**research-only external reference**, not an installed tool or a selected
+production inference provider. Reviewed revision:
+[`b2acc425`](https://github.com/yoharol/PhysFauna/tree/b2acc425c0f2922438a549541f4c539c6b702936).
+The [license notice](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/LICENSE)
+separates MIT source code from CC BY-NC-SA 4.0 pretrained weights and
+derived 23-species motion data. Do not assume the MIT code license applies
+to weights, training data or videos. AiM3D/Kirin source media, ViTPose
+and detector checkpoints have separate terms. No weight, data, video,
+native dependency or executable is included or automatically fetched.
+
+The reviewed [manifest](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/pyproject.toml)
+uses Python 3.10+, PyTorch 2.1+, NumPy, SciPy, OpenCV, torchvision,
+safetensors and Hugging Face Hub; its optional DINO profile adds
+Transformers. Keep all of these in a separate provider environment.
+The original
+[`scripts/infer_video.py`](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/scripts/infer_video.py)
+accepts RGB video or supplied local 2D landmarks. The latter path does not
+need an image detector or pose-estimation model but still needs a
+compatible, rights-cleared PhysFauna checkpoint. Only after separately
+reviewing rights for a non-commercial research run, use explicit local
+inputs and weights rather than the auto-download path:
+
+```sh
+# In the separately provisioned, pinned upstream environment, not MAKIMONO.
+python scripts/infer_video.py --keypoints-npz tracks.npz --ckpt /local/approved.safetensors --output motion.npz
+```
+
+The [schema](https://github.com/yoharol/PhysFauna/blob/b2acc425c0f2922438a549541f4c539c6b702936/DATA_SCHEMA.md)
+declares 17 tracked landmarks and ordered LF/RF/LH/RH contact flags, 3D
+world coordinates `(T,17,3)` in clip spine-length units (not metres),
+right-handed +Z up, and video-time interval `dt` with physical time
+scaling `rate`. Dataset-only approximate metric scale is separate.
+This is landmark motion, not a directly skinned mesh, muscle model,
+guarantee of physical dynamics or a validated species classifier. The
+authors report 20,906 clips across 23 species, 3,552 meeting their gates;
+those figures are upstream claims, not a local evaluation.
+
+Aoi can use a rights-cleared synthetic fixture of this declared schema
+to validate finite coordinates, stable 17-point ordering, positive time
+step, contact ranges/order, scale and reprojection/rotation conventions,
+then hand numeric motion to existing FFSS/SSIS/DRAW/PSWB timeline and
+visualization functions. Keep estimated landmarks distinct from simulated
+mechanics; do not recalculate the motion with a duplicate model. CCCC can
+verify approved artifact bytes and BTK can inspect existing display.
+No proprietary data or actual inference is needed to test a synthetic
+contract. Do not present any real video conversion, accuracy or GPU
+performance as verified. The MAKIMONO browser builder must report
+`no-esm-recipe` for
+`python -S tools/build/browser-modules/build.py physfauna /tmp/assets --plan`.
 
 ## Image-to-mesh and automatic humanoid rigging (external providers)
 
