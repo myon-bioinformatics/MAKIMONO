@@ -1301,6 +1301,40 @@ the browser builder.
 `python -S tools/build/browser-modules/build.py matsynth /tmp/assets --plan`
 must return `no-esm-recipe` without acquisition or output.
 
+## Quadruped robotics research scroll (16 source references)
+
+The sixteen projects are separately pinned by repository, commit and original
+license/README blob in the existing `--plan` registry. Plans are read-only: no
+firmware, deployment, device connection, model download or new dependencies.
+Simulation candidates can be evaluated offline in Aoi; no runtime is claimed
+verified here. Repository license is not a blanket clearance for separate models,
+meshes, checkpoints or dependencies. The two restricted/custom-license entries
+are references only, not adopted sources. Hardware-focused entries are retained
+for provenance, not as executable routes.
+
+| Plan key | Project (pinned source) | Root license | Scope |
+|---|---|---|---|
+| `opencat` | [OpenCat](https://github.com/PetoiCamp/OpenCat-Quadruped-Robot/tree/f4283c6bf7f8d2c0d8b50e1c434a334904f8db94) | [MIT](https://github.com/PetoiCamp/OpenCat-Quadruped-Robot/blob/f4283c6bf7f8d2c0d8b50e1c434a334904f8db94/LICENSE) | hardware-reference: Legacy NyBoard firmware; current ESP32 project is distinct. |
+| `stanford-doggo` | [Stanford Doggo](https://github.com/Nate711/StanfordDoggoProject/tree/ce5716b5941739a006ec604669bca5676f265dc1) | [MIT](https://github.com/Nate711/StanfordDoggoProject/blob/ce5716b5941739a006ec604669bca5676f265dc1/LICENSE) | hardware-reference: End-of-life design and firmware; historical reference. |
+| `mini-pupper` | [Mini Pupper](https://github.com/mangdangroboticsclub/mini-pupper-ros/tree/c3ad28ce3b368fce8c9eb11dca203332bc753a83) | [Apache-2.0](https://github.com/mangdangroboticsclub/mini-pupper-ros/blob/c3ad28ce3b368fce8c9eb11dca203332bc753a83/LICENSE) | simulation-candidate: ROS 2 description package; separately provisioned simulation and asset rights. |
+| `spotmicro` | [SpotMicro](https://github.com/mike4192/spotMicro/tree/2bbaabcea1cbe06931385726dfeac858cdd2c3b1) | [MIT](https://github.com/mike4192/spotMicro/blob/2bbaabcea1cbe06931385726dfeac858cdd2c3b1/LICENSE) | simulation-candidate: ROS-based robot description and visualization; runtime unverified. |
+| `open-quadruped` | [open-quadruped](https://github.com/adham-elarabawy/open-quadruped/tree/b0ab4fa599f94460828bf3aa4514240ae917ed38) | [MIT](https://github.com/adham-elarabawy/open-quadruped/blob/b0ab4fa599f94460828bf3aa4514240ae917ed38/LICENSE) | simulation-candidate: Geometry and kinematics research; upstream visualization is noted as incomplete. |
+| `mjbots-quad` | [mjbots quad](https://github.com/mjbots/quad/tree/8ce3bc4ae14e033fea38d88b6a1f46c349e871d6) | [Apache-2.0](https://github.com/mjbots/quad/blob/8ce3bc4ae14e033fea38d88b6a1f46c349e871d6/LICENSE) | simulation-candidate: Separate C++ simulator; hardware and firmware excluded. |
+| `cheetah-software` | [Cheetah-Software](https://github.com/mit-biomimetics/Cheetah-Software/tree/c71c5a138d3e418cc833e94e25357ceea8955daa) | [MIT](https://github.com/mit-biomimetics/Cheetah-Software/blob/c71c5a138d3e418cc833e94e25357ceea8955daa/LICENSE) | simulation-candidate: Separate C++/Qt simulator and common dynamics library. |
+| `champ` | [CHAMP](https://github.com/chvmp/champ/tree/7f7d91724dc9cae43d5c3868821f4f8b79877d1a) | [BSD-3-Clause](https://github.com/chvmp/champ/blob/7f7d91724dc9cae43d5c3868821f4f8b79877d1a/LICENSE) | simulation-candidate: Gazebo/ROS simulation reference; no deployment. |
+| `spot-sdk` | [Spot SDK](https://github.com/boston-dynamics/spot-sdk/tree/04537ddafe0641d1751af3eb9e76cb785fc18594) | [LicenseRef-Boston-Dynamics-SDK-20191101](https://github.com/boston-dynamics/spot-sdk/blob/04537ddafe0641d1751af3eb9e76cb785fc18594/LICENSE) | reference-only: Custom SDK terms; not cleared for adoption. |
+| `go2-ros2-sdk` | [go2_ros2_sdk](https://github.com/abizovnuralem/go2_ros2_sdk/tree/b440609591a249e7bdd4bbc88e056a3660575447) | [BSD-2-Clause](https://github.com/abizovnuralem/go2_ros2_sdk/blob/b440609591a249e7bdd4bbc88e056a3660575447/LICENSE) | hardware-reference: Unofficial ROS 2 SDK; device connectivity excluded. |
+| `unitree-mujoco` | [unitree_mujoco](https://github.com/unitreerobotics/unitree_mujoco/tree/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d) | [BSD-3-Clause](https://github.com/unitreerobotics/unitree_mujoco/blob/1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d/LICENSE) | simulation-candidate: MuJoCo model and scene files; native simulator not executed. |
+| `spot-mini-mini` | [spot_mini_mini](https://github.com/OpenQuadruped/spot_mini_mini/tree/c7e4905be176c63fa0e68a09c177b937e916fa60) | [MIT](https://github.com/OpenQuadruped/spot_mini_mini/blob/c7e4905be176c63fa0e68a09c177b937e916fa60/LICENSE) | simulation-candidate: Historical PyBullet/Gym environment; development halted. |
+| `rex-gym` | [rex-gym](https://github.com/nicrusso7/rex-gym/tree/26663048bd3c3da307714da4458b1a2a9dc81824) | [Apache-2.0](https://github.com/nicrusso7/rex-gym/blob/26663048bd3c3da307714da4458b1a2a9dc81824/LICENSE) | simulation-candidate: PyBullet/Gym and URDF; dependencies and asset terms separate. |
+| `walk-these-ways` | [walk-these-ways](https://github.com/Improbable-AI/walk-these-ways/tree/0e7236bdc81ce855cbe3d70345a7899452bdeb1c) | [MIT](https://github.com/Improbable-AI/walk-these-ways/blob/0e7236bdc81ce855cbe3d70345a7899452bdeb1c/LICENSE) | simulation-candidate: Isaac Gym research; checkpoint and dependency terms separate. |
+| `extreme-parkour` | [extreme-parkour](https://github.com/chengxuxin/extreme-parkour/tree/d2ffe27ba59a3229fad22a9fc94c38010bb1f519) | [CC-BY-NC-4.0](https://github.com/chengxuxin/extreme-parkour/blob/d2ffe27ba59a3229fad22a9fc94c38010bb1f519/LICENSE) | reference-only: Noncommercial project; no adoption or model acquisition. |
+| `rl-sar` | [rl_sar](https://github.com/fan-ziqi/rl_sar/tree/376d42c9b128f963ab08579762d5a216a976ce39) | [Apache-2.0](https://github.com/fan-ziqi/rl_sar/blob/376d42c9b128f963ab08579762d5a216a976ce39/LICENSE) | simulation-candidate: Simulation research only; physical deployment excluded. |
+
+For example, inspect the Unitree MuJoCo scene source identity with
+`python -S tools/build/browser-modules/build.py unitree-mujoco /tmp/assets --plan`.
+The same plan contract covers the remaining fifteen entries.
+
 ## Quadruped video-to-motion (research reference)
 
 [PhysFauna](https://github.com/yoharol/PhysFauna) is registered as an

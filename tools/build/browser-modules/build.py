@@ -1788,7 +1788,202 @@ def _receipt_cost(name, out):
     }
 
 
+# Source identities for the quadruped research scroll; plans never acquire or run code.
+_QUADRUPED_PROVIDERS = {
+    'opencat': {
+        'repository': 'PetoiCamp/OpenCat-Quadruped-Robot',
+        'commit': 'f4283c6bf7f8d2c0d8b50e1c434a334904f8db94',
+        'code_license': 'MIT',
+        'scope': 'hardware-reference',
+        'note': 'Legacy NyBoard firmware; current ESP32 project is distinct.',
+        "files": {
+            'LICENSE': '10a746b35e55d58115d5d504f2915e639b97f8f5',
+            'README.md': '4046cd8e0a65f2f625e127c1d6fd9db7b900d28c',
+        },
+    },
+    'stanford-doggo': {
+        'repository': 'Nate711/StanfordDoggoProject',
+        'commit': 'ce5716b5941739a006ec604669bca5676f265dc1',
+        'code_license': 'MIT',
+        'scope': 'hardware-reference',
+        'note': 'End-of-life design and firmware; historical reference.',
+        "files": {
+            'LICENSE': 'ed1b013cbbd044a025d9fa1110167d512eeea1f1',
+            'README.md': 'ea5b9ba7d632654fc0c3fe755ba67f745e78057b',
+        },
+    },
+    'mini-pupper': {
+        'repository': 'mangdangroboticsclub/mini-pupper-ros',
+        'commit': 'c3ad28ce3b368fce8c9eb11dca203332bc753a83',
+        'code_license': 'Apache-2.0',
+        'scope': 'simulation-candidate',
+        'note': 'ROS 2 description package; separately provisioned simulation and asset rights.',
+        "files": {
+            'LICENSE': '261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64',
+            'README.md': 'b274f0a0c8269dd8f19f8e7836a33d96e1f3b65e',
+            'mini_pupper_description/package.xml': 'f15f794ef4970d89eae0993cb58a58e9454ae70e',
+        },
+    },
+    'spotmicro': {
+        'repository': 'mike4192/spotMicro',
+        'commit': '2bbaabcea1cbe06931385726dfeac858cdd2c3b1',
+        'code_license': 'MIT',
+        'scope': 'simulation-candidate',
+        'note': 'ROS-based robot description and visualization; runtime unverified.',
+        "files": {
+            'LICENSE': '8ef4fa971109be35b2f8ab2c9683fb20370b3a96',
+            'README.md': 'b4f846d3e6fb4a27097977d01b41fb1cbdea8ca8',
+        },
+    },
+    'open-quadruped': {
+        'repository': 'adham-elarabawy/open-quadruped',
+        'commit': 'b0ab4fa599f94460828bf3aa4514240ae917ed38',
+        'code_license': 'MIT',
+        'scope': 'simulation-candidate',
+        'note': 'Geometry and kinematics research; upstream visualization is noted as incomplete.',
+        "files": {
+            'LICENSE': '4c5084f372397da989cd992a313fb20a58758044',
+            'README.md': '08d335945e806fb608365c15e651ff4fa499626e',
+        },
+    },
+    'mjbots-quad': {
+        'repository': 'mjbots/quad',
+        'commit': '8ce3bc4ae14e033fea38d88b6a1f46c349e871d6',
+        'code_license': 'Apache-2.0',
+        'scope': 'simulation-candidate',
+        'note': 'Separate C++ simulator; hardware and firmware excluded.',
+        "files": {
+            'LICENSE': '7c6a245ece1a0f9fd893bc01d3c62c8db56731ec',
+            'README.md': '3fb3ee6200e3ad49682dfda8541fa41b6c34e53c',
+            'simulator/BUILD': '4fcb4aaea889fc6d6201cf0abb6d31c65951dad7',
+        },
+    },
+    'cheetah-software': {
+        'repository': 'mit-biomimetics/Cheetah-Software',
+        'commit': 'c71c5a138d3e418cc833e94e25357ceea8955daa',
+        'code_license': 'MIT',
+        'scope': 'simulation-candidate',
+        'note': 'Separate C++/Qt simulator and common dynamics library.',
+        "files": {
+            'LICENSE': '452df8e720506f701e3d79cf718942016e2fe192',
+            'README.md': '5e63e03172e222f5b45592fe767c687b88317aed',
+            'sim/CMakeLists.txt': 'a7f6ad59b2de908701bdf8e1d48968b424001a49',
+        },
+    },
+    'champ': {
+        'repository': 'chvmp/champ',
+        'commit': '7f7d91724dc9cae43d5c3868821f4f8b79877d1a',
+        'code_license': 'BSD-3-Clause',
+        'scope': 'simulation-candidate',
+        'note': 'Gazebo/ROS simulation reference; no deployment.',
+        "files": {
+            'LICENSE': 'f2ec3d4857d0aec6fc3377ce400f7793c6da8e59',
+            'README.md': '4046faa9ffd87246280ec53480a678f4d7f438fc',
+        },
+    },
+    'spot-sdk': {
+        'repository': 'boston-dynamics/spot-sdk',
+        'commit': '04537ddafe0641d1751af3eb9e76cb785fc18594',
+        'code_license': 'LicenseRef-Boston-Dynamics-SDK-20191101',
+        'scope': 'reference-only',
+        'note': 'Custom SDK terms; not cleared for adoption.',
+        "files": {
+            'LICENSE': '985a29712eacb221a8706a8eb63ec1bf38d91eaf',
+            'README.md': 'c6bc50d17ff5bb3c2d2412b3d243d8a266a09c68',
+        },
+    },
+    'go2-ros2-sdk': {
+        'repository': 'abizovnuralem/go2_ros2_sdk',
+        'commit': 'b440609591a249e7bdd4bbc88e056a3660575447',
+        'code_license': 'BSD-2-Clause',
+        'scope': 'hardware-reference',
+        'note': 'Unofficial ROS 2 SDK; device connectivity excluded.',
+        "files": {
+            'LICENSE': 'b1bf4ad01dc1fc1385d43b91acc920f792b22e0b',
+            'README.md': 'bef3af4946a56dfbfd5f6dab655259967b8b0951',
+        },
+    },
+    'unitree-mujoco': {
+        'repository': 'unitreerobotics/unitree_mujoco',
+        'commit': '1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d',
+        'code_license': 'BSD-3-Clause',
+        'scope': 'simulation-candidate',
+        'note': 'MuJoCo model and scene files; native simulator not executed.',
+        "files": {
+            'LICENSE': '42d2e648c8881ea075a3bc386c91669290b2e386',
+            'readme.md': 'c535c18f1d15c891416ac7faed11b3eb32fe62c5',
+            'unitree_robots/go2/scene.xml': 'e7ad5402a9e45fbfa04ca245f3a7ab8843995b47',
+            'unitree_robots/go2/go2.xml': 'd970540c8295b2614b043ae282d1804d317edc77',
+        },
+    },
+    'spot-mini-mini': {
+        'repository': 'OpenQuadruped/spot_mini_mini',
+        'commit': 'c7e4905be176c63fa0e68a09c177b937e916fa60',
+        'code_license': 'MIT',
+        'scope': 'simulation-candidate',
+        'note': 'Historical PyBullet/Gym environment; development halted.',
+        "files": {
+            'LICENSE': '288be80c3e8f73b8823604cee38cea5742703cca',
+            'README.md': 'dd0e16682a5af6acd56cac48de8963649bcc02e8',
+        },
+    },
+    'rex-gym': {
+        'repository': 'nicrusso7/rex-gym',
+        'commit': '26663048bd3c3da307714da4458b1a2a9dc81824',
+        'code_license': 'Apache-2.0',
+        'scope': 'simulation-candidate',
+        'note': 'PyBullet/Gym and URDF; dependencies and asset terms separate.',
+        "files": {
+            'LICENSE': '261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64',
+            'README.md': '4ccc3f45533b96e1347caca2019386da89faac84',
+            'rex_gym/util/pybullet_data/assets/urdf/rex.urdf': 'b4a54921b08f6373c64cbfd5cae65b42a09dea8a',
+        },
+    },
+    'walk-these-ways': {
+        'repository': 'Improbable-AI/walk-these-ways',
+        'commit': '0e7236bdc81ce855cbe3d70345a7899452bdeb1c',
+        'code_license': 'MIT',
+        'scope': 'simulation-candidate',
+        'note': 'Isaac Gym research; checkpoint and dependency terms separate.',
+        "files": {
+            'LICENSE': '6f5a558a0ad6a7064ce2f68fad684fa49698ee55',
+            'README.md': '01b86900d22f51d6cad7d1d8b550f67c627568ed',
+            'scripts/play.py': '1b01385722436370e811a7d03cf0d2aaea57b327',
+            'go1_gym/envs/base/legged_robot_config.py': 'a3b22353d31d7946c9efac2612b677623e7d558a',
+        },
+    },
+    'extreme-parkour': {
+        'repository': 'chengxuxin/extreme-parkour',
+        'commit': 'd2ffe27ba59a3229fad22a9fc94c38010bb1f519',
+        'code_license': 'CC-BY-NC-4.0',
+        'scope': 'reference-only',
+        'note': 'Noncommercial project; no adoption or model acquisition.',
+        "files": {
+            'LICENSE': 'ea8333e976f26a1574085de6269de4da68a54b99',
+            'README.md': 'd0b4e4437a51e8bdf3d25528476d3bbb2c0f098b',
+        },
+    },
+    'rl-sar': {
+        'repository': 'fan-ziqi/rl_sar',
+        'commit': '376d42c9b128f963ab08579762d5a216a976ce39',
+        'code_license': 'Apache-2.0',
+        'scope': 'simulation-candidate',
+        'note': 'Simulation research only; physical deployment excluded.',
+        "files": {
+            'LICENSE': 'd6da63e87835f0f96c2da2d2d93923a1bfa4e6b8',
+            'README.md': '30afa4a40dc23989bfc24d03f06da6da275ece9d',
+        },
+    },
+}
+
+
 def native_provider(name):
+    if name in _QUADRUPED_PROVIDERS:
+        row = _QUADRUPED_PROVIDERS[name]
+        return {**row, "files": dict(row["files"]),
+                "runtime": "separate research environment; no physical deployment",
+                "checkpoint_policy": "review selected assets, weights and dependencies separately",
+                "automatic_acquisition": False, "execution_verified": False}
     """Identify opt-in native providers without importing or acquiring them."""
     if name == "matsynth":
         return {
@@ -1897,7 +2092,9 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
     provider = ADOPTED.get(name)
     native = native_provider(name)
     if provider is None and name not in ("tone", "shiki", "webgpu"):
-        route, note = "no-esm-recipe", ("Registered native provider; separate execution"
+        route, note = "no-esm-recipe", ("Registered research reference; execution unverified"
+                                        if native and "scope" in native else
+                                        "Registered native provider; separate execution"
                                         if native else "No registered browser-module recipe")
     elif provider and provider.get("folder"):
         route, note = "asset-only", "Separate asset folder, not a standalone ESM"
