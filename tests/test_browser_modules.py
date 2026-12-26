@@ -3,6 +3,7 @@ import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile
 from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path
+from time import perf_counter
 
 import pytest
 from makimonolib.browser_entry import JSExpr, await_, entry_module, js, new
@@ -2149,15 +2150,15 @@ def test_browser_engines(tmp_path, observe_module, locked_browser_modules):
         pytest.skip("real npm asset lane not requested")
     builder = runpy.run_path(str(BUILDER / "build.py"))
     output, adopt = tmp_path / "site", tmp_path / "adopt"     # 64 MB of .wasm: only the receipt is kept as evidence
-    from time import perf_counter
-
     names = ("duckdb", "duckdb-eh", "flechette", "transformers", "onnxruntime-web")
-    built, adoption_seconds = {}, {}
+    built, adoption_seconds, build_seconds = {}, {}, {}
     for name in names:
         started = perf_counter()
         builder["prepare_adopted"](name, adopt, tool)
         adoption_seconds[name] = perf_counter() - started
+        started = perf_counter()
         built[name] = builder["build_adopted"](name, output, adopt, tool)
+        build_seconds[name] = perf_counter() - started
     # The temporary adoption root shares CCCC across recipes, not just across files.
     # Bind each actual cache file to the exact upstream integrity from the verified lock.
     rows = json.loads((adopt / "js.lock.json").read_text(encoding="utf-8"))["files"]
@@ -2176,18 +2177,27 @@ def test_browser_engines(tmp_path, observe_module, locked_browser_modules):
     assert {path.name: path.stat().st_size for path in (adopt / ".js-adopt-cache").glob("*.ccz")} == cache_files
     after = json.loads((adopt / "js.lock.json").read_text(encoding="utf-8"))["files"]
     assert sorted(after, key=lambda r: r["name"]) == sorted(rows, key=lambda r: r["name"])
+    started = perf_counter()
     builder["build_adopted"]("duckdb", tmp_path / "repeat", adopt, tool)     # the stubbed bundle is reproducible
+    repeat_build_seconds = perf_counter() - started
     assert (output / "duckdb.mjs").read_bytes() == (tmp_path / "repeat/duckdb.mjs").read_bytes()
     for name in ("duckdb", "duckdb-eh", "onnxruntime-web"):                  # the license adopted from the release commit
         assert "Permission is hereby granted" in (output / (name + ".LICENSE.txt")).read_text(encoding="utf-8")
-    cases = {"duckdb": check_duckdb_engine(output, built, observe_module), "onnxruntime-web": check_onnx_engine(output, built, observe_module),
-             "all-MiniLM-L6-v2": check_pretrained_model(output, built, observe_module)}
+    cases, browser_seconds, model_seconds = {}, {}, {}
+    for name, check in (("duckdb", check_duckdb_engine), ("onnxruntime-web", check_onnx_engine)):
+        started = perf_counter()
+        cases[name] = check(output, built, observe_module)
+        browser_seconds[name] = perf_counter() - started
+    cases["all-MiniLM-L6-v2"] = check_pretrained_model(output, built, observe_module, model_seconds)
     evidence = ROOT / "test-results/browser-modules/engines"
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "browser.json").write_text(json.dumps({
         "schema": "makimono-engines-browser/1", "cases": cases,
         "files": {name: built[name]["files"] for name in ("duckdb-eh", "onnxruntime-web")},
         "duckdb_sha256": built["duckdb"]["bundle"]["sha256"],
+        # Elapsed seconds in this CI run. Browser phases include fixture setup and assertions.
+        "elapsed_seconds": {"build": build_seconds, "duckdb_repeat_build": repeat_build_seconds,
+                            "browser": browser_seconds, "pretrained_model": model_seconds},
         "npm_cache": {"entries": len(cache_files), "stored_bytes": sum(cache_files.values()),
                       "duckdb_stored_bytes": cache_files[duckdb_key], "duckdb_members": len(duckdb_rows),
                       "adoption_seconds": adoption_seconds, "duckdb_repeat_seconds": warm_seconds},
@@ -2334,18 +2344,20 @@ PRETRAINED = ("Xenova/all-MiniLM-L6-v2", "751bff37182d3f1213fa05d7196b954e230aba
 })
 
 
-def check_pretrained_model(output, built, observe_module):
+def check_pretrained_model(output, built, observe_module, elapsed_seconds):
     # 🤗 A pretrained model answers in the page: tokenizer → ONNX Runtime .wasm → pooled sentence vectors, all from
     # served files (no CDN, no Hub at run time). The questions are worded differently from the sentences they
     # match, so nearest-by-cosine is only right if the weights really ran.
     repo, revision, files = PRETRAINED
     cache = ROOT / "test-results/models" / repo                         # verified on every run, downloaded once
+    started = perf_counter()
     for path, (size, sha256) in files.items():
         prepare_model_file(f"https://huggingface.co/{repo}/resolve/{revision}/{path}", cache / path,
                            sha256=sha256, size=size)
         served = output / "models" / repo / path
         served.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(cache / path, served)
+    elapsed_seconds["materialize"] = perf_counter() - started
     sentences = ["DNA is transcribed into messenger RNA inside the cell nucleus.",
                  "The pitcher struck out the batter with a fastball in the ninth inning.",
                  "Water speeds up when a pipe becomes narrower."]
@@ -2390,17 +2402,23 @@ try {
         return cases
 
     # WASM stays the default observation, including when no WebGPU adapter is present.
+    started = perf_counter()
     wasm = accept(observe_module(output, served, source_for("wasm"), "<main>all-MiniLM-L6-v2</main>",
                                  absent="models/"), "wasm")
+    elapsed_seconds["wasm"] = perf_counter() - started
     # WebGPU is exposed only in a secure context; the existing WebGPU checks use the same https fixture.
+    started = perf_counter()
     webgpu = accept(observe_module(output, served, source_for("webgpu"), "<main>all-MiniLM-L6-v2</main>",
                                    absent="models/", webgpu=True, secure=True), "webgpu")
+    elapsed_seconds["webgpu"] = perf_counter() - started
+    started = perf_counter()
     missing = observe_module(output, served, source_for("webgpu"), "<main>all-MiniLM-L6-v2</main>",
                              absent="models/", secure=True)
     for row in missing:
         row.pop("vectors")
         assert row["device"] == "webgpu" and row["dims"] is None
         assert row["error"] and "adapter" in row["error"].lower()
+    elapsed_seconds["webgpu_without_adapter"] = perf_counter() - started
     return {"wasm": wasm, "webgpu": webgpu, "webgpu_without_adapter": missing}
 
 
