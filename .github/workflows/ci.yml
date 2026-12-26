@@ -81,9 +81,10 @@ jobs:
         # The Node floor is 26, so the minimum and latest Node lanes are the same version.
         # Python 3.12.15 and 3.15 each split the independent portable-summary module
         # from the remaining suite. All selections retain their original Python version.
-        # 🧵 Two more rows run the real npm/WASM builds of tests/test_browser_modules.py on their own runners,
+        # 🧵 Three more rows run the real npm/WASM builds of tests/test_browser_modules.py on their own runners,
         # beside the rest of the 3.15 suite (which skips them, as the 3.12.15 row always has):
-        # `real` is test_real_browser_modules alone (the longest test), `rest` is every other test of the module.
+        # `real` builds the bundled modules, `native` verifies the independent native ESM cases,
+        # and `rest` is the exact complement. All retain independent browser and artifact scopes.
         include:
           - python-version: "3.12.15"
             node-version: "26.15.1"
@@ -106,7 +107,12 @@ jobs:
             node-version: "26.15.1"
             lane: browser_modules
             part: rest
-            select: "-k 'not test_real_browser_modules'"
+            select: "-k 'not test_real_browser_modules and not test_native_browser_modules'"
+          - python-version: "3.15"
+            node-version: "26.15.1"
+            lane: browser_modules
+            part: native
+            select: "-k test_native_browser_modules"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -242,7 +248,7 @@ jobs:
       commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       artifact-pattern: junit-python-*-node-*
       log-only: ${{ github.event_name == 'schedule' }}
-      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1/pytest.xml", "junit-python-3.12.15-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-real/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-rest/pytest.xml"]' }}
+      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1/pytest.xml", "junit-python-3.12.15-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-real/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-rest/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-native/pytest.xml"]' }}
       output-artifact: python-failure-identity
 
   follow-main:
