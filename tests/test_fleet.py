@@ -341,8 +341,8 @@ def test_browser_module_lanes_partition_actual_pytest_collection():
     ci = _workflow()["jobs"]
     rows = [row for row in ci["test"]["strategy"]["matrix"]["include"]
             if row.get("lane") == "browser_modules"]
-    assert {row["part"] for row in rows} == {"real", "rest", "native"}
-    assert len(rows) == 3
+    assert {row["part"] for row in rows} == {"real", "rest", "native", "engines"}
+    assert len(rows) == 4
     cli = load_cli_args()
 
     def collect(arguments):

@@ -421,7 +421,7 @@ def test_python_junit_workflow_keeps_failed_producer_visible():
     assert "commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}" in collector
     inputs = yaml.safe_load(workflow)["jobs"]["failure-identity"]["with"]
     assert inputs["log-only"] == "${{ github.event_name == 'schedule' }}"
-    assert inputs["expected-reports"] == "${{ github.event_name == 'schedule' && '[]' || '[\"junit-python-3.12.15-node-26.15.1/pytest.xml\", \"junit-python-3.15-node-26.15.1/pytest.xml\", \"junit-python-3.12.15-node-26.15.1-portable_summary/pytest.xml\", \"junit-python-3.15-node-26.15.1-portable_summary/pytest.xml\", \"junit-python-3.15-node-26.15.1-browser_modules-real/pytest.xml\", \"junit-python-3.15-node-26.15.1-browser_modules-rest/pytest.xml\", \"junit-python-3.15-node-26.15.1-browser_modules-native/pytest.xml\"]' }}"
+    assert inputs["expected-reports"] == "${{ github.event_name == 'schedule' && '[]' || '[\"junit-python-3.12.15-node-26.15.1/pytest.xml\", \"junit-python-3.15-node-26.15.1/pytest.xml\", \"junit-python-3.12.15-node-26.15.1-portable_summary/pytest.xml\", \"junit-python-3.15-node-26.15.1-portable_summary/pytest.xml\", \"junit-python-3.15-node-26.15.1-browser_modules-real/pytest.xml\", \"junit-python-3.15-node-26.15.1-browser_modules-rest/pytest.xml\", \"junit-python-3.15-node-26.15.1-browser_modules-native/pytest.xml\", \"junit-python-3.15-node-26.15.1-browser_modules-engines/pytest.xml\"]' }}"
     assert "artifact-pattern: junit-python-*-node-*" in collector
     assert "actions: read" in collector
     assert "pages:" not in collector
@@ -460,7 +460,7 @@ def test_public_resolver_smoke_reuses_supported_python_lanes():
     workflow = (Path(__file__).parents[1] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     jobs = yaml.safe_load(workflow)["jobs"]
     assert "public-resolver-compat" not in jobs
-    assert [row["python-version"] for row in jobs["test"]["strategy"]["matrix"]["include"]] == ["3.12.15", "3.15", "3.12.15", "3.15", "3.15", "3.15", "3.15"]
+    assert [row["python-version"] for row in jobs["test"]["strategy"]["matrix"]["include"]] == ["3.12.15", "3.15", "3.12.15", "3.15", "3.15", "3.15", "3.15", "3.15"]
     assert sum(step.get("run") == "python -S scripts/ci_checks.py public-resolver-smoke"
                for step in jobs["test"]["steps"]) == 1
 
