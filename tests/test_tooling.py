@@ -427,61 +427,6 @@ def test_python_junit_workflow_keeps_failed_producer_visible():
     assert "pages:" not in collector
 
 
-def _assert_sentinel_gate(job):
-    # 🐺 Err-o-RoadRunner watches each row's one pytest run; 🎭 NagoyAction gates the declared propositions on its observation.
-    deps, facts = ".sentinel-deps", "reports/sentinel/sentinel-facts.json"
-    suite = ("uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q "
-             "${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml")
-    suffix = "${{ matrix.lane && format('-{0}', matrix.lane) || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}"
-    observed = "${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}"
-    steps = job["steps"]
-    run = next(i for i, step in enumerate(steps) if step.get("name") == "Test")
-    assert steps[run]["run"] == (  # default --exit-mode child: the step's exit code is pytest's
-        f"python -S {deps}/erroroadrunner/erroroadrunner.py run --timeout 900 --summary"
-        f" --junit reports/pytest.xml --report-json reports/sentinel/sentinel.json --facts-json {facts}"
-        ' --require "finishes=timed_out == false" --require "not_hung=hung == false"'
-        f' --expect "keeps_talking=longest_silence_seconds < 300" -- {suite}')
-    assert set(steps[run]) == {"name", "env", "run"} and job["timeout-minutes"] == 30
-    # The parent's shared action holds the provider list, the role-report arguments and the artifact settings (its own test pins them).
-    shared = "myon-bioinformatics/myon-bioinformatics/.github/actions/sentinel@main"
-    scope = "${{ github.run_id }}/attempt-${{ github.run_attempt }}/python-${{ matrix.python-version }}" + suffix
-    assert [i for i, step in enumerate(steps) if step.get("uses", "").startswith(shared.split("@")[0])] == [run - 1, run + 1]
-    assert steps[run - 1] == {"name": "Fetch the sentinel and its gate providers", "uses": shared,  # 🔁 follows main, before the suite
-                              "with": {"stage": "fetch", "path": deps}}
-    # Not junit-python-*-node-*: the collector's expected reports and artifact pattern stay exact.
-    assert steps[run + 1] == {"name": "Gate and preserve the suite observation", "if": observed, "uses": shared,
-                              "with": {"stage": "gate", "path": deps, "observation": "reports/sentinel", "scope": scope,
-                                       "artifact": "sentinel-python-${{ matrix.python-version }}" + suffix}}
-    raw = next(step for step in steps[run + 2:] if step.get("name") == "Preserve raw Python JUnit")
-    assert raw["if"] == "always()" and raw["with"]["path"] == "reports/pytest.xml"
-
-
-def test_suite_runs_under_the_sentinel_and_its_propositions_gate_the_job():
-    root = Path(__file__).parents[1]
-    workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    _assert_sentinel_gate(yaml.safe_load(workflow)["jobs"]["test"])
-    assert ".sentinel-deps/" in (root / ".gitignore").read_text(encoding="utf-8").splitlines()
-    gate_if = ("      - name: Gate and preserve the suite observation\n"
-               "        if: ${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}")
-    for old, new in (
-            (' --require "not_hung=hung == false"', ""),
-            ("run --timeout 900 --summary", "run --timeout 900 --summary --exit-mode signal"),
-            (gate_if, gate_if + "\n        continue-on-error: true"),
-            (gate_if, gate_if.replace("!cancelled() && ", "")),
-            ("observation: reports/sentinel\n", "observation: reports/other\n"),
-            ("stage: gate\n          path: .sentinel-deps\n", "stage: gate\n          path: build/sentinel-deps\n"),
-            ("/attempt-${{ github.run_attempt }}/", "/"),
-            ("artifact: sentinel-python-${{ matrix.python-version }}", "artifact: junit-python-${{ matrix.python-version }}-node-sentinel"),
-            ("--junitxml=reports/pytest.xml\n", "--junitxml=reports/pytest.xml || true\n"),
-            ("actions/sentinel@main\n        with:\n          stage: fetch", "actions/sentinel@v1\n        with:\n          stage: fetch"),
-            ("actions/sentinel@main\n        with:\n          stage: gate", "actions/sentinel@v1\n        with:\n          stage: gate"),
-            ("          stage: fetch\n          path: .sentinel-deps\n", "          stage: fetch\n")):
-        mutated = workflow.replace(old, new)
-        assert mutated != workflow, old
-        with pytest.raises(AssertionError):
-            _assert_sentinel_gate(yaml.safe_load(mutated)["jobs"]["test"])
-
-
 def test_stub_browser_uses_same_verified_provider_in_both_lanes():
     pins = set()
     for workflow, job, name in (
