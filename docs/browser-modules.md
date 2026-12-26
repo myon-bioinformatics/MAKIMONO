@@ -1234,8 +1234,9 @@ or original Rust library from a separately managed checkout:
 
 ```sh
 # From the pinned Matsynth checkout, provision Rust and locked dependencies separately.
-cargo run --locked --release -- gen --mats bark,rock_face --size 512 --seed 7 --out /tmp/matsynth-512
-cargo run --locked --release -- gen --mats bark,rock_face --size 1024 --seed 7 --out /tmp/matsynth-1024
+cargo run --locked --release -- gen --mats bark --size 256 --seed 7 --out /tmp/matsynth-256-a
+cargo run --locked --release -- gen --mats bark --size 256 --seed 7 --out /tmp/matsynth-256-b
+cargo run --locked --release -- gen --mats bark --size 1024 --seed 7 --out /tmp/matsynth-1024
 ```
 
 The original `grow(name, n, seed)` / `Material::write` emits four maps
@@ -1261,21 +1262,24 @@ browser shader or a mesh renderer. Some tone/shape presets are fitted to
 reference scans; the separate tracing route explicitly requires a scan.
 Only the `gen` path above is proposed for a first no-photo handoff.
 
-For a real 3D workshop consumer, keep a bounded, typed material/seed/size
+For a future 3D/material consumer, keep a bounded typed material/seed/size
 selection (validate before invocation; the CLI falls back to defaults for
-some malformed numeric arguments). Let Matsynth own generation, the
-existing DRAW PNG support check maps, QueRyu/gh_identity identify sources,
-CCCC retain verified bytes, PSWB supply controls, and the existing Three.js
-renderer consume the four PNGs with the correct color spaces and normal
-convention. The 16-bit displacement map needs a separately known scale;
-do not infer metres or substitute it for mesh geometry. Reuse existing
-UVs/texture loading rather than adding a renderer or a copy of the noise
-functions. Image-workshop background/material previews are another
-candidate consumer; no automatic acquisition from an open page.
+some malformed numeric arguments). Let Matsynth own generation, existing
+DRAW PNG support check maps, QueRyu/gh_identity identify sources, CCCC
+retain verified bytes, and PSWB supply controls. Compare maps first on
+MAKIMONO's existing Three.js browser test surface with the correct color
+spaces and normal convention. Portfolio's current 3D workshop is a Plotly
+mesh3d editor, not a Three.js PBR material consumer. Preserve its existing
+JSON/TOON save and reopen contract; do not switch its renderer for this
+registration. The 16-bit displacement map needs a separately known scale;
+do not infer metres or substitute it for mesh geometry. An existing
+gallery or image-workshop material preview is another candidate consumer.
+No automatic acquisition from an open page.
 
-Aoi should first compare 512 and 1024 outputs, same-seed repeated
+Aoi should first compare 256 and 1024 outputs, same-seed repeated
 runs, different seeds, all four PNG dimensions/bit depths, map validity,
-tile seams, color-space/normal convention and missing/corrupt-map rejection.
+same-UV close crops, 2×2 tile seams, color-space/normal convention and
+missing/corrupt-map rejection.
 Record source revision, Cargo.lock identity, toolchain, parameters,
 hashes, elapsed time and peak RAM; use BTK on the actual selected 3D
 workshop renderer for near/far display and texture disposal. Native
