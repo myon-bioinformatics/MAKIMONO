@@ -830,7 +830,8 @@ function themeLayout(root, layout, state) {
         const names = new Set([...always, ...Object.keys(part ?? {}).filter(name => pattern.test(name))]);
         return Object.fromEntries([...names].map(name => {
             if (part?.[name]?.color === undefined) paths.push(`${prefix}${name}.color`);
-            return [name, {color, ...part?.[name], gridcolor: grid}];
+            // An axis laid over another has no grid of its own; naming a grid color would draw one.
+            return [name, {color, ...part?.[name], ...(part?.[name]?.overlaying ? {} : {gridcolor: grid})}];
         }));
     };
     const scenes = new Set(['scene', ...Object.keys(layout).filter(name => /^scene\\d+$/.test(name))]);
