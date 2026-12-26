@@ -82,7 +82,7 @@ python -S tools/build/browser-modules/build.py three /tmp/assets --plan \
 | `esm-plus-assets` | A module alone does not provide the entire capability | Sculta, Recast, PSD2Live playback, DuckDB, Transformers, PixelSprite inference |
 | `esm-job-only` | ESM prepares a job; actual execution is external | FormFrame |
 | `asset-only` | Separate asset folder; not a standalone ESM | ONNX Runtime Web engine, DuckDB engine, sampled audio |
-| `no-esm-recipe` | No recipe registered in this builder (not proof of impossibility upstream) | InstantMesh, Make-It-Animatable, Blender |
+| `no-esm-recipe` | No recipe registered in this builder (not proof of impossibility upstream) | InstantMesh, Make-It-Animatable, Blender, Matsynth |
 
 The JSON `decision` is `within-budget` (both caller-provided limits satisfied by
 reported module bytes and the caller-supplied energy estimate), `review`
@@ -1213,6 +1213,77 @@ module. Before downstream redistribution, review bundled dependency notices
 (e.g. MIDI and OSMD dependencies) and preserve the applicable source access
 and license notices, including Mediabunny's MPL-covered source. A recipe
 registration or successful browser case is not redistribution clearance.
+
+## Procedural PBR materials (external provider)
+
+[Matsynth](https://github.com/xirtus/Matsynth) is an optional native Rust
+provider for procedural surfaces, not a required MAKIMONO dependency,
+browser ESM, model, or another renderer. Reviewed revision:
+[`43de6b6f`](https://github.com/xirtus/Matsynth/tree/43de6b6ff9ce85756360b4a750c2d28e41ec39f0).
+The [manifest](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/Cargo.toml)
+specifies Rust 1.95+, edition 2024, the `image` crate, and an opt-in GPU
+feature; the basic CPU generator needs no GPU. The
+[license](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/LICENSE)
+is MPL-2.0. Preserve notices and the applicable source offer/access for
+covered software and review dependency notices before redistribution. No
+source, binaries, reference scans or generated assets are bundled here.
+
+Use the pinned provider's
+[native CLI](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/src/bin/matsynth.rs)
+or original Rust library from a separately managed checkout:
+
+```sh
+# From the pinned Matsynth checkout, provision Rust and locked dependencies separately.
+cargo run --locked --release -- gen --mats bark,rock_face --size 512 --seed 7 --out /tmp/matsynth-512
+cargo run --locked --release -- gen --mats bark,rock_face --size 1024 --seed 7 --out /tmp/matsynth-1024
+```
+
+The original `grow(name, n, seed)` / `Material::write` emits four maps
+per material. The [map implementation](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/src/material.rs)
+defines their distinct meanings:
+
+| Map suffix | Encoding / meaning |
+| --- | --- |
+| `_diff` | RGB8 sRGB albedo (linear-light source converted to sRGB) |
+| `_nor_gl` | RGB8 encoded tangent-space normal, OpenGL +Y convention |
+| `_rough` | Grayscale8 perceptual roughness, linear numeric data |
+| `_disp` | Grayscale16 normalized height, not absolute metres |
+
+Surface growth, deposited material, fractures and weathering produce
+seeded material variation. The native generator can rebake at a new
+resolution, unlike enlarging a fixed photo. A baked PNG still has finite
+resolution and cost rises with size; do not promise unlimited sharpness
+or resolution-invariant geometry. The provider also has a coordinate-based
+solid-material function `solid::look` and `SOLID_WGSL` (a shader source,
+not an ES module), plus an experimental object-space UV bake
+(`matsynth_object`). These are separate routes, not proof of a working
+browser shader or a mesh renderer. Some tone/shape presets are fitted to
+reference scans; the separate tracing route explicitly requires a scan.
+Only the `gen` path above is proposed for a first no-photo handoff.
+
+For a real 3D workshop consumer, keep a bounded, typed material/seed/size
+selection (validate before invocation; the CLI falls back to defaults for
+some malformed numeric arguments). Let Matsynth own generation, the
+existing DRAW PNG support check maps, QueRyu/gh_identity identify sources,
+CCCC retain verified bytes, PSWB supply controls, and the existing Three.js
+renderer consume the four PNGs with the correct color spaces and normal
+convention. The 16-bit displacement map needs a separately known scale;
+do not infer metres or substitute it for mesh geometry. Reuse existing
+UVs/texture loading rather than adding a renderer or a copy of the noise
+functions. Image-workshop background/material previews are another
+candidate consumer; no automatic acquisition from an open page.
+
+Aoi should first compare 512 and 1024 outputs, same-seed repeated
+runs, different seeds, all four PNG dimensions/bit depths, map validity,
+tile seams, color-space/normal convention and missing/corrupt-map rejection.
+Record source revision, Cargo.lock identity, toolchain, parameters,
+hashes, elapsed time and peak RAM; use BTK on the actual selected 3D
+workshop renderer for near/far display and texture disposal. Native
+generation, cross-resolution visual quality, actual browser rendering
+and measured performance are still unverified at registration; the
+external provider is deliberately not included in the browser builder.
+`python -S tools/build/browser-modules/build.py matsynth /tmp/assets --plan`
+must return `no-esm-recipe` without acquisition or output.
 
 ## Image-to-mesh and automatic humanoid rigging (external providers)
 
