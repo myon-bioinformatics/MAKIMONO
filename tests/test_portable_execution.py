@@ -3,7 +3,7 @@ import hashlib, json, os, subprocess, sys, tempfile, unittest, zipfile
 from html.parser import HTMLParser; from pathlib import Path; from unittest.mock import patch
 
 from makimonolib import portable_execution
-from makimonolib.adapters.engine_adapter import distill_engine_adapter, export_adapter_cache, extract_engine_spec
+from makimonolib.engine_adapter import distill_engine_adapter, export_adapter_cache, extract_engine_spec
 from makimonolib.portable_execution import CONTRACT, execute, request_sha256
 
 

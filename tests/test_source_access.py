@@ -18,8 +18,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 from makimonolib import source_access as source
-from makimonolib.adapters.css_inspect import declarations, inspect_css
-from makimonolib.adapters.html_snapshot import MAX_BYTES, extract
+from makimonolib.css_inspect import declarations, inspect_css
+from makimonolib.html_snapshot import MAX_BYTES, extract
 from makimonolib.conversation_url import main, parse_reference
 from makimonolib.github_public_resolver import candidate_urls, diagnostics_payload, probe_url, resolve_public_github, write_diagnostics
 from makimonolib.source_access import default_registry, make_snapshot
@@ -254,7 +254,7 @@ DITTO = (Path(__file__).resolve().parents[1] / 'fixtures' / 'pokeapi' / 'ditto.j
 
 
 def test_pokeapi_missing_markdown_provider_is_not_a_partial_success(monkeypatch):
-    from makimonolib.adapters import pokeapi
+    from makimonolib import pokeapi
 
     monkeypatch.setattr(pokeapi, "load_markdown", lambda: None)
     with pytest.raises(FileNotFoundError, match="vendor/markdown.py"):
@@ -264,7 +264,7 @@ def test_pokeapi_missing_markdown_provider_is_not_a_partial_success(monkeypatch)
 @pytest.fixture
 def poke(monkeypatch):
     """Registry whose single-GET transport is a Mock answering with the fixture; the process cache starts empty."""
-    from makimonolib.adapters import pokeapi
+    from makimonolib import pokeapi
     pokeapi._CACHE.clear()
     opener = Mock(side_effect=lambda *a, **k: Response(DITTO.encode(), 'application/json; charset=utf-8'))
     original = source.fetch_bytes
@@ -314,7 +314,7 @@ def test_pokeapi_names_are_checked_before_any_request_and_the_cache_is_bounded(p
     with pytest.raises(ValueError, match='invalid operation arguments'):
         registry.invoke('pokeapi', 'pokemon', {'name': 'ditto', 'opener': 'x'}, allow_network=True)             # the transport is not a request argument
     opener.assert_not_called()
-    from makimonolib.adapters import pokeapi
+    from makimonolib import pokeapi
     for number in range(1, pokeapi.CACHE_MAXSIZE + 3):
         registry.invoke('pokeapi', 'pokemon', {'name': str(number)}, allow_network=True)
     assert len(pokeapi._CACHE) == pokeapi.CACHE_MAXSIZE and '1' not in pokeapi._CACHE and str(pokeapi.CACHE_MAXSIZE + 2) in pokeapi._CACHE
@@ -326,7 +326,7 @@ def test_pokeapi_names_are_checked_before_any_request_and_the_cache_is_bounded(p
     (b'<html>', 'application/json', None), (b'[1]', 'application/json', None), (b'{"id":1}', 'application/json', None)],
     ids=['html', 'gzip', 'oversize', 'not-json', 'not-an-object', 'wrong-shape'])
 def test_pokeapi_bad_responses_are_errors_not_records(monkeypatch, body, content_type, encoding):
-    from makimonolib.adapters import pokeapi
+    from makimonolib import pokeapi
     pokeapi._CACHE.clear()
     original = source.fetch_bytes
     monkeypatch.setattr(source, 'fetch_bytes', lambda *a, **k: original(*a, **k, opener=lambda *x, **y: Response(body, content_type, encoding)))
@@ -356,7 +356,7 @@ def test_pokeapi_cli_reads_pasted_json_with_no_network(tmp_path, capsys):
 
 
 # ═══ · keyless APIs ══════════════════════════════════════════════════════════════════════════════════════
-# 🌐 adapters/keyless.py: readers with an injected get(url) -> text; the answers are each API's documented shape, cut down.
+# 🌐 keyless.py: readers with an injected get(url) -> text; the answers are each API's documented shape, cut down.
 
 OEMBED_REGISTRY = [   # 📇 oembed.com's registry, cut down: plain, {format}, http-only schemes, a token-only endpoint
     {'provider_name': 'YouTube', 'endpoints': [{'schemes': ['https://*.youtube.com/watch*', 'https://youtu.be/*'], 'url': 'https://www.youtube.com/oembed'}]},
@@ -396,7 +396,7 @@ def _keyless_get(asked):
 
 @pytest.fixture
 def keyless_module(monkeypatch):
-    from makimonolib.adapters import keyless
+    from makimonolib import keyless
     monkeypatch.setattr(keyless, '_REGISTRY', {})                        # 📇 each test reads the registry anew
     return keyless
 
@@ -741,7 +741,7 @@ def test_niconico_binding_with_real_adapter_offline(monkeypatch, scenario):
     from pathlib import Path
     from urllib.parse import parse_qs, urlsplit
 
-    from makimonolib.adapters import niconico_adapter
+    from makimonolib import niconico_adapter
 
     fixture = json.loads((Path(__file__).resolve().parents[1] /
                           'fixtures/niconico_snapshot_v2.json').read_text())
@@ -1376,7 +1376,7 @@ def test_pinned_web_ui_reference_styles_are_read_without_fetching():
 
 @pytest.mark.usefixtures("forbid_network")
 def test_inactive_style_subtrees_are_not_treated_as_active_sources():
-    from makimonolib.adapters.css_inspect import inspect_html_styles
+    from makimonolib.css_inspect import inspect_html_styles
     result = inspect_html_styles('<template><style>body{color:#fff}</style></template><main>x</main>',
                                  'https://example.test')
     assert result['sources'] == []

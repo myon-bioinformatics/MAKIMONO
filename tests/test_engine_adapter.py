@@ -22,14 +22,14 @@ run_command = _cli_args.run_command
 
 ROOT = Path(__file__).resolve().parents[1]
 from makimonolib import jev_shim, prompt_experiment
-from makimonolib.adapters.engine_adapter import (
+from makimonolib.engine_adapter import (
     DistilledAdapter, EngineSpec, distill_engine_adapter, execute_via_adapter, export_adapter_cache, extract_engine_spec, load_adapter_cache,
 )
 from makimonolib.fixture_selection import fixture_records
 
 
 # ═══ · engine adapter ════════════════════════════════════════════════════════════════════════════════════
-# Tests for Upstream Distillation Engine Adapter (makimonolib/adapters/engine_adapter.py).
+# Tests for Upstream Distillation Engine Adapter (makimonolib/engine_adapter.py).
 
 def test_extract_engine_spec_huggingface_valid() -> None:
     spec = extract_engine_spec(
@@ -314,7 +314,7 @@ def test_malformed_cache_rejected_even_with_valid_digest(tmp_path, adapter, fiel
 def test_direct_python_path_works_without_site_packages():
     env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]))
     code = """
-from makimonolib.adapters.engine_adapter import extract_engine_spec, distill_engine_adapter, execute_via_adapter
+from makimonolib.engine_adapter import extract_engine_spec, distill_engine_adapter, execute_via_adapter
 adapter = distill_engine_adapter(extract_engine_spec(engine_name='offline', repo_or_image='local'), {'a': 7})
 assert execute_via_adapter(adapter, {'query': 'a'})['evaluation'] == 7
 assert execute_via_adapter(adapter, {'query': 'b'})['status'] == 'cache_miss'

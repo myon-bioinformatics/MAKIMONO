@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse, hashlib, json, os, subprocess, sys
 from pathlib import Path; from typing import Any
 
-from .adapters.engine_adapter import execute_via_adapter, load_adapter_cache
+from .engine_adapter import execute_via_adapter, load_adapter_cache
 from .mock.common import append_jsonl
 from .esm import NodeArgumentError, call_node
 

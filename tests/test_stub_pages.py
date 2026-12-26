@@ -981,7 +981,7 @@ def test_write_pages_has_pokemon_tab_after_wiki_and_pixiv_and_ships_the_shared_s
 
 
 def test_pokemon_spec_writes_the_python_adapter_markdown_byte_for_byte() -> None:
-    from makimonolib.adapters.pokeapi import parse
+    from makimonolib.pokeapi import parse
 
     source = POKEMON_FIXTURE.read_text(encoding="utf-8")
     pswb = load_pysaiyanweboo()
