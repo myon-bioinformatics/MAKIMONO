@@ -333,3 +333,35 @@ class ScriptsDescribeThemselves(unittest.TestCase):
     def test_pull_request_ci_stays_quick(self):
         # ⏱ push limited to branches, superseded PR runs cancelled, every job timed (fleet_check.check_ci)
         fleet.check_ci(fleet.repo_root(__file__))
+
+def test_browser_module_lanes_partition_actual_pytest_collection():
+    """Every collected node belongs to exactly one opt-in real-browser lane."""
+    import shlex
+
+    ci = _workflow()["jobs"]
+    rows = [row for row in ci["test"]["strategy"]["matrix"]["include"]
+            if row.get("lane") == "browser_modules"]
+    assert {row["part"] for row in rows} == {"real", "rest", "native"}
+    assert len(rows) == 3
+    cli = load_cli_args()
+
+    def collect(arguments):
+        result = cli.run_command(cli.Command([
+            sys.executable, "-m", "pytest", "--collect-only", "-q",
+            "tests/test_browser_modules.py", *arguments,
+        ]), cwd=ROOT, check=True, capture=True, timeout=60)
+        nodes = {line.strip() for line in result.stdout.splitlines()
+                 if line.startswith("tests/test_browser_modules.py::")}
+        assert nodes, result.stdout
+        return nodes
+
+    all_nodes = collect([])
+    seen = set()
+    for row in rows:
+        nodes = collect(shlex.split(row["select"]))
+        assert not seen & nodes
+        seen.update(nodes)
+        report = (f'junit-python-{row["python-version"]}-node-{row["node-version"]}'
+                  f'-browser_modules-{row["part"]}/pytest.xml')
+        assert report in ci["failure-identity"]["with"]["expected-reports"]
+    assert seen == all_nodes
