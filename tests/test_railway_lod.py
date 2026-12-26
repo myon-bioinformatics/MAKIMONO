@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from makimonolib.adapters import railway_lod as rail
+from makimonolib import railway_lod as rail
 from makimonolib._cacherecycle import BinaryCache
 
 

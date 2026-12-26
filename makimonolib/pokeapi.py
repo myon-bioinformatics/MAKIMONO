@@ -11,7 +11,7 @@ response also carries moves, sprites and game indices, which are ignored. PokéA
 import copy, hashlib, json, re, threading
 from collections import OrderedDict
 
-from ..markdown_lib import load_markdown
+from .markdown_lib import load_markdown
 
 API = 'https://pokeapi.co/api/v2/pokemon/{name}'
 LIMIT = 2 * 1024 * 1024
@@ -84,7 +84,7 @@ def pokemon(name):
         if key in _CACHE:
             _CACHE.move_to_end(key)
             return copy.deepcopy(_CACHE[key])
-    from ..source_access import fetch_bytes
+    from .source_access import fetch_bytes
     url = API.format(name=key)
     raw, charset = fetch_bytes(url, accept='application/json', content_types={'application/json'}, label='JSON', limit=LIMIT)
     record = parse(raw.decode(charset or 'utf-8'), url)

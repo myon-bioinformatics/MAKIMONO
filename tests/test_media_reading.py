@@ -351,7 +351,7 @@ def test_bounded_reading_preserves_exact_prefix_and_full_evidence():
 
 
 def test_bounded_reading_does_not_build_the_unneeded_suffix():
-    from makimonolib.adapters.media_reading import _reading
+    from makimonolib.media_reading import _reading
 
     def records():
         yield {"kind": "post_text", "text": "🧪" * 10000, "references": [{"item": 0}]}

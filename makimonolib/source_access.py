@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, inspect, json
 from datetime import datetime, timezone; from pathlib import Path; from urllib.parse import urlsplit; from urllib.request import build_opener, HTTPRedirectHandler, Request
 
-from .adapters.html_snapshot import MAX_BYTES, extract
+from .html_snapshot import MAX_BYTES, extract
 
 
 class Registry:
@@ -109,32 +109,32 @@ def extract_snapshot(snapshot, profile='generic', selector=None, include_css=Fal
 
 
 def default_registry(*, niconico_adapter=None):
-    from .adapters.wikipedia import article
+    from .wikipedia import article
     registry = Registry()
     registry.register('html', 'extract', extract_snapshot)
-    from .adapters.media_reading import read_media
+    from .media_reading import read_media
     registry.register('media', 'read', read_media)
-    from .adapters.css_inspect import inspect_css
+    from .css_inspect import inspect_css
     registry.register('css', 'inspect', inspect_css)
     registry.register('wikipedia', 'article', article, network=True)
-    from .adapters.pokeapi import pokemon, pokemon_source
+    from .pokeapi import pokemon, pokemon_source
     registry.register('pokeapi', 'pokemon', pokemon, network=True)
     registry.register('pokeapi', 'source', pokemon_source)
-    from .adapters import keyless                       # 🌐 keyless public APIs: one GET of JSON each (allow_network)
+    from . import keyless                       # 🌐 keyless public APIs: one GET of JSON each (allow_network)
     get = lambda url: (lambda raw, charset: raw.decode(charset or 'utf-8'))(*fetch_bytes(
         url, accept='application/json', content_types={'application/json'}, label='JSON'))
     reader = lambda name: lambda **arguments: keyless.read(name, arguments, get)   # (the arguments cannot pick another reader)
     for name in keyless.TOOLS:
         registry.register('keyless', name, reader(name), network=True)
-    from .adapters import freegame3dassets              # 🧊 FreeGame3DAssets (CC0): search and asset metadata, one GET each (allow_network)
+    from . import freegame3dassets              # 🧊 FreeGame3DAssets (CC0): search and asset metadata, one GET each (allow_network)
     assets = lambda name: lambda **arguments: freegame3dassets.read(name, arguments, get)
     for name in freegame3dassets.READERS:
         registry.register('freegame3dassets', name, assets(name), network=True)
-    from .adapters import railway_lod
+    from . import railway_lod
     registry.register('railway-lod', 'query', railway_lod.query)
     registry.register('railway-lod', 'graph', railway_lod.graph)
     if niconico_adapter is not None:
-        from .adapters.niconico_source import register_niconico
+        from .niconico_source import register_niconico
         register_niconico(registry, niconico_adapter)
     return registry
 

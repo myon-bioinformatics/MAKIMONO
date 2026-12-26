@@ -30,7 +30,7 @@ def _finite(value):
 
 
 def _identity(url):
-    from ..source_access import _url
+    from .source_access import _url
 
     _url(url)
     if len(url) > 8192 or any(ord(char) <= 32 or ord(char) == 127 for char in url):
@@ -149,7 +149,7 @@ def _html(snapshot, url, selector):
         if selector is not None:
             raise ValueError("selector requires a saved HTML snapshot")
         return None
-    from ..source_access import make_snapshot
+    from .source_access import make_snapshot
 
     if not isinstance(snapshot, dict) or snapshot.get("schema") != "html-snapshot/1":
         raise ValueError("expected html-snapshot/1")

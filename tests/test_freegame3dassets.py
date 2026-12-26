@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from makimonolib import source_access as source
-from makimonolib.adapters import freegame3dassets as fg
+from makimonolib import freegame3dassets as fg
 
 FIXTURES = Path(__file__).resolve().parents[1] / 'fixtures' / 'freegame3dassets'
 SEARCH = json.loads((FIXTURES / 'search_axe.json').read_text(encoding='utf-8'))

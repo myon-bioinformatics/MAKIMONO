@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, json, os, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
 
-from makimonolib.adapters.engine_adapter import distill_engine_adapter, export_adapter_cache, extract_engine_spec
+from makimonolib.engine_adapter import distill_engine_adapter, export_adapter_cache, extract_engine_spec
 from makimonolib.catalog import dispatch_tool
 from makimonolib.portable_execution import CONTRACT, execute, request_sha256
 from makimonolib.mock.common import sha256_file

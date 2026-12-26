@@ -182,7 +182,7 @@ package or reading a source specification is not evidence that a real model ran.
 - **Source adapters** normalize retrieval/extraction and retain provider-specific
   errors, pagination, version, and provenance. The registry lives in
   [`source_access.py`](makimonolib/source_access.py); the provider modules
-  live under [`adapters/`](makimonolib/adapters/). They do not automatically
+  live in [`makimonolib/`](makimonolib/) as one module each. They do not automatically
   register every operation as an MCP tool.
 - **Judgment backends** implement the `Backend.answer()` boundary for fixture,
   TypeSafe-mock, or injected OpenAI-compatible transports. `prob_source` keeps
@@ -190,7 +190,7 @@ package or reading a source specification is not evidence that a real model ran.
   distinct. [`jev_router.py`](makimonolib/jev_router.py) decides;
   [`jev_assisted.py`](makimonolib/jev_assisted.py) executes or falls back.
 - **Engine observation adapters** store a specification and supplied observations
-  in [`engine_adapter.py`](makimonolib/adapters/engine_adapter.py).
+  in [`engine_adapter.py`](makimonolib/engine_adapter.py).
   `DistilledAdapter` is the current artifact/API name, not proof of learned-model
   distillation, a LoRA/PEFT adapter, or a portable replacement for an upstream model.
 
@@ -309,7 +309,7 @@ key and never loads weights, starts Docker, or contacts Hugging Face:
 
 ```python
 from pathlib import Path
-from makimonolib.adapters.engine_adapter import (
+from makimonolib.engine_adapter import (
     distill_engine_adapter, execute_via_adapter, export_adapter_cache,
     extract_engine_spec, load_adapter_cache,
 )

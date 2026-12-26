@@ -20,7 +20,7 @@ import json, re
 from typing import Any, Callable
 from urllib.parse import urlencode
 
-from ..markdown_lib import load_markdown
+from .markdown_lib import load_markdown
 
 WIKIDATA = 'https://www.wikidata.org/w/api.php?'
 OEMBED_PROVIDERS = 'https://cdn.jsdelivr.net/npm/oembed-providers@1.0.20260604/providers.json'   # 📇 oembed.com's registry
