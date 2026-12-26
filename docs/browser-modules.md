@@ -612,7 +612,11 @@ assets or WebGL; the closed ESM check is not a universal offline guarantee.
 
 Set `options.inheritTheme` to `true` to read the root element's current computed
 color and font family on each render, use transparent paper/plot backgrounds,
-and apply the shared `rgba(128,128,128,.3)` grid color. Figure font and axis
+and apply the shared `rgba(128,128,128,.3)` grid color. Every x, y and 3D
+axis takes the inherited color for its line, ticks and zero line unless the
+figure names that axis's `color`. A figure already drawn follows later theme
+changes (attributes of `html` and `body`, or the device's color scheme)
+without losing the reader's zoom. Figure font and axis
 fields are merged with partial `options.layout` overrides; caller font family
 and size take precedence over the inherited family, and the inherited color
 is applied last. The supplied layout and options are not modified. This is
