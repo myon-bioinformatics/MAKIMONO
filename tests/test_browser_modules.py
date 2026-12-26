@@ -47,6 +47,8 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert missing["decision"] == "review" and missing["artifact"] is None
     assert not out.exists()
     assert plan("instantmesh", out)["decision"] == "no-standalone-esm"
+    assert plan("matsynth", out)["route"] == "no-esm-recipe"
+    assert plan("matsynth", out)["decision"] == "no-standalone-esm"
     assert plan("../unknown", out)["route"] == "no-esm-recipe"
     assert plan("onnxruntime-web", out)["route"] == "asset-only"
     assert plan("sculta", out)["route"] == "esm-plus-assets"
