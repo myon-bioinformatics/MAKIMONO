@@ -137,8 +137,8 @@ helpers. Its `markdown_to_html` also handles explicitly trusted authored
 the completed callback HTML. The host then embeds that finished HTML; ordinary
 conversion continues to escape raw HTML unless the caller enables `raw_html`.
 
-The math entry records the current presentation MathML provider
-(`pswlib.mathml`); a separately established math library can replace that
+The math entry records the current Ironmate presentation MathML provider supplied by the PSWB host
+(`ironlib.mathml`); a separately established math library can replace that
 source definition without requiring PSWB to reimplement its algorithms.
 Only selected source files are staged; no registry-driven arbitrary imports,
 new dependency resolver or second renderer. Source definitions and retained

@@ -50,9 +50,9 @@ providers:
   mathml:
     repository: myon-bioinformatics/PySaiyanWeBoo
     placement: host
-    module: pswlib.mathml
+    module: ironlib.mathml
     exports[2]: mathml_fence_html,formula
-    source: pswlib/mathml.py
+    source: vendor/ironlib/mathml.py
   "pswb-blocks":
     repository: myon-bioinformatics/PySaiyanWeBoo
     placement: host

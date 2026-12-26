@@ -798,8 +798,8 @@ mathml = call_node("assets/temml-bridge.mjs", "mathml", [r"\frac{a}{b}", {"displ
 optional fonts and CSS are not delivered; the result uses the page's math font.
 The lane checks that Node and Chromium return the same MathML text and that
 Chromium lays the fraction out (numerator above denominator) at two widths and
-two themes. Rich Markdown's `mathml` provider is unchanged (`pswlib.mathml`
-has its own input syntax); accepting LaTeX there is PSWB's decision.
+two themes. Rich Markdown's `mathml` provider is unchanged (`ironlib.mathml`
+has its own input syntax); accepting additional syntax there is the canonical Ironmate provider's decision.
 
 #### 🏹 Flechette: a table as Arrow IPC bytes
 
