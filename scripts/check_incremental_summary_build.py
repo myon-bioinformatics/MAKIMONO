@@ -10,7 +10,7 @@ import argparse, hashlib, io, json, os, re, shutil, stat, struct, subprocess, sy
 from pathlib import Path; from typing import Any
 
 from makimonolib.portable_execution import canonical_request, execute
-from makimonolib.mock.common import sha256_file
+from makimonolib.mock_common import sha256_file
 from makimonolib.portable_summary_build import build_summaries, declared_sources, prepare_summary_request, write_json
 from makimonolib.portable_summary_corpus import (SummaryCorpus, iter_jsonl, make_case, validate_case,
     iter_reviewed_requests, load_reviewed_corpus_window, load_verified_cached_artifact, summarize_case_coverage)

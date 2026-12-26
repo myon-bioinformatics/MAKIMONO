@@ -40,7 +40,7 @@ from makimonolib.chat_sim import send_direct, send_via_chat
 from makimonolib.github_ops_server import create_mcp as create_mcp_github_ops_server
 from makimonolib.mcp_client import McpClient, normalize_catalog
 from makimonolib.mcp_http import McpStdlibSession, extract_sse_data
-from makimonolib.mock.common import (
+from makimonolib.mock_common import (
     append_jsonl, chat_id_from_headers, close_http11_sse, id_from_headers, new_call_id, new_chat_id,
     read_jsonl,
 )

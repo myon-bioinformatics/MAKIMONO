@@ -28,7 +28,7 @@ on:
       - "makimonolib/catalog.py"
       - "makimonolib/antipatterns.py"
       - "makimonolib/trace_probe.py"
-      - "makimonolib/mock/**"
+      - "makimonolib/mock_common.py"
       - "makimonolib/docker_logs.py"
       - "tests/real_chat_ui/test_openwebui_docker.py"
       - "tests/real_chat_ui/openwebui_loop.py"

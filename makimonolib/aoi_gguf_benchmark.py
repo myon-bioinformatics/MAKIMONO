@@ -16,7 +16,7 @@ from makimonolib.compaction_gguf_benchmark import (
     BenchmarkError, MAX_GENERATION, EXPECTED_IMAGE, _aggregate, _http_json,
     score,
 )
-from makimonolib.mock.common import sha256_file
+from makimonolib.mock_common import sha256_file
 
 SCHEMA = "aoi-compaction-gguf/1"
 AOI_COMMIT = "7084f4bd8463dc8b4732f020ff96c431c7172bf8"

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, UTC; from pathlib import Path; from typing import Any
 
-from makimonolib.mock.common import read_jsonl
+from makimonolib.mock_common import read_jsonl
 from makimonolib.record import mcp_tool_calls
 
 REPO_ROOT = Path(__file__).resolve().parents[1]

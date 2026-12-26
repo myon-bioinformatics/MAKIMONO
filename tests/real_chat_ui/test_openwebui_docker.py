@@ -21,7 +21,7 @@ from makimonolib.chat_ui import (
     wait_for_assistant,
 )
 from makimonolib.frontends import OPENWEBUI
-from makimonolib.mock.common import read_jsonl
+from makimonolib.mock_common import read_jsonl
 from makimonolib.trace_probe import snapshot_trace
 from tests.real_chat_ui.openwebui_loop import (
     attach_openwebui_chat_api_collector,

@@ -29,7 +29,7 @@ from __future__ import annotations
 import argparse, json, os, re
 from dataclasses import dataclass, field; from pathlib import Path; from typing import Any, Iterable; from urllib.parse import parse_qs, urlparse
 
-from makimonolib.mock.common import read_jsonl
+from makimonolib.mock_common import read_jsonl
 from makimonolib.conversation_url import KNOWN_HOSTS, parse_reference
 
 # Prefix / shape table. Longer prefixes first so chatcmpl- wins over chat_.
@@ -70,7 +70,7 @@ ID_KINDS: tuple[dict[str, str], ...] = (
         "kind": "lab_chat_id",
         "owner": "lab",
         "prefix": "chat_",
-        "notes": "mock.common.new_chat_id() / send --chat-id. Not LibreChat's conversationId.",
+        "notes": "mock_common.new_chat_id() / send --chat-id. Not LibreChat's conversationId.",
     },
     {
         "kind": "call_id",

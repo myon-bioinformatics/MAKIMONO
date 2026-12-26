@@ -15,7 +15,7 @@ from __future__ import annotations
 import argparse, json, re, subprocess, sys
 from pathlib import Path; from typing import Any
 
-from makimonolib.mock.common import read_jsonl
+from makimonolib.mock_common import read_jsonl
 
 SOURCE = "docker-compose"
 
