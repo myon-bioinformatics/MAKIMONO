@@ -985,7 +985,11 @@ def test_pokemon_spec_writes_the_python_adapter_markdown_byte_for_byte() -> None
 
     source = POKEMON_FIXTURE.read_text(encoding="utf-8")
     pswb = load_pysaiyanweboo()
-    from_spec = pswb.source_markdown(pswb.source_extract(pokemon_spec(), source))
+    extract = pswb.source_extract(pokemon_spec(), source)
+    md = load_markdown()
+    title = str(extract["title"]).replace("\r", " ").replace("\n", " ")
+    from_spec = "# " + title + "\n\n" + "\n".join(
+        md.table(table["headers"], table["rows"]) for table in extract["tables"])
     assert from_spec == parse(source)["markdown"]
     assert from_spec.startswith("# ditto (#132)\n")
 

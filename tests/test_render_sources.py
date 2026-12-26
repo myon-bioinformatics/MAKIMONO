@@ -43,7 +43,8 @@ class RenderSourceDefinitionTests(unittest.TestCase):
                         self.assertTrue(all(part not in ("", ".", "..") for part in item["path"].split("/")))
         self.assertIn("toon_fence_renderer", providers["markdown"]["exports"])
         self.assertTrue({"section", "table", "details"}.issubset(providers["markdown"]["exports"]))
-        self.assertEqual(providers["mathml"]["module"], "pswlib.mathml")
+        self.assertEqual(providers["mathml"]["module"], "ironlib.mathml")
+        self.assertEqual(providers["mathml"]["source"], "vendor/ironlib/mathml.py")
         self.assertIn("formula", providers["mathml"]["exports"])
         # The same sparse source set serves PSWB's --heatmap integration.
         self.assertTrue({"vendor/ironmate/ironlib/json_structure.py", "dragolib/static_svg.py"}.issubset(
@@ -51,6 +52,21 @@ class RenderSourceDefinitionTests(unittest.TestCase):
         self.assertIn("loads", providers["toon"]["exports"])
         self.assertIn("LICENSE", [item["path"] for item in providers["toon"]["files"]])
         self.assertFalse((ROOT / "makimonolib/rich_markdown.py").exists())
+
+    def test_host_mathml_resolves_the_installed_canonical_module(self):
+        import importlib
+        from importlib.metadata import distribution
+        definition = json_structure().parse_toon((ROOT / "makimonolib/render_sources.toon").read_bytes())
+        provider = definition["providers"]["mathml"]
+        host = distribution("pysaiyanweboo")
+        expected = Path(host.locate_file("ironlib/mathml.py")).resolve()
+        module = importlib.import_module(provider["module"])
+        self.assertEqual(Path(module.__file__).resolve(), expected)
+        self.assertTrue(all(callable(getattr(module, export)) for export in provider["exports"]))
+        self.assertIn("<mfrac>", module.formula({"frac": [1, 2]}))
+        self.assertIn("<mi>x</mi>", module.mathml_fence_html("<math><mi>x</mi></math>"))
+        with self.assertRaises(ValueError):
+            module.mathml_fence_html("<math><script>bad</script></math>")
 
     def test_align_render_receipts_follows_a_moved_lock_and_leaves_the_rest(self):
         import importlib.util
