@@ -1589,25 +1589,38 @@ window.receipt = {
 
 
 @contextmanager
-def _module_browsers():
-    """One browser per launch profile, local to the current test; no shared page state."""
+def _module_playwright():
+    """Lazily own one sync driver; nested sync_playwright() contexts are not supported."""
     with ExitStack() as stack:
         playwright = None
+
+        def playwright_for():
+            nonlocal playwright
+            if playwright is None:
+                from playwright.sync_api import sync_playwright
+                playwright = stack.enter_context(sync_playwright())
+            return playwright
+
+        yield playwright_for
+
+
+@contextmanager
+def _module_browsers(playwright_for=None):
+    """One browser per launch profile within the calling fixture; no shared page state."""
+    with ExitStack() as stack:
+        if playwright_for is None:
+            playwright_for = stack.enter_context(_module_playwright())
         browsers = {}
 
         def browser_for(software_gl=False):
-            nonlocal playwright
             profile = software_gl if software_gl == "webgpu" else bool(software_gl)
             if profile not in browsers:
-                from playwright.sync_api import sync_playwright
-                if playwright is None:
-                    playwright = stack.enter_context(sync_playwright())
                 args = (["--enable-unsafe-webgpu", "--use-gl=angle", "--use-angle=swiftshader",
                          "--enable-unsafe-swiftshader"] if profile == "webgpu" else
                         ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if profile else [])
                 # Use Playwright directly, just as protocol_chromium does. PSWB owns rendering, not browser launch.
                 executable_path = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None
-                browser = playwright.chromium.launch(executable_path=executable_path, args=args)
+                browser = playwright_for().chromium.launch(executable_path=executable_path, args=args)
                 stack.callback(browser.close)
                 browsers[profile] = browser
             return browsers[profile]
@@ -1645,12 +1658,61 @@ def test_module_browser_launch_reuses_profiles_and_closes(monkeypatch):
     webgpu.close.assert_called_once_with()
     driver.__exit__.assert_called_once()
 
+    # A native plain browser may coexist with independent software and ordinary
+    # test browsers, but they must not start a second sync Playwright driver.
+    driver = MagicMock()
+    start = MagicMock(return_value=driver)
+    monkeypatch.setattr(sync_api, "sync_playwright", start)
+    chromium = driver.__enter__.return_value.chromium
+    shared, software, ordinary = MagicMock(), MagicMock(), MagicMock()
+    chromium.launch.side_effect = [shared, software, ordinary]
+    with _module_playwright() as playwright_for:
+        start.assert_not_called()
+        with _module_browsers(playwright_for) as native:
+            assert native() is shared
+            with _module_browsers(playwright_for) as isolated:
+                assert isolated(True) is software
+            software.close.assert_called_once_with()
+            with _module_browsers(playwright_for) as isolated:
+                assert isolated() is ordinary and ordinary is not shared
+            ordinary.close.assert_called_once_with()
+            assert native() is shared
+            shared.close.assert_not_called()
+            driver.__exit__.assert_not_called()
+        shared.close.assert_called_once_with()
+        driver.__exit__.assert_not_called()
+    start.assert_called_once_with()
+    driver.__exit__.assert_called_once()
+
+
+@pytest.fixture(scope="module")
+def module_playwright_for():
+    with _module_playwright() as playwright_for:
+        yield playwright_for
+
+
+@pytest.fixture(scope="module")
+def native_browser_for(module_playwright_for):
+    # Native ESM cases use the same launch profiles and separate browser contexts.
+    # Keep the plain profile shared; software GL/WebGPU remain per-test.
+    with _module_browsers(module_playwright_for) as browser_for:
+        yield browser_for
+
 
 @pytest.fixture
-def observe_module():
+def observe_native_module(module_playwright_for, native_browser_for):
+    with _module_browsers(module_playwright_for) as isolated:
+        def browser_for(software_gl=False):
+            return isolated(software_gl) if software_gl else native_browser_for()
+
+        yield partial(_observe_module, browser_for=browser_for)
+
+
+@pytest.fixture
+def observe_module(module_playwright_for):
     # The optional browser lane alone calls this helper. Keep imports and startup
     # lazy so a skipped real-asset test still works in a browserless environment.
-    with _module_browsers() as browser_for:
+    with _module_browsers(module_playwright_for) as browser_for:
         yield partial(_observe_module, browser_for=browser_for)
 
 
@@ -1712,7 +1774,9 @@ def _observe_module(output, module, source, markup, css="", *, browser_for, soft
     return cases
 
 
-def test_browser_module_shared_launch_keeps_receipts_independent(tmp_path):
+def test_browser_module_shared_launch_keeps_receipts_independent(
+    tmp_path, module_playwright_for, native_browser_for, observe_native_module
+):
     if not os.environ.get("MAKIMONO_JS_ADOPT"):
         pytest.skip("real npm asset lane not requested")
     (tmp_path / "fixture.mjs").write_text("export const label = '日本語';", encoding="utf-8")
@@ -1725,19 +1789,22 @@ window.oldModule = label;
     def observe(browser_for):
         return _observe_module(tmp_path, "fixture.mjs", source, "<main>Fixture</main>",
                                browser_for=browser_for)
-    with _module_browsers() as independent:
+    with _module_browsers(module_playwright_for) as independent:
+        independent_browser = independent()
         expected = observe(independent)
-    with _module_browsers() as shared:
-        first = shared()
-        assert observe(shared) == expected == observe(shared)
-        assert shared() is first
-        assert not first.contexts
-        assert shared(True) is not first
-        assert shared(True) is shared(True)
+    assert not independent_browser.is_connected()
+    first = native_browser_for()
+    assert observe_native_module(tmp_path, "fixture.mjs", source, "<main>Fixture</main>") == expected
+    assert observe_native_module(tmp_path, "fixture.mjs", source, "<main>Fixture</main>") == expected
+    assert native_browser_for() is first
+    assert not first.contexts
+    browser_for = observe_native_module.keywords["browser_for"]
+    software = browser_for(True)
+    assert software is not first and software is browser_for(True)
+    assert browser_for() is first and first.is_connected()
     assert len(expected) == 4
     assert all(row["label"] == "日本語" and row["previous"] is None and not row["globals"]
                for row in expected)
-    assert not first.is_connected()
 
 
 @pytest.mark.parametrize("name,package,version,member,license_id", [
@@ -1750,7 +1817,7 @@ window.oldModule = label;
     ("transformers", "@huggingface/transformers", "4.3.2", "dist/transformers.min.js", "Apache-2.0"),
     ("rapier", "@dimforge/rapier3d-compat", "0.21.0", "dist/rapier.mjs", "Apache-2.0"),
 ])
-def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_module):
+def test_native_browser_modules(name, package, version, member, license_id, monkeypatch, observe_native_module):
     """Adopt official ESM byte-for-byte without any JS build."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
@@ -1778,7 +1845,7 @@ def test_native_browser_modules(name, package, version, member, license_id, monk
     assert row["tarball_integrity"] == builder["ADOPTED"][name]["origin"]["tarball_integrity"]
     if name == "fflate":
         assert row["tarball_integrity"] == "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="
-    cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_module)
+    cases = globals()["check_" + name.replace("-", "_") + "_browser"](output, module, observe_native_module)
     (output / "browser.json").write_text(json.dumps({
         "schema": "makimono-native-browser/1", "module": name,
         "sha256": row["sha256"], "cases": cases,
