@@ -162,6 +162,52 @@ def test_removed_local_vendor_provenance_helpers(path):
     assert not (ROOT / path).is_file()
 
 
+def _assert_sentinel_gate(job):
+    # 🐺 Err-o-RoadRunner watches each row's one pytest run; 🎭 NagoyAction gates the declared propositions on its observation.
+    # The parent's shared action holds the provider list, the role-report arguments and the artifact settings (its own test pins them).
+    # Not junit-python-*-node-*: the collector's expected reports and artifact pattern stay exact.
+    suite = ("uv run --locked --extra test ${{ matrix.python-version == '3.15' && '--extra browser-test' || '' }} pytest -q "
+             "${{ matrix.lane && format('tests/test_{0}.py', matrix.lane) || '' }} ${{ matrix.select }} --junitxml=reports/pytest.xml")
+    suffix = "${{ matrix.lane && format('-{0}', matrix.lane) || '' }}${{ matrix.part && format('-{0}', matrix.part) || '' }}"
+    wired = fleet.sentinel_gate(job, suite, timeout=900, silence=300, deps=".sentinel-deps", observation="reports/sentinel",
+                                junit="reports/pytest.xml", lane="python-${{ matrix.python-version }}" + suffix, runner="python -S")
+    # 🔁 Fetch (follows main) → Test → Gate in a row, and no other use of the shared action.
+    assert "\n      - ".join(wired.values()) in job and job.count(".github/actions/sentinel@") == 2
+    assert [step.splitlines()[0] for step in wired.values()] == [
+        "name: Fetch the sentinel and its gate providers", "name: Test", "name: Gate and preserve the suite observation"]
+    body = yaml.safe_load(job)
+    steps = body["steps"]
+    run = next(i for i, step in enumerate(steps) if step.get("name") == "Test")
+    assert set(steps[run]) == {"name", "env", "run"} and body["timeout-minutes"] == 30
+    raw = next(step for step in steps[run + 2:] if step.get("name") == "Preserve raw Python JUnit")
+    assert raw["if"] == "always()" and raw["with"]["path"] == "reports/pytest.xml"
+
+
+def test_suite_runs_under_the_sentinel_and_its_propositions_gate_the_job():
+    job = fleet.workflow_job(ROOT, "test")
+    _assert_sentinel_gate(job)
+    assert ".sentinel-deps/" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    gate_if = ("      - name: Gate and preserve the suite observation\n"
+               "        if: ${{ !cancelled() && hashFiles('reports/sentinel/sentinel-facts.json') != '' }}")
+    for old, new in (
+            (' --require "not_hung=hung == false"', ""),
+            ("run --timeout 900 --summary", "run --timeout 900 --summary --exit-mode signal"),
+            (gate_if, gate_if + "\n        continue-on-error: true"),
+            (gate_if, gate_if.replace("!cancelled() && ", "")),
+            ("observation: reports/sentinel\n", "observation: reports/other\n"),
+            ("stage: gate\n          path: .sentinel-deps\n", "stage: gate\n          path: build/sentinel-deps\n"),
+            ("/attempt-${{ github.run_attempt }}/", "/"),
+            ("artifact: sentinel-python-${{ matrix.python-version }}", "artifact: junit-python-${{ matrix.python-version }}-node-sentinel"),
+            ("--junitxml=reports/pytest.xml\n", "--junitxml=reports/pytest.xml || true\n"),
+            ("actions/sentinel@main\n        with:\n          stage: fetch", "actions/sentinel@v1\n        with:\n          stage: fetch"),
+            ("actions/sentinel@main\n        with:\n          stage: gate", "actions/sentinel@v1\n        with:\n          stage: gate"),
+            ("          stage: fetch\n          path: .sentinel-deps\n", "          stage: fetch\n")):
+        mutated = job.replace(old, new)
+        assert mutated != job, old
+        with pytest.raises(AssertionError):
+            _assert_sentinel_gate(mutated)
+
+
 # ═══ · vendor staging ════════════════════════════════════════════════════════════
 # Vendor evidence staging was removed when vendor.lock.json became the sole record.
 
