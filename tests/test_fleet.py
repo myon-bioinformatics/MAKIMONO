@@ -275,7 +275,7 @@ def test_screenshot_group_is_optional_and_reuses_locked_browser():
     project = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding="utf-8"))
     group = project['dependency-groups']['ci-wiki-screenshot']
     assert group == project['project']['optional-dependencies']['browser-test']
-    assert group == ['playwright>=1.64.1']
+    assert group == ['playwright>=1.66.1']
     defaults = project['tool']['uv'].get('default-groups', ['dev'])
     assert isinstance(defaults, list)
     assert all(isinstance(group, str) for group in defaults)
