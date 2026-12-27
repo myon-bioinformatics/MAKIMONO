@@ -1,8 +1,8 @@
 {
   "schema": "btk-evidence-gif/2",
   "gif": "browser.gif",
-  "bytes": 429405,
-  "sha256": "5f1e9cb04595564ef5fd5bb3a2601656d5100bc5a93f04d5b81f20761a1ca3d3",
+  "bytes": 430710,
+  "sha256": "dee82c984013c00a42a9c6f49dec28869dc69dbcc904ac1fb7c867978488433d",
   "frames": 13,
   "canvas": "720x512",
   "browser": "chromium 159.0.8154.58",
@@ -11,29 +11,29 @@
     "path": "/usr/bin/google-chrome"
   },
   "recorded": "2026-12-27",
-  "commit": "c582ba0515999dd09c32bdbe308cb76324e8f3b5",
+  "commit": "f707ada0cb6c37e927370ebd7257ac2912ccf07d",
   "stills": {
     "dir": null,
     "files": []
   },
   "encoder": {
     "module": "PySaiyanWeBoo gif.js",
-    "web_ui": "921ffb05bcacee85ceab64cb6e871ec790c7d6c1",
-    "bytes": 429405,
+    "web_ui": "4b5f649ada4154678a902791d71914f8c7b88cd2",
+    "bytes": 430710,
     "frames": 13,
     "colors": 255,
     "thin": 0,
     "attempts": 1,
     "stored": 13,
     "merged": 0,
-    "buckets": 19048,
+    "buckets": 19055,
     "overBudget": false,
-    "encodeMs": 195,
+    "encodeMs": 253,
     "images": 13,
     "reused": 0,
     "patches": 0,
     "synthesized": 0,
-    "capture_s": 10.0
+    "capture_s": 20.2
   },
   "limits": {
     "colors": 255,
@@ -43,12 +43,12 @@
   },
   "transfer": {
     "screenshots": 13,
-    "png_bytes": 1649251,
+    "png_bytes": 1648497,
     "identical": 0,
     "patches": 0,
     "calls": 7,
-    "sent_bytes": 2199012,
-    "gif_bytes": 429405
+    "sent_bytes": 2198008,
+    "gif_bytes": 430710
   },
   "mapped": [],
   "summary": {
