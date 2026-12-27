@@ -41,8 +41,8 @@ wave_lab.reset()
 
 Each call returns a JSON string with `figures`, `status`, `details`, `items`,
 `focus`, `knobs`, and `text`. `text` contains the current `wave-lab/1` definition.
-The three control indices are frequency (0–10 Hz in steps of 0.1), amplitude
-(0–2 in steps of 0.1), and phase (0–360 degrees in steps of 1). Those are the
+The three control indices are frequency (0–10 Hz in steps of 0.1 Hz), amplitude
+(0–2 in steps of 0.1), and phase (0–360 degrees in steps of 1 degree). Those are the
 tool's presentation choices, not SSIS's scientific limits. Sampling remains
 201 points at 200 Hz; degrees are converted to radians before calling SSIS.
 

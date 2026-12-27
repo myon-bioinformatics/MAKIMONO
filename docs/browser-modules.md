@@ -22,7 +22,7 @@ Build only this recipe: `python -S tools/build/browser-modules/build.py qoi /tmp
 In a local check with Pillow 13.0.0 as an independent decoder, the London
 dragon at 20×15 preserved every RGBA byte: QOI 222 bytes, optimized indexed
 PNG 222 bytes, and optimized RGBA PNG 339 bytes. A synthetic 128×128
-repeating-color case was 16,409 bytes in QOI versus 325 in PNG. These are
+repeating-color case was 16,409 bytes in QOI versus 325 bytes in PNG. These are
 fixture sizes, not general compression or speed guarantees.
 
 [Jasna's licensing at the reviewed commit](https://github.com/Kruk2/jasna/blob/187a28a1a68727ddc6b2ba2a5ab7f3bee08acdef/LICENSING.md):
