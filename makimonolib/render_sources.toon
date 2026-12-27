@@ -1,4 +1,13 @@
 schema: makimono-render-sources/1
+graph:
+  nodes[2]{table,id,type}:
+    providers,key,Provider
+    recipes,key,Recipe
+  edges[4]{table,column,relation,type}:
+    providers,repository,from,Repository
+    providers,exports,provides,Function
+    recipes,required,requires,Provider
+    recipes,optional,canUse,Provider
 providers:
   markdown:
     repository: myon-bioinformatics/markdown
