@@ -60,7 +60,7 @@ test = [
 # Optional: real-browser fetch() coverage of the HTTP API (tests/test_browser_fetch_protocol.py).
 # Not part of `test`. CI installs it only for browser lanes. Those tests
 # pytest.importorskip when playwright isn't installed. Needs `playwright install chromium` too.
-browser-test = ["playwright>=1.64.1"]
+browser-test = ["playwright>=1.66.1"]
 
 # The archive's stdlib-only lane retains the full test environment's pytest
 # runner and all three auto-loaded plugins without installing the server.
@@ -69,7 +69,7 @@ browser-test = ["playwright>=1.64.1"]
 # 📦 The Pages build (stub_front pages, the diagnostics): PySaiyanWeBoo alone, the same pin as the test extra (tests/test_fleet.py).
 pages = ["pysaiyanweboo @ git+https://github.com/myon-bioinformatics/PySaiyanWeBoo@main"]
 # Screenshot CLI + stdlib stub only; server and test extras remain unchanged.
-ci-wiki-screenshot = ["playwright>=1.64.1"]
+ci-wiki-screenshot = ["playwright>=1.66.1"]
 ci-stdlib = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
