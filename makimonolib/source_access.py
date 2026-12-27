@@ -130,6 +130,12 @@ def default_registry(*, niconico_adapter=None):
     assets = lambda name: lambda **arguments: freegame3dassets.read(name, arguments, get)
     for name in freegame3dassets.READERS:
         registry.register('freegame3dassets', name, assets(name), network=True)
+    from . import omakase_icons                 # 🍣 Omakase Icons (MIT): index search and one SVG, one GET each (allow_network)
+    get_text = lambda url: (lambda raw, charset: raw.decode(charset or 'utf-8'))(*fetch_bytes(
+        url, accept='text/plain,image/svg+xml', content_types={'text/plain', 'image/svg+xml'}, label='text'))
+    icons = lambda name: lambda **arguments: omakase_icons.read(name, arguments, get_text)
+    for name in omakase_icons.READERS:
+        registry.register('omakase-icons', name, icons(name), network=True)
     from . import railway_lod
     registry.register('railway-lod', 'query', railway_lod.query)
     registry.register('railway-lod', 'graph', railway_lod.graph)
