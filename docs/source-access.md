@@ -23,6 +23,9 @@ Niconico ownership transfer stays in PR #108; this slice does not depend on it.
 | `omakase-icons / icon` | `name`, optional `variant`, `corner` | One GET of one plain SVG; the SVG text with license and source page; needs `allow_network=True` |
 | `mermaid / full` | none | Offline pinned manifest of Mermaid 13.0.0 (all 34 diagram types, SVG + ASCII/text); nothing is downloaded or run |
 | `mermaid / portfolio-esm` | none | Offline pinned manifest of the Portfolio-limited ESM set (`mermaid/slim` + 8 diagram packages); nothing is downloaded or run |
+| `wolfram / handoff` | `query` | Offline: the text to copy and the Wolfram\|Alpha address to open, for a public page; no key, no request |
+| `wolfram / link` | `query` | Offline: a deep link to one result, for a query the page's author wrote |
+| `wolfram / answer` | `query`, optional `units` (`metric`, `imperial`) | One GET of the Short Answers API with the caller's own AppID (`WOLFRAM_APP_ID`); needs `allow_network=True` |
 
 Registration is trusted Python code. Unknown provider/operation, duplicate
 registration and invalid argument names are errors. Request JSON contains data,
@@ -153,6 +156,37 @@ license and source URLs, and `installed_bytes` measured on the exact 13.0.0 npm 
 dependencies) against about 5.0 MB for the limited set. Those are installed bytes, not
 bundled output sizes; acquiring and bundling is the consumer's build step (github.io
 Portfolio for the limited set). Tests (`tests/test_mermaid.py`) are offline manifest checks.
+
+## Wolfram|Alpha: how to call it, without anything of it
+
+Registered on 2026-12-27 so that a public page (the Portfolio's 📐 unit calculator), SciSeqInfSuites and any other Python
+caller share one entrance. Wolfram|Alpha is a proprietary service: no engine, data, client library or AppID is stored here.
+
+| | Key | Where it may run | What it does |
+| --- | --- | --- | --- |
+| `handoff` | none | public page | returns the text to put on the visitor's clipboard and the site's address; the visitor pastes it there |
+| `link` | none | public page | returns a deep link, for queries written by the page's author |
+| `answer` | your own AppID | server or local program only | one line of text from the [Short Answers API](https://products.wolframalpha.com/short-answers-api/documentation) |
+
+Why a page does not call the API: every call needs an AppID, [Wolfram's own JavaScript library](https://products5c.wolframalpha.com/api/libraries/javascript)
+says AppIDs may not be distributed and that it is not intended for use in the frontend (it is CC BY-NC 4.0 and for Node.js),
+and client authors report that the API sends no CORS header. Why `handoff` has no address carrying the input: the
+[terms](https://www.wolframalpha.com/termsofuse) welcome deep links to specific results but put links created automatically
+from a visitor's input under the same limits as the service itself. The [free API tier](https://products.wolframalpha.com/api)
+is non-commercial, up to 2,000 calls a month. These pages were read on 2026-12-27 and can change without notice.
+
+```python
+from makimonolib.source_access import default_registry
+
+registry = default_registry()
+registry.invoke('wolfram', 'handoff', {'query': '1 u to kg'})
+registry.invoke('wolfram', 'answer', {'query': 'electron mass in kg'}, allow_network=True)   # WOLFRAM_APP_ID is set by the caller
+```
+
+`answer` has only been run against an injected transport: no AppID was used here, so the live response is unverified. The
+AppID never appears in a record or an error message. Records are not cached. Looked at and not registered: the MIT
+[wolfram-notebook-embedder](https://github.com/WolframResearch/wolfram-notebook-embedder), because it shows a notebook that
+someone first publishes from a Wolfram Cloud account.
 
 ## Capture once (explicit local CLI)
 
