@@ -169,7 +169,7 @@ Corpus SHA-256: `3a34dd449a11099365dded08c9bfb2da4c7c1cc2a913ee2275546999fbb7c22
 
 *The quality denominator is the number of responses with a non-null quality
 score. All 80 typed standard trials succeeded, with no abstentions, wrong actions,
-infeasible trials or model errors. The 1200/512 condition supplies a fully verbatim
+infeasible trials or model errors. The 1200-character/512-token condition supplies a fully verbatim
 baseline. A 220-token cap changes the selected tier even when the character cap
 is generous, establishing that the token constraint is independently binding.
 These four conditions remove background at most; they do not yet require losing
@@ -205,7 +205,7 @@ translation fidelity.
 
 ## Shared overhead follow-up (2026-10-31)
 
-The 800/512 comparison keeps the corpus, mandatory anchors, authored candidate
+The 800-character/512-token comparison keeps the corpus, mandatory anchors, authored candidate
 texts, loss ordering and independent scorer unchanged. Only exact known catalogue
 strings are compacted. Unknown or extended descriptions (including additional
 negation/approval constraints) are retained byte-for-byte. The five choices,
@@ -320,7 +320,7 @@ MiniCPM5 uses the text-only non-thinking compatibility template previously teste
 in [TalkCompress](https://github.com/myon-bioinformatics/TalkCompress/blob/6861128e48c91ae99e075daa1579173de74a1385/Zipilogue/templates/minicpm5_json_nonthinking.jinja),
 not its default template; the exact local template SHA is recorded in provenance.
 All profiles explicitly disable reasoning, retain temperature 0 / seed42 / output
-cap128, and retain the same scorer without response repair or output-grammar hints.
+cap 128 tokens, and retain the same scorer without response repair or output-grammar hints.
 Model-specific defaults and recommendations may differ from these experimental controls.
 
 Strands Decider2B and Liquid d1-3B / d1-omni-600M remain **separate decision-model

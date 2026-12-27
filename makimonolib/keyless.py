@@ -154,7 +154,7 @@ def markdown(name: str, r: dict) -> str:
                 + _table(md, ['関係', '相手'], [[rel, ' · '.join(f'{x["label"]} ({x["id"]})' for x in r[key]) or '—']
                                           for rel, key in (('P31 instance of', 'instance_of'), ('P279 subclass of', 'subclass_of'))]))
     if name == 'search_uniprot':
-        return _table(md, ['アクセッション', 'タンパク質', '生物種', '遺伝子', '長さ'], [
+        return _table(md, ['アクセッション', 'タンパク質', '生物種', '遺伝子', '長さ（aa）'], [
             [f'[{e["accession"]}]({e["url"]})', e['protein'], e['organism'], ', '.join(e['genes']), e['length']] for e in r['entries']])
     return (f'### 🐙 [{r["repo"]}]({r["url"]}) {r["description"]}\n\n'
             + _table(md, ['言語', '⭐', '🍴', 'issue', 'license', 'push'],

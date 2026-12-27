@@ -24,7 +24,7 @@ from makimonolib.jev_openai_compat import OpenAICompatBackend
 backend = OpenAICompatBackend(
     base_url="http://cpu-llm:8080",
     model="your-opt-in-model",
-    post=partial(urllib_json_post, timeout=60.0),
+    post=partial(urllib_json_post, timeout=60.0),  # seconds
 )
 report = run_backend_routing_benchmark(cases, backend)
 ```

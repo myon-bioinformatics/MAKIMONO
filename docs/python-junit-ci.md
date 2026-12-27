@@ -36,7 +36,7 @@ Controlled child pytest uses an explicit temporary root so JUnit retains its
 `test_child` module identity even with `-c os.devnull`.
 
 🐺 The `Test` step of every matrix row runs under Err-o-RoadRunner's sentinel
-(`erroroadrunner.py run --timeout 900`): a hang is stopped before the
+(`erroroadrunner.py run --timeout 900`, in seconds): a hang is stopped before the
 30-minute job limit with its last words kept, and the step's exit code stays
 pytest's. 🎭 The next step gates the kept observation with NagoyAction's
 `role-report` on the declared propositions (`finishes`, `not_hung`; the

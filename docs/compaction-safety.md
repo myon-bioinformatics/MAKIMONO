@@ -27,7 +27,7 @@ This prototype is not a deployed proxy. No API keys or paid calls are used.
     send_to_model = result.messages
     # Keep result.provenance out-of-band; never turn it into a model instruction.
 
-If the estimate is already within budget, the original list is returned
+If the estimate (by default, JSON characters ÷ 3) is already within budget, the original list is returned
 unchanged by identity. Budget is a *trigger*, not an enforced upper bound:
 the prototype intentionally declines unsafe reductions, even when the
 input is longer than the requested budget.

@@ -50,12 +50,12 @@ Optional env:
 | Env | Default | Role |
 | --- | --- | --- |
 | `MCP_SESSION_SECRET` | process-local random | **Required on Deno Deploy.** HMAC key shared by every isolate. If unset, a random secret is derived once per process (local/dev/tests only — tokens will not verify on another isolate). Never hardcode a production secret in source. |
-| `MCP_SESSION_TTL_SECONDS` | `3600` | Session token lifetime. |
+| `MCP_SESSION_TTL_SECONDS` | `3600` | Session token lifetime (seconds). |
 | `MCP_CORS_ORIGIN` / `MCP_ALLOWED_ORIGIN` | `*` | If set to a single origin (e.g. `https://myon-bioinformatics.github.io`), browsers from other sites cannot use the credential-less CORS grant. |
 | `MCP_WIKI_FETCH_LIMIT_PER_MINUTE` | `30` | Per-IP Wikipedia fetch cap. `0` disables the limiter. |
 | `MAKIMONO_WIKIPEDIA_FIXTURE` | unset | Serve a vendored MediaWiki JSON instead of calling Wikipedia. |
 | `MAKIMONO_WIKI_CACHE_TTL` | `300` | In-process extract cache TTL (seconds). |
-| `MAKIMONO_WIKI_CACHE_MAXSIZE` | `16` | In-process extract cache cap. |
+| `MAKIMONO_WIKI_CACHE_MAXSIZE` | `16` | In-process extract cache cap (articles). |
 
 This is still a lab demo, not a production Wikimedia gateway. Do not point
 untrusted traffic at it without tightening `MCP_CORS_ORIGIN` and the fetch
