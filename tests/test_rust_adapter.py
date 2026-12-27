@@ -437,6 +437,26 @@ def test_cli_build_run_and_probe_modes(tmp_path: Path, capsys: pytest.CaptureFix
     assert cli_run["backend"] == "rust_cli"
     assert cli_run["result"]["matches"] == {"beta": [1]}
 
+    # Standard input is read only for "--input -": an idle inherited pipe does not block an op without input.
+    read_end, write_end = os.pipe()
+    try:
+        idle = subprocess.run(
+            [sys.executable, "-m", "makimonolib.rust_adapter", "run", "--mode", "cli", "--cache-dir", str(cache_dir), "--op", "ping"],
+            stdin=read_end, capture_output=True, text=True, timeout=60, cwd=Path(ra.__file__).resolve().parents[1],
+        )
+    finally:
+        os.close(read_end)
+        os.close(write_end)
+    assert idle.returncode == 0, idle.stderr
+    assert json.loads(idle.stdout)["echo"] is None
+    piped = subprocess.run(
+        [sys.executable, "-m", "makimonolib.rust_adapter", "run", "--mode", "cli", "--cache-dir", str(cache_dir),
+         "--op", "ping", "--input", "-"],
+        input='{"echo":"from-stdin"}', capture_output=True, text=True, timeout=60, cwd=Path(ra.__file__).resolve().parents[1],
+    )
+    assert piped.returncode == 0, piped.stderr
+    assert json.loads(piped.stdout)["echo"] == "from-stdin"
+
     # Default probe focuses on 1 & 4 and skips 2 & 3 cdylib compilation.
     assert (
         ra.main(

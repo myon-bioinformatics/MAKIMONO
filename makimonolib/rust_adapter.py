@@ -2368,7 +2368,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run", help="run an operation through Pattern 1 (cli) or Pattern 4 (daemon) with Python fallback")
     p_run.add_argument("--mode", choices=("cli", "daemon"), default="daemon")
     p_run.add_argument("--op", default="ping", help="built-in operation (e.g. ping, fnv1a64, reversible_pack, jsonl_scan, ngram_search, batch)")
-    p_run.add_argument("--input", help="JSON input payload (reads stdin if omitted when stdin is piped)")
+    p_run.add_argument("--input", help="JSON input payload; '-' reads it from stdin (default: no input)")
     p_run.add_argument("--bin", type=Path, dest="bin_path", help="explicit worker executable path")
     p_run.add_argument("--cache-dir", type=Path, help="directory for CaChereCyCle-backed worker cache")
     p_run.add_argument("--no-rustc", action="store_true")
@@ -2416,12 +2416,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         return 0
     if cmd == "run":
-        if args.input is not None:
-            raw_in = args.input
-        elif not sys.stdin.isatty():
-            raw_in = sys.stdin.read()
-        else:
-            raw_in = ""
+        # Standard input is read only when asked for ("-"): an idle inherited pipe must not block an op without input.
+        raw_in = sys.stdin.read() if args.input == "-" else args.input or ""
         try:
             payload = json.loads(raw_in) if raw_in.strip() else None
         except json.JSONDecodeError as exc:
