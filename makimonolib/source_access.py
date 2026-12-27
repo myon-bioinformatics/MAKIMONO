@@ -136,6 +136,10 @@ def default_registry(*, niconico_adapter=None):
     icons = lambda name: lambda **arguments: omakase_icons.read(name, arguments, get_text)
     for name in omakase_icons.READERS:
         registry.register('omakase-icons', name, icons(name), network=True)
+    from . import mermaid                       # 🧜 Mermaid 13.0.0 (MIT): full and Portfolio-limited ESM manifests, offline
+    diagrams = lambda name: lambda **arguments: mermaid.read(name, arguments)
+    for name in mermaid.READERS:
+        registry.register('mermaid', name, diagrams(name))
     from . import railway_lod
     registry.register('railway-lod', 'query', railway_lod.query)
     registry.register('railway-lod', 'graph', railway_lod.graph)
