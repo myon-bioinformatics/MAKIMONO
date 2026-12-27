@@ -119,7 +119,7 @@ separate from these offline controls.
 The [original receipt](experiments/budget-quality/v1-exploratory.json) and
 [provenance](experiments/budget-quality/v1-exploratory-provenance.json) preserve
 80 trials using Qwen2.5-1.5B-Instruct Q4_K_M on native llama.cpp, CPU only,
-two threads, context 4096, temperature 0 and seed 42. Model and runtime revisions,
+two threads, context 4096 tokens, temperature 0 and seed 42. Model and runtime revisions,
 weight SHA-256 and server invocation are in the provenance. The exact pre-typed
 fixture and code are commit `76e66ef5d92f0f4f33b07898a9e8f41360f01c63`;
 its corpus SHA-256 is in the receipt.
@@ -254,7 +254,7 @@ the chat template as in v2. A character-only pass is never substituted for a
 The [final paired receipt](experiments/budget-quality/v3-overhead-paired.json) and
 [provenance](experiments/budget-quality/v3-overhead-provenance.json) use the fixed
 Qwen2.5-1.5B-Instruct Q4_K_M model, verified against the v2 weight SHA-256, CPU
-only, 2 threads, context 4096, temperature 0, seed 42 and 128 output tokens.
+only, 2 threads, context 4096 tokens, temperature 0, seed 42 and 128 output tokens.
 The available llama.cpp revision is `5047748f114564fcf271e6a648f60e2d2eae6264`,
 **different from historical v2**; therefore both before and after were rerun on
 this same runtime. This is a paired comparison, not an exact historical replay.

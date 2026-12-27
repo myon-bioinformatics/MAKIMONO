@@ -49,7 +49,7 @@ The resolved request explicitly records:
 - integer top-k `40`, the default verified in the
   [pinned engine source](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/common/common.h);
 - `max_tokens=128`, `stream=false`, `cache_prompt=false`;
-- CPU-only launch, one thread, one slot, context size 2048, batch size 64;
+- CPU-only launch, one thread, one slot, context size 2048 tokens, batch size 64;
 - exact model/runtime identity, system prompt and prompt version.
 
 `top_k=0.75` is invalid: top-k counts candidate tokens, unlike top-p's fraction.
