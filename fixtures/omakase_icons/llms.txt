@@ -1,0 +1,18 @@
+# Omakase Icons
+
+
+> 297 open-source (MIT) icons. Each is drawn once on a 24px grid and generated in every style: stroke, solid, duotone and twotone, rounded or sharp, at any 
+stroke weight. Smaller sizes automatically get a heavier stroke. Version 1.0.0.
+
+## Icons (name → component)
+
+
+- home → HomeIcon: https://icons.oma-kase.com/icons/home
+
+- search → SearchIcon: https://icons.oma-kase.com/icons/search
+
+- heart → HeartIcon: https://icons.oma-kase.com/icons/heart
+
+- chevron-left → ChevronLeftIcon: https://icons.oma-kase.com/icons/chevron-left
+
+- chevron-right → ChevronRightIcon: https://icons.oma-kase.com/icons/chevron-right

@@ -874,7 +874,7 @@ assert.equal(typeof tone.loaded, 'function');
 
 def check_pixel_art(tmp, tool, output, observe_module):
     """Use upstream colour data and the real sampler helpers without downloading model weights."""
-    import pysaiyanweboo as ui
+    from pswlib import pixel_grid
 
     builder = runpy.run_path(str(BUILDER / "build.py"))
     bundles = {}
@@ -932,13 +932,13 @@ window.receipt = {failures, unchanged:bytes(src).every((v,i) => v === before[i])
     files:[modelFiles('m').weights, encoderFiles('t').tokenizer]};
 """)
     cases = observe_module(output, ("aseprite.mjs", "pixelsprite.mjs"), source, '<canvas width="8" height="4"></canvas>')
-    grid = {"schema": ui.PIXEL_GRID_SCHEMA, "width": 3, "height": 2,
+    grid = {"schema": pixel_grid.PIXEL_GRID_SCHEMA, "width": 3, "height": 2,
             "colors": ["#00000000", "#ff004dff", "#ffffffff", "#29adffff"], "pixels": [[1, 2, 0], [3, 1, 0]]}
     padded = {**grid, "width": 4, "pixels": [[0, *row] for row in grid["pixels"]]}
     for case in cases:
         assert case["failures"] == 5 and case["unchanged"] and case["restored"]
-        assert case["palettes"] == 8 and bytes(case["pixels"]) == ui.pixel_grid_rgba(padded, 2)
-        assert bytes(case["rgba"]) == ui.pixel_grid_rgba(grid)
+        assert case["palettes"] == 8 and bytes(case["pixels"]) == pixel_grid.pixel_grid_rgba(padded, 2)
+        assert bytes(case["rgba"]) == pixel_grid.pixel_grid_rgba(grid)
         assert case["empty"] == "empty" and case["detached"] == "detached_1_2px"
         assert case["edges"] == [1, 1, 1, 1, 0, 1, 1, 1, 1]
         assert case["files"] == ["m/onnx/decoder.f16", "t/tokenizer.json"]

@@ -19,6 +19,8 @@ Niconico ownership transfer stays in PR #108; this slice does not depend on it.
 | `pokeapi / source` | `source` (JSON text or object), optional `url` | The same reader on JSON you already have (browser view-source / raw tab); no network |
 | `freegame3dassets / search` | optional `query`, `kind`, `category`, `tag`, `limit` (1 to 50, default 10), `page` | One GET of the library's asset list; summaries with license and page URL; needs `allow_network=True` |
 | `freegame3dassets / asset` | `kind`, `slug` | One GET of one asset's details: descriptions, measurements, file names, sizes and SHA-256; no file is downloaded; needs `allow_network=True` |
+| `omakase-icons / search` | optional `query`, `limit` (1 to 50, default 10) | One GET of the icon index (`llms.txt`); name/component matches with license and page URL; needs `allow_network=True` |
+| `omakase-icons / icon` | `name`, optional `variant`, `corner` | One GET of one plain SVG; the SVG text with license and source page; needs `allow_network=True` |
 
 Registration is trusted Python code. Unknown provider/operation, duplicate
 registration and invalid argument names are errors. Request JSON contains data,
@@ -87,6 +89,42 @@ can change without notice.
 Tests (`tests/test_freegame3dassets.py`) use only `fixtures/freegame3dassets/*.json`, two small reviewed copies of real API
 answers with the search keywords cut, behind an injected transport and blocked sockets. No asset file (GLB, FBX, PNG) is
 stored in this repository.
+
+## Omakase Icons: MIT icons, index search and one SVG
+
+`omakase-icons / search` and `omakase-icons / icon` read the icon set at https://icons.oma-kase.com
+(297 icons in stroke, solid, duotone and twotone, rounded or sharp). They use only what the site
+documents for programs in https://icons.oma-kase.com/llms.txt (no key, no sign-up, CORS open):
+`search` makes one `GET /llms.txt` and matches icon and component names locally (`query` is a
+substring of either, `limit` is at most 50), and `icon` makes one
+`GET /svg/<variant>/<corner>/<name>.svg`. Both go through the same bounded `fetch_bytes` as PokéAPI
+(15 s, 2 MiB, no redirect), after the arguments are checked, and only with `allow_network=True`.
+
+```python
+from makimonolib.source_access import default_registry
+
+found = default_registry().invoke('omakase-icons', 'search', {'query': 'chevron'}, allow_network=True)
+home = default_registry().invoke('omakase-icons', 'icon', {'name': 'home', 'variant': 'duotone'}, allow_network=True)
+```
+
+Every record carries `license` (`MIT`), `license_url` and a `source_url` (the icon's page). The flat
+icons are MIT, so unlike FreeGame3DAssets above, `icon` returns the drawing itself:
+`omakase-icons-icon/1` is the name, variant, corner, the SVG text and its byte count. `search` gives
+`omakase-icons-search/1`: the query, the match total, and summaries (name, component name such as
+`ChevronLeftIcon`, page and default SVG addresses). Version 1.0.0 (2026-12-24) is the stable
+release: within version 1, icon and component names do not change or disappear without a major
+version, which is what makes name-based lookup here safe to keep.
+
+What is deliberately not read: the 3D pictures. The free 512px coin may be used commercially but
+not resold as an icon pack, and the 2048px pictures need the paid 3D licence, so neither is fetched
+here. The site also runs an MCP server (https://icons.oma-kase.com/mcp: `search_icons`, `get_icon`,
+`get_3d_icon`, `list_icons`, no sign-in) and ships npm packages (`@uv-foundry/icons-core` and
+framework variants) plus Figma and Framer plugins; this provider is the plain-GET route to the same
+set for callers that already speak the source registry, not a wrapper of the MCP server. These terms
+were read on 2026-12-27 and can change without notice.
+
+Tests (`tests/test_omakase_icons.py`) use only `fixtures/omakase_icons/` (a trimmed copy of the index
+and one real SVG), behind an injected transport and blocked sockets.
 
 ## Capture once (explicit local CLI)
 
