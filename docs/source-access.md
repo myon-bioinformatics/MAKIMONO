@@ -21,6 +21,8 @@ Niconico ownership transfer stays in PR #108; this slice does not depend on it.
 | `freegame3dassets / asset` | `kind`, `slug` | One GET of one asset's details: descriptions, measurements, file names, sizes and SHA-256; no file is downloaded; needs `allow_network=True` |
 | `omakase-icons / search` | optional `query`, `limit` (1 to 50, default 10) | One GET of the icon index (`llms.txt`); name/component matches with license and page URL; needs `allow_network=True` |
 | `omakase-icons / icon` | `name`, optional `variant`, `corner` | One GET of one plain SVG; the SVG text with license and source page; needs `allow_network=True` |
+| `mermaid / full` | none | Offline pinned manifest of Mermaid 13.0.0 (all 34 diagram types, SVG + ASCII/text); nothing is downloaded or run |
+| `mermaid / portfolio-esm` | none | Offline pinned manifest of the Portfolio-limited ESM set (`mermaid/slim` + 8 diagram packages); nothing is downloaded or run |
 
 Registration is trusted Python code. Unknown provider/operation, duplicate
 registration and invalid argument names are errors. Request JSON contains data,
@@ -125,6 +127,32 @@ were read on 2026-12-27 and can change without notice.
 
 Tests (`tests/test_omakase_icons.py`) use only `fixtures/omakase_icons/` (a trimmed copy of the index
 and one real SVG), behind an injected transport and blocked sockets.
+
+## Mermaid: full engine and Portfolio-limited ESM, registered as manifests
+
+Mermaid is a diagram renderer, so it is not vendored or run here; the registry holds the
+connection contract a consumer builds from, in the two scopes chosen on 2026-12-27.
+`mermaid / full` pins `mermaid@13.0.0` (MIT, Node >= 20, DOM-free core) with all 34 diagram
+packages, the ESM and CLI entry points, and SVG plus ASCII/text output for every built-in
+diagram type. `mermaid / portfolio-esm` pins the same version through `mermaid/slim` — the
+base that bundles no diagrams — plus only the eight diagram packages Portfolio pages draw
+(flowchart, sequence, class, state, er, gantt, pie, mindmap), ESM and SVG only: no CLI, no
+ASCII/text output, and the other 26 diagram types are listed as excluded. Adding a diagram
+type to the limited set is a deliberate registration change here, not a consumer-side extra.
+
+```python
+from makimonolib.source_access import default_registry
+
+full = default_registry().invoke('mermaid', 'full', {})
+limited = default_registry().invoke('mermaid', 'portfolio-esm', {})
+```
+
+Both records (`mermaid-full/1`, `mermaid-portfolio-esm/1`) carry the exact package pins,
+license and source URLs, and `installed_bytes` measured on the exact 13.0.0 npm tree
+(2026-12-27): about 27.8 MB for `mermaid` + `@mermaid-js/*` (about 37 MB with transitive
+dependencies) against about 5.0 MB for the limited set. Those are installed bytes, not
+bundled output sizes; acquiring and bundling is the consumer's build step (github.io
+Portfolio for the limited set). Tests (`tests/test_mermaid.py`) are offline manifest checks.
 
 ## Capture once (explicit local CLI)
 
