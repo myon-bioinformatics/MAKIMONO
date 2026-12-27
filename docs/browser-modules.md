@@ -20,8 +20,8 @@ export. QOI is an optional flat pixel export, not a way to reconstruct missing d
 
 Build only this recipe: `python -S tools/build/browser-modules/build.py qoi /tmp/qoi --adopt-tool /path/to/js_adopt.py`.
 In a local check with Pillow 13.0.0 as an independent decoder, the London
-dragon at 20×15 preserved every RGBA byte: QOI 222 bytes, optimized indexed
-PNG 222 bytes, and optimized RGBA PNG 339 bytes. A synthetic 128×128
+dragon at 20×15 px preserved every RGBA byte: QOI 222 bytes, optimized indexed
+PNG 222 bytes, and optimized RGBA PNG 339 bytes. A synthetic 128×128 px
 repeating-color case was 16,409 bytes in QOI versus 325 bytes in PNG. These are
 fixture sizes, not general compression or speed guarantees.
 
@@ -1040,7 +1040,7 @@ const {images, size} = await model.generate({vector, n: 1, size: 16, seed: 0});
 ctx.putImageData(new ImageData(model.rgba(images[0]), size, size), 0, 0);
 ```
 
-Sizes are 16, 24 and 32. To colour an existing silhouette, pass a
+Sizes are 16, 24 and 32 px. To colour an existing silhouette, pass a
 `Uint8Array(size * size)` as `mask`, with zero outside the shape.
 The upstream index `-1` is transparent, while index `0` is a colour.
 For PSWB's indexed grid reserve transparent entry zero and shift indices
@@ -1133,7 +1133,7 @@ martinez-polygon-clipping 0.8.1. The build compiles the pinned `canvas.scss`
 and injects that CSS when a document exists. A page constructs `Canvas`,
 appends `html()`, and calls `setup` with a frame whose `data()` resolves to
 `{renderWidth, renderHeight, imageData}` and with object states. The browser
-lane draws one rectangle on a 32×24 frame and checks the box
+lane draws one rectangle on a 32×24 px frame and checks the box
 `[4, 3, 16, 12]`. The same box is then cut out of the frame bitmap with
 `createImageBitmap`, and the cropped pixel is the blue rectangle. Label Studio, labelme, the CVAT server and the 3D canvas
 are separate applications or clients and are not part of this recipe.
@@ -1184,12 +1184,12 @@ The byte/J limits above are example budgets, not defaults. The emitted
 cold npm archive transfer or RAM/VRAM. An energy estimate without a
 hardware and workload basis stays null. The existing Chromium lane
 records cold per-page module imports and small local operations: MIDI
-round trip, a 4×3 Jimp crop plus PNG and JPEG bytes, MusicXML/SVG, two GIF frames with browser-decoded pixels and
+round trip, a 4×3 px Jimp crop plus PNG and JPEG bytes, MusicXML/SVG, two GIF frames with browser-decoded pixels and
 delays, an offline-rendered glass break (no AudioContext or gesture), PCM WAV and (when available) VP8 WebM. The cost receipts and
 `media.browser.json` use that lane; network acquisition, memory, physical
 joules and the RTX 2070 SUPER/M1 devices remain unmeasured. A codec not
 available is recorded as such, not a passed encode. Do not extrapolate a
-tiny fixture to long/HD video. For scale, one 1920×1080 RGBA frame
+tiny fixture to long/HD video. For scale, one 1920×1080 px RGBA frame
 is 8,294,400 bytes before encoding; do not retain every frame at once.
 
 The canonical production roles stay separate:
@@ -1288,7 +1288,7 @@ do not infer metres or substitute it for mesh geometry. An existing
 gallery or image-workshop material preview is another candidate consumer.
 No automatic acquisition from an open page.
 
-Aoi should first compare 256 and 1024 outputs, same-seed repeated
+Aoi should first compare 256 px and 1024 px outputs, same-seed repeated
 runs, different seeds, all four PNG dimensions/bit depths, map validity,
 same-UV close crops, 2×2 tile seams, color-space/normal convention and
 missing/corrupt-map rejection.
@@ -1296,7 +1296,7 @@ Record source revision, Cargo.lock identity, toolchain, parameters,
 hashes, elapsed time and peak RAM; use BTK on the actual selected 3D
 workshop renderer for near/far display and texture disposal. An isolated native CPU witness in [Aoi #624](https://github.com/myon-bioinformatics/Aoi/pull/624)
 built the pinned Rust 1.95.0 source and verified all four same-seed
-256² PNGs byte-for-byte, a different seed, 1024² rebaking, native
+256² px PNGs byte-for-byte, a different seed, 1024² px rebaking, native
 16-bit height bytes, a masked pixel-art preview, and CCCC restoration.
 The candidate records source/build hashes, timing and seam metrics.
 Cross-resolution visual quality and actual browser rendering remain
@@ -1937,7 +1937,7 @@ Pass structured diagram data and a version 2 Story brief or version 1 shot plan.
 No HTML input, source-code extraction, file reads, remote marks or server encoding.
 An opaque-origin sandbox runs each document. Allow srcdoc, inline scripts/styles
 and data images in the host policy. HTTPS or localhost and WebCodecs with VP9
-and Opus are required for the upstream 1920×1080, 60 fps WebM encoder. The
+and Opus are required for the upstream 1920×1080 px, 60 fps WebM encoder. The
 export runs in an isolated copy at the original resolution. Cancel via AbortSignal.
 Long videos may exceed the upstream in-memory limit. Keep inputs bounded.
 
