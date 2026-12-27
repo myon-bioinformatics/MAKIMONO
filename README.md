@@ -120,6 +120,9 @@ public exports and the exact source files needed by each selected provider.
 The recipe identifies required and optional providers. A host-local entry
 uses the host's own checkout, rather than recursively fetching PSWB or pinning
 it to the declaration that PSWB itself consumes.
+Its `graph:` entry says once what the columns are, so the same declaration is
+also a knowledge graph (`python onto.py build render_sources.toon --format turtle`
+in ONTO): which repository provides which function to which recipe.
 
 PSWB reads this definition during source staging and uses its existing
 gh_identity source verification and HTML build. Markdown owns document

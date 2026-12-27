@@ -41,6 +41,11 @@ class RenderSourceDefinitionTests(unittest.TestCase):
                     for item in files:
                         self.assertRegex(item["blob_sha"], r"^[0-9a-f]{40}$")
                         self.assertTrue(all(part not in ("", ".", "..") for part in item["path"].split("/")))
+        # 🕸️ what the columns are to a knowledge graph is written once (ONTO's table_graph reads it), on columns that are there
+        graph = definition["graph"]
+        self.assertEqual({row["table"] for row in graph["nodes"]}, {"providers", "recipes"})
+        for edge in graph["edges"]:
+            self.assertTrue(all(row.get(edge["column"]) for row in definition[edge["table"]].values()), edge)
         self.assertIn("toon_fence_renderer", providers["markdown"]["exports"])
         self.assertTrue({"section", "table", "details"}.issubset(providers["markdown"]["exports"]))
         self.assertEqual(providers["mathml"]["module"], "ironlib.mathml")
