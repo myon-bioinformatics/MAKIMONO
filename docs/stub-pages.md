@@ -209,7 +209,7 @@ BrowserTestKit source as CI for the static server and contrast calculation:
 
 ```bash
 git clone --filter=blob:none https://github.com/myon-bioinformatics/BrowserTestKit .browsertestkit
-git -C .browsertestkit checkout --detach 1af2a9bb099f07c71e02d6865feb8d7a40283198
+git -C .browsertestkit checkout --detach d689baa32a44d89a3c7c69ac1f0b1309a473a86b
 PYTHONPATH=.browsertestkit uv run --locked --extra test --extra browser-test pytest -q tests/test_stub_demo_browser.py
 ```
 
