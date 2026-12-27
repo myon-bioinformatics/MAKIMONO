@@ -1,7 +1,7 @@
 """Read-only source dispatch and explicit local snapshot capture; no MCP dependency."""
 from __future__ import annotations
 
-import argparse, hashlib, inspect, json
+import argparse, hashlib, inspect, json, os
 from datetime import datetime, timezone; from pathlib import Path; from urllib.parse import urlsplit; from urllib.request import build_opener, HTTPRedirectHandler, Request
 
 from .html_snapshot import MAX_BYTES, extract
@@ -140,6 +140,13 @@ def default_registry(*, niconico_adapter=None):
     diagrams = lambda name: lambda **arguments: mermaid.read(name, arguments)
     for name in mermaid.READERS:
         registry.register('mermaid', name, diagrams(name))
+    from . import wolfram                       # 🐺 Wolfram|Alpha: copy-and-open handoff and authored links offline; one GET with the caller's own AppID
+    ask = lambda url: (lambda raw, charset: raw.decode(charset or 'utf-8'))(*fetch_bytes(
+        url, accept='text/plain', content_types={'text/plain'}, label='text'))
+    registry.register('wolfram', 'handoff', lambda **arguments: wolfram.read('handoff', arguments))
+    registry.register('wolfram', 'link', lambda **arguments: wolfram.read('link', arguments))
+    registry.register('wolfram', 'answer', lambda **arguments: wolfram.read(
+        'answer', arguments, ask, os.environ.get('WOLFRAM_APP_ID', '')), network=True)
     from . import railway_lod
     registry.register('railway-lod', 'query', railway_lod.query)
     registry.register('railway-lod', 'graph', railway_lod.graph)
