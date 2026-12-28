@@ -250,6 +250,42 @@ export function encodeQoiRgba(data, width, height, colorspace = 0) {
                       "crunch-glass-license": "0ae09f5706b77535320830609c78494bf96f783c"},
         "output": "crunch-glass.mjs", "native": True,
     },
+    # 🌾 Japanese text to speech: kome-tts's edition with its own readings, one folder of unchanged upstream files (the
+    # module finds its engine, reading model and voice beside itself). Voice "mio" only, in upstream's three sizes. Not
+    # here: its MP3 encoder (web/lamejs, LGPL), the other engines' voices (native/) and its command line, all unneeded.
+    "kome-tts": {
+        "runtime_assets": "WASM engine, reading model and voices in the same folder",
+        "origin": {"source": None, "repository": "satoru-net/kome-tts", "license": "Apache-2.0",
+                   "ref": "a8caeb48177f0e72d567442a244254446580785a"},
+        "files": {"kome-tts": ("standalone/index.js", "assets/kome-tts/index.js"),
+                  "kome-tts-package": ("standalone/package.json", "assets/kome-tts/package.json"),
+                  "kome-tts-yomi": ("standalone/mame-yomi.js", "assets/kome-tts/mame-yomi.js"),
+                  "kome-tts-matmul": ("standalone/matmul.js", "assets/kome-tts/matmul.js"),
+                  "kome-tts-wasm": ("standalone/kome.wasm", "assets/kome-tts/kome.wasm"),
+                  "kome-tts-yomi-model": ("standalone/mame-yomi.lzma", "assets/kome-tts/mame-yomi.lzma"),
+                  "kome-tts-words": ("standalone/words.lzma", "assets/kome-tts/words.lzma"),
+                  "kome-tts-voice-min": ("standalone/voice-16kb.lzma", "assets/kome-tts/voice-16kb.lzma"),
+                  "kome-tts-voice-30k": ("voice/micro/voice-30kb.lzma", "assets/kome-tts/voice-30kb.lzma"),
+                  "kome-tts-voice-full": ("ios/App/Data/voice.lzma", "assets/kome-tts/voice.lzma"),
+                  "kome-tts-license": ("LICENSE", "assets/kome-tts/LICENSE"),
+                  "kome-tts-notice": ("NOTICE", "assets/kome-tts/NOTICE"),
+                  "kome-tts-ipadic": ("standalone/LICENSE-ipadic.txt", "assets/kome-tts/LICENSE-ipadic.txt")},
+        "notices": ("kome-tts-notice", "kome-tts-ipadic"),
+        "git_blobs": {"kome-tts": "e9c9f625d451a9538fc550718349b46dd6f2ff16",
+                      "kome-tts-package": "3d623b81dab5140d0172eb2af202c619144bcce3",
+                      "kome-tts-yomi": "0761beb5c6d76c1b87fd204bb2f2c1ac53033bec",
+                      "kome-tts-matmul": "826a665fbf30bf7fe61e80f2dd9d1820a1a2cfd6",
+                      "kome-tts-wasm": "1a73162691ee9501d6c22f3d884a07369833a405",
+                      "kome-tts-yomi-model": "2c119e5f90edd48e42fd1855e544a0535a16c0e6",
+                      "kome-tts-words": "41f4883a81a38363419fb97d61b1d2d83cfb5e86",
+                      "kome-tts-voice-min": "043de9f7efdd82266d82f9d33da36df872c5fd08",
+                      "kome-tts-voice-30k": "b6dca9d5ff06c683d2035d03b1d1f317baef38a8",
+                      "kome-tts-voice-full": "5400d8682606616161396f896f15c2b70810ff44",
+                      "kome-tts-license": "fab50a2d6aa844bab4a365d8e9540b9d5c09ab91",
+                      "kome-tts-notice": "23513870b555be8abd89324dfb404709682d0367",
+                      "kome-tts-ipadic": "40d27d328773e9db27cf5215d6e36b40c5b8f87d"},
+        "output": "kome-tts", "folder": True,
+    },
     # CPU garment contours. The upstream file is a classic script; the entry only adds exports.
     "threadfit-patterns": {
         "origin": {"source": None, "repository": "ycwdjb599-hub/ThreadFit", "license": "MIT",
@@ -2190,7 +2226,7 @@ def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joul
                                         if native and "scope" in native else
                                         "Registered native provider; separate execution"
                                         if native else "No registered browser-module recipe")
-    elif provider and provider.get("folder"):
+    elif provider and provider.get("folder") and not provider.get("runtime_assets"):
         route, note = "asset-only", "Separate asset folder, not a standalone ESM"
     elif provider and provider.get("external_execution"):
         route, note = "esm-job-only", provider["external_execution"]

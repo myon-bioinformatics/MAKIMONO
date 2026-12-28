@@ -8,6 +8,7 @@ from time import perf_counter
 import pytest
 from makimonolib.browser_entry import JSExpr, await_, entry_module, js, new
 from makimonolib.esm import call_node
+from makimonolib.kome_tts import VOICES as KOME_VOICES, japanese_speech_wav, save_japanese_speech
 from makimonolib.model_prepare import prepare_model_file
 from makimonolib.vendor_support import load_cli_args
 
@@ -264,7 +265,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass",
+                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass", "kome-tts",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -302,6 +303,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("gifenc", "add", "MIT"),
     ("qoi", "add", "MIT"),
     ("crunch-glass", "add", "MIT"),
+    ("kome-tts", "add", "Apache-2.0"),
     ("threadfit-patterns", "add", "MIT"),
     ("threadfit-cut", "add", "MIT"),
     ("humanoit-mesh", "add", "MIT"),
@@ -1259,6 +1261,76 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
     (output / "shiki.browser.json").write_text(json.dumps({
         "schema": "makimono-shiki-browser/1", "bundle_sha256": receipt["bundle"]["sha256"],
         "cases": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(("text", "options"), [
+    ("", {}), (" \n", {}), (None, {}), ("あ", {"voice": "yamato"}), ("あ", {"reading": ""}),
+    ("あ", {"speed": 0.2}), ("あ", {"speed": 4.1}), ("あ", {"speed": float("nan")}), ("あ", {"speed": True}),
+])
+def test_japanese_speech_refuses_bad_arguments_before_node(text, options, tmp_path):
+    with pytest.raises(ValueError):
+        japanese_speech_wav(text, tmp_path / "missing", **options)
+
+
+def test_japanese_speech(tmp_path, observe_module):
+    """🌾 kome-tts speaks for real from exactly the delivered files, in Node through Python and in Chromium."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    provider = builder["ADOPTED"]["kome-tts"]
+    adopt, output = tmp_path / "adopt", tmp_path / "日本語 site"
+    builder["prepare_adopted"]("kome-tts", adopt, tool)
+    receipt = builder["build_adopted"]("kome-tts", output, adopt, tool)
+    assert builder["build_adopted"]("kome-tts", tmp_path / "repeat", adopt, tool) == receipt
+    folder = output / "kome-tts"
+    assert {path.name for path in folder.iterdir()} == set(receipt["files"]) == {
+        Path(row[1]).name for key, row in provider["files"].items() if key != "kome-tts-license"}
+    license_text = (output / "kome-tts.LICENSE.txt").read_text(encoding="utf-8")
+    for notice in ("Apache License", "unofficial derivative", "Nara Institute of Science and Technology"):
+        assert notice in license_text
+    assert builder["summoning_plan"]("kome-tts", output)["route"] == "esm-plus-assets"
+
+    def sound(data):
+        with wave.open(io.BytesIO(data)) as audio:
+            assert (audio.getframerate(), audio.getsampwidth(), audio.getnchannels()) == (24000, 2, 1)
+            assert len(data) == 44 + 2 * audio.getnframes()
+            samples = memoryview(audio.readframes(audio.getnframes())).cast("h")
+        assert max(map(abs, samples)) > 3000, "silent"
+        return len(samples) / 24000
+
+    number = random.randint(1, 10 ** 8)
+    texts = {"short": "今日のお米は、とてもおいしい。", "long": "今日はいい天気ですね。" * 20,
+             "symbols": f"{number}円（税込）で、-3.5℃、100%！？", "lines": "\n改行\nあり\n", "latin": "TTS test"}
+    spoken = {name: japanese_speech_wav(text, folder) for name, text in texts.items()}
+    seconds = {name: sound(data) for name, data in spoken.items()}
+    assert 1 < seconds["short"] < 6 and seconds["long"] > 20, (number, seconds)
+    assert japanese_speech_wav(texts["short"], folder) == spoken["short"]          # another process, the same bytes
+    assert len({japanese_speech_wav(texts["short"], folder, voice=voice) for voice in KOME_VOICES}) == 3
+    assert sound(japanese_speech_wav(texts["short"], folder, speed=2)) < seconds["short"] < sound(
+        japanese_speech_wav(texts["short"], folder, speed=.5))
+    for text in ("…🌾", "한국어", "ー", "漢字" * 300):
+        with pytest.raises(ValueError, match="cannot read this text"):
+            japanese_speech_wav(text, folder)
+    corrected = save_japanese_speech("東雲さんです。", folder, tmp_path / "声.wav", reading="シノノメサンデ'ス")
+    assert corrected["readings"] == ["シノノメサンデ'ス"] and corrected == json.loads(json.dumps(corrected))
+    assert sound((tmp_path / "声.wav").read_bytes()) == pytest.approx(corrected["seconds"])
+
+    names = tuple("kome-tts/" + name for name in receipt["files"])
+    cases = observe_module(output, names, entry_module({"./kome-tts/index.js": ("load", "wav")}, """
+const kome = await load();
+const engine = await (await fetch('./kome-tts/kome.wasm')).arrayBuffer();
+const bytes = await crypto.subtle.digest('SHA-256', wav(kome.speak(input)));
+window.receipt = {sha256: new Uint8Array(bytes).toHex(), imports: WebAssembly.Module.imports(new WebAssembly.Module(engine)).length};
+""", data=texts["short"]), "<main>kome-tts</main>", secure=True)
+    assert len(cases) == 4
+    for case in cases:      # the engine imports nothing, so it reaches neither network nor files; Node's WAV, byte for byte
+        assert case["imports"] == 0 and case["sha256"] == hashlib.sha256(spoken["short"]).hexdigest()
+    evidence = ROOT / "test-results/browser-modules/kome-tts"
+    evidence.mkdir(parents=True, exist_ok=True)
+    (evidence / "speech.json").write_text(json.dumps({
+        "schema": "makimono-kome-tts-speech/1", "files": receipt["files"], "seconds": seconds, "number": number,
+        "browser": cases}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def test_sculta_native_module(tmp_path, observe_module):
