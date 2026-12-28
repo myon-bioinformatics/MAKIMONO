@@ -1,6 +1,6 @@
 schema: makimono-robotics-source/1
 policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
-providers[20]:
+providers[21]:
   - key: robotics-kicad
     repository: KiCad/kicad-source-mirror
     stage: build
@@ -290,3 +290,19 @@ providers[20]:
       "src/lerobot/datasets/utils.py": fe67c7efd53666ee4e0255b83e70f5f1e137b397
     note: "Only timestamp offset and chunk index arithmetic; full module imports Torch and Hub utilities, no data/models/training/download"
     verification: "isolated exact function bodies: 3 checks incl chunk rollover; no package import"
+  - key: robotics-warp
+    repository: NVIDIA/warp
+    stage: learn
+    commit: 39433fae3470d30b0de570652ebedbf2595583b2
+    code_license: Apache-2.0 selected source files; separate runtime notices
+    scope: cpu-logic-candidate
+    selected_logic[3]: vector dot/cross/normalization,unit-quaternion axis-angle and rotation,clamped 2D wave stencil and double-buffer update
+    selected_files[3]: warp/native/vec.h,warp/native/quat.h,warp/examples/core/example_wave.py
+    files:
+      LICENSE.md: 9663cb93274dc1ea7b50262345cc4f2a1fd337ff
+      README.md: d3627dbf5fb96add3633366676feae8127911707
+      "warp/native/vec.h": 1e188515476aa89e71cc3dda58114e156fae961e
+      "warp/native/quat.h": ac08066ae9c624f6e5f22862b9671089391cca4b
+      "warp/examples/core/example_wave.py": d2ac25a14a00da133496d96af0e260b95e9f325b
+    note: "CPU numerical reference for existing SSIS/FFSS and graphics; native headers source-read only; unit axis/quaternion required. No Warp native runtime, CUDA, model, renderer or additional dependency adopted."
+    verification: "Four isolated original Python wave-body assertions on stdlib CPU with decorators and annotations removed and clamp/tid shim: constant field, centered impulse, corner Laplacian, boundary sample. Native JIT and header execution unverified."

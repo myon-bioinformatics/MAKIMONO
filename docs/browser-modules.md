@@ -1340,12 +1340,11 @@ For example, inspect the Unitree MuJoCo scene source identity with
 The same plan contract covers the remaining fifteen entries.
 
 
-## CPU-only selected robotics logic (20 source references)
+## CPU-only selected robotics logic (20 source references and Warp)
 
 The [single TOON source catalog](../tools/build/browser-modules/robotics-sources.toon)
-records the five stages (build, boot, see, move, learn) and all twenty source
-identities, pinned file blobs, selected logic, license limits and verification
-scope. These are native/reference plans, not browser recipes or executable
+records the five stages (build, boot, see, move, learn) and the twenty original source identities plus Warp, with pinned file blobs,
+selected logic, license limits and verification scope. These are native/reference plans, not browser recipes or executable
 installations. No model weights, training, GPU runtime, device setup or
 physical control are adopted. A restricted or unreviewed provider can remain
 as provenance without its code being adopted. In particular, a repository
@@ -1364,8 +1363,10 @@ isolated-function verification scope. The catalog is the canonical definition;
 no copied license, source code, model or assets are shipped here. Aoi can
 evaluate rights-cleared, CPU-only functions against existing SSIS/FFSS,
 DRAgoWing, ONTO and other canonical computation/visualization providers
-before any implementation or dependency change. The separate older browser
-ESM decisions below remain unchanged: a source reference does not make a
+before any implementation or dependency change. The additional Warp entry
+identifies generic vector/quaternion headers and the 2D wave-stencil function. Four isolated CPU wave-body checks passed,
+without importing or compiling the Warp runtime.
+The separate older browser ESM decisions below remain unchanged: a source reference does not make a
 native runtime a browser recipe.
 
 ## Quadruped video-to-motion (research reference)
@@ -1999,3 +2000,26 @@ entry="renderImpact", args=[diagram, cases] and module="./archify-viewer.mjs".
 The optional final argument selects a
 resource by ID. Choose a case and press Play inside Story. Changing the selection
 discards the previous frame. No audit data is sent to a hosted service.
+
+## Handcraft: reusable hand animation source
+
+[Handcraft](https://github.com/kevintngo/handcraft/tree/af2c578e6489afe88bf5dcc092a5da5cac11be68)
+is registered in the [source TOON](../tools/build/browser-modules/handcraft-source.toon).
+Its catalog has 64 motions sampled at 60 fps, each with left/right finger and
+separate optional wrist tracks. The pinned GLB holds 256 rotation clips.
+Use the existing read-only plan:
+
+```sh
+python -S tools/build/browser-modules/build.py handcraft /tmp/assets --plan
+```
+
+The upstream GLB functions use built-in JavaScript APIs; independent local
+Node 24 playback-data extraction and packing covered all 2,048 tracks and
+367,104 sampled quaternions with identical track values after round-trip.
+Finger-only clips target 15 finger joints per side, excluding the arm/wrist.
+All six upstream CPU library tests passed with the upstream Three.js
+dependency in an isolated clone, including joint name/roll mapping, static
+intermediate nodes, schedule retargeting, bad inputs and identical 505-frame
+JS/Python composition. External character rigs, browser rendering, Blender
+and Unreal were not executed. The root MIT license and Three.js notice are separately pinned;
+no asset or runtime is imported by this plan.

@@ -1,0 +1,36 @@
+schema: makimono-handcraft-source/1
+policy: "Selected CPU animation data and pure GLB logic only. No automatic acquisition, AI inference, training, hardware or GPU runtime. No asset import into MAKIMONO."
+providers[1]:
+  - key: handcraft
+    repository: kevintngo/handcraft
+    commit: af2c578e6489afe88bf5dcc092a5da5cac11be68
+    code_license: MIT
+    asset_license: "Root MIT; no separate license found in pinned tree. Three.js MIT notice retained separately."
+    scope: cpu-logic-candidate
+    selected_logic[3]: "GLB unpack/readTrack/motions/pack","finger-only joint mask","local quaternion retarget and fit"
+    selected_files[6]: retarget/glb.js,retarget/adapter.js,retarget/fit.js,library/catalog.json,library/bindings.json,library/hands.glb
+    files:
+      LICENSE: cd82f4527096ee0bc2d3cc7b4ab2a648e86404ae
+      NOTICE: 9a583c0f60b0a507c09df6129eafe29c55e2ebec
+      README.md: 14f2fff1df3a772c2f1e7df436914a1974201e0e
+      package.json: 62c73322dcd566bf6cb2c76f3570778d5b34a474
+      "library/bindings.json": 91a869cc1fb174a70a3c1e5ea907d515ce50bb3b
+      "library/catalog.json": eb1888908b255a56e6df036472005468b5ffcb19
+      "library/hands.glb": fd656368a4281c9d2240cb136e260bca3b71a00f
+      "library/neutral.glb": 021b992f6d4a78d7954fe5c4622b830964de4cd3
+      "library/objects.json": 8641b13d4ae78fdb7c2b4ac00afa09ace1a6b7bd
+      "library/interactions.md": 73314f5f140bbef871584a876f03fe9200185ce2
+      "retarget/adapter.js": 325dff11a2ffa3bb33f45523bf289f29e57911d0
+      "retarget/fit.js": 00438eabb411d8032ce0407a354d524f6f431bc9
+      "retarget/glb.js": 4722eeabf2fe77ca185659919fb383fdf8cb7847
+      "tests/library.test.mjs": e474d0ba854e64319119f353f7ccc914e5b21e22
+    demo: https://kevintngo.github.io/handcraft/
+    animation_count: 64
+    sample_rate: 60
+    sides[2]: l,r
+    rotation_clip_count: 256
+    finger_tracks_per_side: 15
+    optional_wrist_tracks_per_side: 1
+    dependency: "retarget/glb.js uses built-in JavaScript APIs; adapter/fit require three 0.187.0. No dependency added."
+    verification: "CPU Node 24 upstream GLB read/pack and exact round-trip of all 2048 tracks and 367104 quaternion samples; 6 upstream CPU library tests also passed with upstream three 0.187.0 including arbitrary joint names and roll, schedule mapping, bad inputs and 505-frame JS/Python composition. Browser rendering, Blender and Unreal not executed."
+    note: "Finger-only tracks preserve arm and wrist channels by omission, not a claim of fit on arbitrary rigs. Baked interaction motion is not measured physiology or live physics."

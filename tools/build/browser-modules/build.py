@@ -2010,25 +2010,29 @@ _QUADRUPED_PROVIDERS = {
 }
 
 
-def _robotics_provider(name):
-    """Read the CPU-source scroll through the existing locked TOON provider; never acquire it."""
-    if not name.startswith("robotics-"):
+def _source_provider(name):
+    """Read selected source scrolls through the existing locked TOON provider; never acquire them."""
+    if name == "handcraft":
+        catalog, schema = "handcraft-source.toon", "makimono-handcraft-source/1"
+    elif name.startswith("robotics-"):
+        catalog, schema = "robotics-sources.toon", "makimono-robotics-source/1"
+    else:
         return None
     read = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["json_structure"]()
-    definition = read.parse_toon((HERE / "robotics-sources.toon").read_bytes())
-    if definition.get("schema") != "makimono-robotics-source/1":
-        raise ValueError("unexpected robotics source catalog schema")
+    definition = read.parse_toon((HERE / catalog).read_bytes())
+    if definition.get("schema") != schema:
+        raise ValueError("unexpected source catalog schema")
     rows = definition["providers"]
     by_key = {row["key"]: row for row in rows}
     if len(by_key) != len(rows):
-        raise ValueError("duplicate robotics provider key")
+        raise ValueError("duplicate source provider key")
     row = by_key.get(name)
     if row is None:
         return None
     if (not re.fullmatch(r"[0-9a-f]{40}", row["commit"])
             or not all(re.fullmatch(r"[0-9a-f]{40}", blob) for blob in row["files"].values())
             or not set(row["selected_files"]) <= row["files"].keys()):
-        raise ValueError("invalid robotics source identity")
+        raise ValueError("invalid source identity")
     selected = {key: value for key, value in row.items() if key != "key"}
     return {**selected, "policy": definition["policy"],
             "automatic_acquisition": False, "execution_verified": False}
@@ -2158,7 +2162,7 @@ def native_provider(name):
             "checkpoint_policy": "explicit local rights-cleared checkpoint; disable hub fallback",
             "automatic_acquisition": False,
         }
-    return _robotics_provider(name)
+    return _source_provider(name)
 
 
 def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joules=None, estimate_basis=None):

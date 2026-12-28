@@ -45,10 +45,10 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
     expected = {"kicad", "freecad", "odrive", "platformio", "zephyr", "esp-idf", "micro-ros",
                 "ros2-control", "librealsense", "opencv", "ultralytics", "open3d",
                 "ros2", "nav2", "moveit2", "px4", "mujoco", "isaaclab", "genesis", "lerobot"}
-    assert {r["key"] for r in rows} == {"robotics-" + name for name in expected}
-    assert len(rows) == len(expected)
+    assert {r["key"] for r in rows} == {"robotics-" + name for name in expected} | {"robotics-warp"}
+    assert len(rows) == len(expected) + 1
     assert {s: sum(r["stage"] == s for r in rows) for s in ("build", "boot", "see", "move", "learn")} == {
-        "build": 4, "boot": 4, "see": 4, "move": 4, "learn": 4}
+        "build": 4, "boot": 4, "see": 4, "move": 4, "learn": 5}
     out = tmp_path / "not-built"
     plan = module["summoning_plan"]
     for row in rows:
@@ -65,7 +65,27 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
     assert plan("robotics-ultralytics", out)["native_provider"]["scope"] == "license-review-reference"
     assert plan("robotics-isaaclab", out)["native_provider"]["selected_logic"] == [
         "to_camel_case", "to_snake_case", "string_to_slice"]
+    warp = plan("robotics-warp", out)["native_provider"]
+    assert warp["repository"] == "NVIDIA/warp" and warp["scope"] == "cpu-logic-candidate"
+    assert warp["selected_files"] == ["warp/native/vec.h", "warp/native/quat.h", "warp/examples/core/example_wave.py"]
     assert "native_provider" not in plan("robotics-unknown", out)
+    assert not out.exists()
+
+
+def test_handcraft_cpu_source_plan_is_read_only(tmp_path):
+    from makimonolib.vendor_support import json_structure
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    row = json_structure().parse_toon((BUILDER / "handcraft-source.toon").read_bytes())["providers"][0]
+    out = tmp_path / "not-built"
+    result = module["summoning_plan"]("handcraft", out)
+    native = result["native_provider"]
+    assert result["route"] == "no-esm-recipe" and result["artifact"] is None
+    assert native["automatic_acquisition"] is native["execution_verified"] is False
+    assert native["files"] == row["files"] and native["selected_files"] == row["selected_files"]
+    assert native["sample_rate"] == 60 and native["animation_count"] == 64
+    assert native["rotation_clip_count"] == 256
+    assert native["finger_tracks_per_side"] == 15 and native["optional_wrist_tracks_per_side"] == 1
+    assert native["code_license"] == "MIT"
     assert not out.exists()
 
 
