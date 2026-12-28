@@ -1284,7 +1284,19 @@ R), and a sign no sound is known for is refused. Where the engine already reads 
 the engine knows for it.
 
 From Node, `py_launch.cjs` calls the same function: `call("makimono.py", "save_japanese_speech", [text, folder, "out.wav"])`.
-A page imports `./kome-tts/index.js` itself (`load`, `wav`); the lane requires Chromium's WAV to equal Node's byte for byte.
+
+**🔊 On a page**, `voice_module()` is the same code as one ES module: serve its text beside the two folders, import it and call
+`speak(paragraphs, {skip: true})`, which gives `{wav, seconds, readings, skipped}` or `{refused}`. A paragraph is a list of
+`[words, reading or null]`, which the page's own `<ruby>` already holds. Nothing is fetched before the first call: kome-tts then,
+and mame-tts (the same voice) only for a paragraph with a pronunciation. `skip` leaves out a sentence that cannot be read. An engine
+that did not load rejects, and is tried again on the next call.
+
+```python
+from makimono import voice_module
+Path("site/voice.mjs").write_text(voice_module(kome="./kome-tts/", mame="./mame-tts/"), encoding="utf-8")
+```
+
+A page can also import `./kome-tts/index.js` itself (`load`, `wav`); the lane requires Chromium's WAV to equal Node's byte for byte.
 One call starts one Node process: on a 4-core 2.6 GHz x86-64 Linux container with Node 26.15.1, 2.7 s of speech took 0.27 s and
 127 s took 2.9 s (median of 7 calls). Emoji are skipped, `①②③` is read as 123, and names and homographs can be misread; upstream
 reports 79.6% of the JSUT sentences read without a mistake. Nobody has judged the sound here.
