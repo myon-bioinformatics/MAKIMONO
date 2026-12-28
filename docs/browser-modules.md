@@ -2149,6 +2149,22 @@ python -S tools/build/browser-modules/build.py metrabs /tmp/assets --plan
 python -S tools/build/browser-modules/build.py metrabs-cameralib /tmp/assets --plan
 ```
 
+### ActionMeshV2 motion and identity research reference
+
+[ActionMeshV2](https://github.com/facebookresearch/actionmeshv2/tree/faa3d3c092b989f65af71afe911b18751c54abd8)
+is a restricted noncommercial FAIR research source; its [paper](https://arxiv.org/abs/2612.29558)
+and official model card are linked in the pose TOON. The published format
+separates identity and pose and describes 128 deformation nodes, time-indexed
+positions and relative rotations, and GLB skin/morph export options. Its
+benchmark times are author-reported, not verified here. No selected code,
+weights, generated data, model, runtime, media or inference are acquired or
+adopted. Independent licensed geometry, animation and GLB providers can
+address the generic standards without copying this restricted implementation.
+
+```sh
+python -S tools/build/browser-modules/build.py pose-actionmesh-v2 /tmp/assets --plan
+```
+
 ### Character asset catalog design reference
 
 [SleepyZone Character Lab](https://github.com/sleepy-zone/sleepy-character-lab/tree/447b5132a03a0c4f7ee5bcda67415b244e775be0)
