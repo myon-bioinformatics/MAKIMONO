@@ -32,7 +32,7 @@ from makimonolib.stub_front import (
     PAGES_HASH_JS_SOURCE, PAGES_PIXIV_JS_NAME, PAGES_PIXIV_JS_SOURCE, PAGES_WIKI_BROWSER_NOTE, PAGES_WIKI_JS_NAME,
     PAGES_WIKI_JS_SOURCE, PAGES_WIKI_SERVE, PIXIV_LOCAL_SERVE, SOURCE_JS_NAME, STUB_DEMO_DATA_NAME, STUB_DEMO_JS_NAME, STUB_DEMO_JS_SOURCE,
     StubState, TERMINAL_CSS_NAME, TERMINAL_CSS_SOURCE, _assistant_html, classify_prompt, collect_revision, load_corpus,
-    load_pysaiyanweboo, lookup_heading, main, make_handler, parse_sections, pixiv_page_response, pokemon_spec,
+    lookup_heading, main, make_handler, parse_sections, pixiv_page_response, pokemon_spec,
     render_rows, render_wiki_page, reply, write_pages, write_stub_demo_page,
 )
 
@@ -316,7 +316,7 @@ def test_single_css_contract_across_pages_wiki_and_pixiv(tmp_path: Path) -> None
 
     No PySaiyanWeBoo CDN chain anywhere in these three rendered surfaces (the
     look comes from the committed ``terminal.css``, generated from
-    ``pysaiyanweboo.core_css("terminal")``), every page opts into that theme, and
+    ``pswlib.theme.core_css("terminal")``), every page opts into that theme, and
     exactly one ``terminal.css`` link per page (the inlined vendor markdown
     stylesheet is a separate, content-scoped concern and is not "the CSS chain").
     """
@@ -942,17 +942,17 @@ def test_stub_demo_js_is_valid_javascript() -> None:
 
 
 def test_terminal_css_is_generated_from_pysaiyanweboo() -> None:
-    """The committed stylesheet is scripts/build_terminal_css.py's output (pysaiyanweboo.core_css("terminal") + lab rules)."""
+    """The committed stylesheet is scripts/build_terminal_css.py's output (pswlib.theme.core_css("terminal") + lab rules)."""
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("build_terminal_css", ROOT / "scripts" / "build_terminal_css.py")
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
-    import pysaiyanweboo
+    from pswlib import bundles
     assert module.TARGET == TERMINAL_CSS_SOURCE
     text = TERMINAL_CSS_SOURCE.read_text(encoding="utf-8")
-    assert pysaiyanweboo.check_bundle(TERMINAL_CSS_SOURCE, **module.bundle_options()) == []
+    assert bundles.check_bundle(TERMINAL_CSS_SOURCE, **module.bundle_options()) == []
     assert text.startswith("/* pswb-bundle/1 commit=")
     assert "/* css/themes/terminal.css */" in text and 'body[data-ui-theme="terminal"]' in text and ".term-workspace{" in text
     assert "cdn.jsdelivr.net" not in text
@@ -972,12 +972,13 @@ def test_write_pages_has_pokemon_tab_after_wiki_and_pixiv_and_ships_the_shared_s
     assert nav == sorted(nav)
     assert 'href="#pokemon"' in html and 'data-testid="pages-nav-pokemon"' in html
     assert 'id="pokemon" data-pages-view="pokemon" data-testid="pages-pokemon" hidden' in html
-    pswb = load_pysaiyanweboo()
-    from pswlib import doors
+    import hashlib
+    from pswlib import doors, sources
     assert doors.source_panel_html(pokemon_spec()) in html                      # the panel is the shared one, built from the lab's spec
-    assert f'src="{SOURCE_JS_NAME}?v=' in html
-    assert (out / SOURCE_JS_NAME).read_text(encoding="utf-8") == pswb.js_source("source.js")
-    assert pswb.css_source("source.css") in html
+    version = hashlib.sha256((out / SOURCE_JS_NAME).read_bytes()).hexdigest()[:10]
+    assert f'src="{SOURCE_JS_NAME}?v={version}"' in html
+    assert (out / SOURCE_JS_NAME).read_text(encoding="utf-8") == sources.js_source("source.js")
+    assert sources.css_source("source.css") in html
     assert not (out / "pages-pokemon.js").exists()                                  # no lab-owned panel script any more
 
 

@@ -3,7 +3,7 @@ import os, shutil, sys, tempfile
 from pathlib import Path
 
 import pytest
-import pysaiyanweboo as ui
+from pswlib import sources
 from makimonolib.pyodide import python_room_source
 from makimonolib.vendor_support import load_cli_args
 
@@ -18,7 +18,7 @@ def node_js(source: str):
     with tempfile.TemporaryDirectory(prefix="makimono-pyodide-") as directory:
         target = Path(directory)
         (target / "js").mkdir()
-        (target / "js/async-task.js").write_text(ui.js_source("async-task.js"), encoding="utf-8")
+        (target / "js/async-task.js").write_text(sources.js_source("async-task.js"), encoding="utf-8")
         (target / "js/pyodide.js").write_text(
             'import {workerClient} from "./async-task.js";\n' + python_room_source(), encoding="utf-8")
         script = target / "check.mjs"
