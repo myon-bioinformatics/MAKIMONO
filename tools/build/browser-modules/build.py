@@ -2062,6 +2062,8 @@ def _source_provider(name):
         catalog, schema = "pose-sources.toon", "makimono-pose-source/1"
     elif name.startswith("stewart-"):
         catalog, schema = "stewart-sources.toon", "makimono-stewart-source/1"
+    elif name.startswith("speech-"):
+        catalog, schema = "speech-sources.toon", "makimono-speech-source/1"
     else:
         return None
     read = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["json_structure"]()
