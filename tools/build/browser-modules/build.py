@@ -2010,6 +2010,30 @@ _QUADRUPED_PROVIDERS = {
 }
 
 
+def _robotics_provider(name):
+    """Read the CPU-source scroll through the existing locked TOON provider; never acquire it."""
+    if not name.startswith("robotics-"):
+        return None
+    read = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["json_structure"]()
+    definition = read.parse_toon((HERE / "robotics-sources.toon").read_bytes())
+    if definition.get("schema") != "makimono-robotics-source/1":
+        raise ValueError("unexpected robotics source catalog schema")
+    rows = definition["providers"]
+    by_key = {row["key"]: row for row in rows}
+    if len(by_key) != len(rows):
+        raise ValueError("duplicate robotics provider key")
+    row = by_key.get(name)
+    if row is None:
+        return None
+    if (not re.fullmatch(r"[0-9a-f]{40}", row["commit"])
+            or not all(re.fullmatch(r"[0-9a-f]{40}", blob) for blob in row["files"].values())
+            or not set(row["selected_files"]) <= row["files"].keys()):
+        raise ValueError("invalid robotics source identity")
+    selected = {key: value for key, value in row.items() if key != "key"}
+    return {**selected, "policy": definition["policy"],
+            "automatic_acquisition": False, "execution_verified": False}
+
+
 def native_provider(name):
     """Identify opt-in native providers without importing or acquiring them."""
     if name in _QUADRUPED_PROVIDERS:
@@ -2134,7 +2158,7 @@ def native_provider(name):
             "checkpoint_policy": "explicit local rights-cleared checkpoint; disable hub fallback",
             "automatic_acquisition": False,
         }
-    return None
+    return _robotics_provider(name)
 
 
 def summoning_plan(name, out, *, max_bytes=None, max_joules=None, estimated_joules=None, estimate_basis=None):

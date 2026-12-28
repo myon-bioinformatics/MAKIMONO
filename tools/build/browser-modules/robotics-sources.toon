@@ -1,0 +1,292 @@
+schema: makimono-robotics-source/1
+policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
+providers[20]:
+  - key: robotics-kicad
+    repository: KiCad/kicad-source-mirror
+    stage: build
+    commit: ae9df04a28516e5747eea3820927eaa77535ae36
+    code_license: GPL-3.0 root; selected headers GPL-2.0-or-later
+    scope: license-review-reference
+    selected_logic[2]: VECTOR2,SHAPE_RECT
+    selected_files[2]: libs/kimath/include/math/vector2d.h,libs/kimath/include/geometry/shape_rect.h
+    files:
+      LICENSE: f288702d2fa16d3cdf0035b15a9fcbc552cd88e7
+      README.md: 52150e7f0fbc6ad7bd63baa192c41ad364d040f8
+      "libs/kimath/include/math/vector2d.h": 6ca73bdd178dd7b0ed6789c57ff5ce51c88512ed
+      "libs/kimath/include/geometry/shape_rect.h": 80c1343b7729c7b0d6c042a1097bb1d285eb6264
+    note: CPU geometry concept reference; no EDA or GPL code vendoring
+    verification: source-read
+  - key: robotics-freecad
+    repository: FreeCAD/FreeCAD
+    stage: build
+    commit: 1b709401ec49c24beb05afe68b859e318f811332
+    code_license: LGPL-2.1-or-later selected files
+    scope: cpu-logic-candidate
+    selected_logic[3]: Vector3d,Matrix4D,BoundBox3
+    selected_files[3]: src/Base/Vector3D.h,src/Base/Matrix.h,src/Base/BoundBox.h
+    files:
+      LICENSE: bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4
+      README.md: 243cb03cb769c40080537fa4ca316283f1293849
+      "src/Base/Vector3D.h": 1580f2de83184b622d74a9755cb2d56eee6b23e5
+      "src/Base/Matrix.h": 73a1a0f5b8ebd9e360c9e23def4974c87278f4a6
+      "src/Base/BoundBox.h": 3222f92d562d41ad882200d7fbdab65107b736fb
+    note: Geometry and bounding-box APIs only; link/redistribution terms and native dependencies require review
+    verification: source-read
+  - key: robotics-odrive
+    repository: odriverobotics/ODrive
+    stage: build
+    commit: 3a2e4dd1bfbda9e4c534d5c7d8428a99c361e783
+    code_license: MIT root (legacy public repository)
+    scope: reference-only
+    selected_logic: []
+    selected_files: []
+    files:
+      LICENSE.md: 977309e4759b04a3bb6460c86670c00404d855d0
+      README.md: 17132726c09f6ff783c6291c23dc71571a5e4916
+    note: "Hardware-focused source; no separately cleared generic CPU algorithm selected. No firmware, motor-control, calibration or acquisition."
+    verification: metadata-only
+  - key: robotics-platformio
+    repository: platformio/platformio-core
+    stage: build
+    commit: 41055c1c52cfe3f201561cbad69f1ac00f6005c3
+    code_license: Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: ProjectConfig
+    selected_files[1]: platformio/project/config.py
+    files:
+      LICENSE: 2f79a3b32276664234549247e7b4324e6e01658d
+      README.md: 706283ff8453d2edede78555fe8ca4010c3149d4
+      "platformio/project/config.py": 29507b5128a4ffa6b433fbc4220f5dff7e6d02ce
+    note: Generic configuration parsing/validation; no build/flash or device operations; module dependencies not assessed
+    verification: source-read
+  - key: robotics-zephyr
+    repository: zephyrproject-rtos/zephyr
+    stage: boot
+    commit: 475e36234317f55d8366e2942d2480e5bebf1ac1
+    code_license: Apache-2.0 selected headers
+    scope: cpu-logic-candidate
+    selected_logic[2]: byte-order conversion,ring-buffer data structure
+    selected_files[2]: include/zephyr/sys/byteorder.h,include/zephyr/sys/ring_buffer.h
+    files:
+      LICENSE: 8f71f43fee3f78649d238238cbde51e6d7055c82
+      README.rst: 128f1a3d3ff2b54287c5b2bbfabc49cd199e5217
+      "include/zephyr/sys/byteorder.h": 31d4911675e81d2c7edee064be3d9c4108c57b81
+      "include/zephyr/sys/ring_buffer.h": 298031fa8333259b08754bcb4f5ca26c0ca84077
+    note: General byte and buffer logic only; no RTOS or firmware deployment
+    verification: source-read
+  - key: robotics-esp-idf
+    repository: espressif/esp-idf
+    stage: boot
+    commit: 8b02bb0caf82d78220da9e776d8fba8aa391f375
+    code_license: Apache-2.0 selected headers
+    scope: cpu-logic-candidate
+    selected_logic[2]: error-code representation,ring-buffer interface
+    selected_files[2]: components/esp_common/include/esp_err.h,components/esp_ringbuf/include/freertos/ringbuf.h
+    files:
+      LICENSE: d645695673349e3947e8e5ae42332d0ac3164cd7
+      README.md: 119668516b36594119d7b68c0c0fef2a5700ef0c
+      "components/esp_common/include/esp_err.h": cfbacfadb004ccf7c968c1c62ff551336e00246a
+      "components/esp_ringbuf/include/freertos/ringbuf.h": 42fb8267b1cdba9444a86e1443b3099dca668bb5
+    note: "Generic data representation only; no radio, hardware or flash operations; native runtime unverified"
+    verification: source-read
+  - key: robotics-micro-ros
+    repository: micro-ROS/micro_ros_setup
+    stage: boot
+    commit: f243f3b316a1ae241e2c3220a6324cb670eb6e8f
+    code_license: Apache-2.0 root
+    scope: metadata-reference
+    selected_logic[1]: package dependency declaration
+    selected_files[1]: package.xml
+    files:
+      LICENSE: d645695673349e3947e8e5ae42332d0ac3164cd7
+      README.md: 06a1927b91b76153818aeb23f4cf9337fe681ed0
+      package.xml: 8e9303f6144cdc35d65035e5a1243f563c1f5cd8
+    note: "Metadata only; no device setup, firmware or microcontroller runtime"
+    verification: source-read
+  - key: robotics-ros2-control
+    repository: ros-controls/ros2_control
+    stage: boot
+    commit: 9af02698ea68613fd29a59211c012bd82e1a9f23
+    code_license: Apache-2.0 selected headers
+    scope: cpu-logic-candidate
+    selected_logic[2]: HardwareInfo schema,component description parser interface
+    selected_files[3]: hardware_interface/include/hardware_interface/hardware_info.hpp,hardware_interface/include/hardware_interface/component_parser.hpp,hardware_interface/package.xml
+    files:
+      LICENSE: d645695673349e3947e8e5ae42332d0ac3164cd7
+      README.md: b1c6e2384abc92ff7f3115687385528e1a56c55a
+      "hardware_interface/include/hardware_interface/hardware_info.hpp": cd8da7afa6c6a83d44daa1743ee86fba3d6e4282
+      "hardware_interface/include/hardware_interface/component_parser.hpp": 9de18135778ce8b39aa75096b42ad171280b4eaf
+      "hardware_interface/package.xml": 0cf3800b1039482ec5160281e1156da55a7d821a
+    note: Description-schema analysis only; no command interfaces or hardware control
+    verification: source-read
+  - key: robotics-librealsense
+    repository: realsenseai/librealsense
+    stage: see
+    commit: 50d06ec64d2c9b3d857ba0a1cb9cd04a38ef2160
+    code_license: Apache-2.0 selected headers
+    scope: cpu-logic-candidate
+    selected_logic[2]: camera parameter types,image-coordinate geometry API
+    selected_files[2]: include/librealsense2/h/rs_types.h,include/librealsense2/rsutil.h
+    files:
+      LICENSE: 1cdf4d73577fce573f4479c52cd9e33c675d7689
+      "include/librealsense2/h/rs_types.h": 892af624d5dd00f6ec7ce457059ae33803d66472
+      "include/librealsense2/rsutil.h": cd20a3477860eb369c3725fc7b41f6a2aa36c3dd
+    note: Offline image geometry and calibration record schema; no live device or sensor acquisition
+    verification: source-read
+  - key: robotics-opencv
+    repository: opencv/opencv
+    stage: see
+    commit: 16f4c7aef1524cb38dd9cfea8b82167116d648d0
+    code_license: Apache-2.0 root
+    scope: cpu-logic-candidate
+    selected_logic[4]: Point,Rect,contourArea,moments
+    selected_files[2]: modules/core/include/opencv2/core/types.hpp,modules/imgproc/include/opencv2/imgproc.hpp
+    files:
+      LICENSE: d645695673349e3947e8e5ae42332d0ac3164cd7
+      README.md: c8ed8b32e0b4b386c7d1597c7acfe853718a3f44
+      "modules/core/include/opencv2/core/types.hpp": b69ea300be4898b27ea611aae8361102627e54c9
+      "modules/imgproc/include/opencv2/imgproc.hpp": 3558eca364decd9dae355b33bc1c131ea361b5be
+    note: Classical CPU image and geometry interfaces; no DNN or GPU modules
+    verification: source-read
+  - key: robotics-ultralytics
+    repository: ultralytics/ultralytics
+    stage: see
+    commit: b0bd23a5df15c9ea076b56ad40d0e141553e27cd
+    code_license: AGPL-3.0 root
+    scope: license-review-reference
+    selected_logic[2]: bbox_ioa,_box_intersection
+    selected_files[1]: ultralytics/utils/metrics.py
+    files:
+      LICENSE: be3f7b28e564e7dd05eaf59d64adba1a4065ac0e
+      README.md: 4d513e1447c35c8a6621ced51e409a05272af5ea
+      "ultralytics/utils/metrics.py": d69078499129e320e7f23bdb9ed4589f4e6a626d
+    note: Only generic NumPy rectangle overlap; AGPL code not vendored; no models/weights/training/inference; whole module imports Torch
+    verification: "isolated NumPy function bodies: 4 IoU pairs matched; no package import"
+  - key: robotics-open3d
+    repository: isl-org/Open3D
+    stage: see
+    commit: d40a92d1f0631093bb624a79da2f56242b1be72b
+    code_license: MIT selected headers
+    scope: cpu-logic-candidate
+    selected_logic[3]: AxisAlignedBoundingBox,OrientedBoundingBox,PointCloud
+    selected_files[2]: cpp/open3d/geometry/BoundingVolume.h,cpp/open3d/geometry/PointCloud.h
+    files:
+      LICENSE: c3c3641b204724f8b1deabf68f689b46e3a2ce54
+      README.md: ecdce05a71e4d943acebadabc7028940a14a55ec
+      "cpp/open3d/geometry/BoundingVolume.h": 45e1d709fd6c67d2ccbdb32babc2339db8b53712
+      "cpp/open3d/geometry/PointCloud.h": 93edf2244c98224468c43be31526ab5d5b9d0f62
+    note: Legacy CPU geometry interface and offline point-cloud operations; no CUDA/ML or camera acquisition
+    verification: source-read
+  - key: robotics-ros2
+    repository: ros2/ros2
+    stage: move
+    commit: f248de1fd1c3c2d1807057793df975748bb24e7c
+    code_license: Root license not located; package-specific review required
+    scope: metadata-reference
+    selected_logic[1]: repository manifest
+    selected_files[1]: ros2.repos
+    files:
+      README.md: b0a0fb29e4b817ff590ef7cbe144ae566a6ba370
+      ros2.repos: 3be428bc774d679e45b6ed05cde01e2caf540c82
+    note: Dependency/source mapping only; no networked robot runtime or executable adoption
+    verification: source-read
+  - key: robotics-nav2
+    repository: ros-navigation/navigation2
+    stage: move
+    commit: b0008676498551f7c02bc8c195349b437e5a0323
+    code_license: Mixed root LGPL-2.1-or-later / Apache-2.0 / BSD; selected geometry header Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: geometry utilities
+    selected_files[2]: nav2_util/include/nav2_util/geometry_utils.hpp,nav2_util/package.xml
+    files:
+      LICENSE: ce2ed3dff819a38de11b17883e38dace87fb4922
+      README.md: dc2b63b8bf8d9ea18053f546595456a41b14a034
+      "nav2_util/include/nav2_util/geometry_utils.hpp": 6daf0e3e00d9414c7a412b7e668c9ff0377035f8
+      "nav2_util/package.xml": 4b40526e01743c9d019821c786bac1470f3f262e
+    note: General geometric data/math reference only; no autonomous routes or motion execution
+    verification: source-read
+  - key: robotics-moveit2
+    repository: moveit/moveit2
+    stage: move
+    commit: 93e077cff05639ada919116809d93aaf7d2e6e5d
+    code_license: BSD-3-Clause selected header; package license in package.xml
+    scope: cpu-logic-candidate
+    selected_logic[1]: RobotModel description and joint/link structure
+    selected_files[2]: moveit_core/robot_model/include/moveit/robot_model/robot_model.hpp,moveit_core/package.xml
+    files:
+      README.md: 3b98b249a5c216f1c5940af83c1aa55402ae822d
+      "moveit_core/robot_model/include/moveit/robot_model/robot_model.hpp": 343324bd18a0bef81197fe03b670a019a2aa2f8f
+      "moveit_core/package.xml": 23f7943d36f2407d52f13bcf01cbe8c2e02bd88a
+    note: "Offline model structure; no physical arm movement, controller or trajectory deployment"
+    verification: source-read
+  - key: robotics-px4
+    repository: PX4/PX4-Autopilot
+    stage: move
+    commit: ff4e7f18ac6200b948a73c5e6960f2e71918f88b
+    code_license: BSD-3-Clause root
+    scope: reference-only
+    selected_logic: []
+    selected_files: []
+    files:
+      LICENSE: 57c2b07f688250779ab411d84708b5282d6b3245
+      README.md: 90836e320f587b62428aad8157100b703031ff1c
+    note: "Flight-stack repository identity only; no selected flight hardware, guidance/control, simulation of flight functions or deployment code. Generic geometry is covered by other providers."
+    verification: metadata-only
+  - key: robotics-mujoco
+    repository: google-deepmind/mujoco
+    stage: learn
+    commit: f282b94579a3818c7aa13b42f30fad1e9f0b97ef
+    code_license: Apache-2.0 root
+    scope: cpu-logic-candidate
+    selected_logic[4]: mjModel,mjData,mju_norm3,mju_dot3
+    selected_files[3]: include/mujoco/mjmodel.h,include/mujoco/mjdata.h,include/mujoco/mujoco.h
+    files:
+      LICENSE: d645695673349e3947e8e5ae42332d0ac3164cd7
+      README.md: b7db970abdee94aa60d4f9c171b6f982e100ea48
+      "include/mujoco/mjmodel.h": 2bf432350e42bb731b391fbc879d252c4c5490a7
+      "include/mujoco/mjdata.h": 01ea0e978ef7109fec572cc0706befff6cae271a
+      "include/mujoco/mujoco.h": 2efa3591416d356a2a39b404d35247f98363ba24
+    note: "Native CPU model/data schemas and general vector math interfaces; no native build, MJX or GPU dependencies"
+    verification: source-read
+  - key: robotics-isaaclab
+    repository: isaac-sim/IsaacLab
+    stage: learn
+    commit: b417cecc7e0158b4cf1d85f021547ceaef2237a5
+    code_license: BSD-3-Clause selected file; separate simulator/assets terms
+    scope: cpu-logic-candidate
+    selected_logic[3]: to_camel_case,to_snake_case,string_to_slice
+    selected_files[1]: source/isaaclab/isaaclab/utils/string.py
+    files:
+      LICENSE: bc7fc124526bc60793bc387571dd6bc97294708a
+      README.md: c44f6a2cbb165e8554a8473d05fb34a87df171b6
+      "source/isaaclab/isaaclab/utils/string.py": 3b4217a57db38bb24ad83c51561fcbdd7676583e
+    note: "Only standard-library text conversion/slice parsing; no Isaac Sim, GPU, assets, training or dynamic callable parsing"
+    verification: "isolated exact function bodies: 4 checks incl malformed slice rejection; no package import"
+  - key: robotics-genesis
+    repository: Genesis-Embodied-AI/Genesis
+    stage: learn
+    commit: 5f25aaf23db97032bd2a3e32825ab44194b0a496
+    code_license: Apache-2.0 root
+    scope: cpu-logic-candidate
+    selected_logic[1]: _np_quat_mul
+    selected_files[1]: genesis/utils/geom.py
+    files:
+      LICENSE: f49a4e16e68b128803cc2dcea614603632b04eac
+      README.md: c1903997b8f01f94ec5d5bb6797c9ec3f6d0fee5
+      "genesis/utils/geom.py": 26831251b25bd4d2a2dac4caaf6ba993e537962b
+    note: "Only NumPy unit-quaternion composition; full module uses Torch, Numba, Quadrants; CPU isolation is not package runtime support"
+    verification: "isolated function body (Numba decorator omitted): 100 unit quaternion comparisons, max abs error 3.3306690738754696e-16; no package import"
+  - key: robotics-lerobot
+    repository: huggingface/lerobot
+    stage: learn
+    commit: 9f4476652dc4371618fcbe1607620e2e3b9e46a2
+    code_license: Apache-2.0 root
+    scope: cpu-logic-candidate
+    selected_logic[2]: shift_timestamps,update_chunk_file_indices
+    selected_files[1]: src/lerobot/datasets/utils.py
+    files:
+      LICENSE: 93baf0c18936131979fdda6a38536cbcef0efccb
+      README.md: ea4b984e52122452869f169d6c116cf66e2adaf4
+      "src/lerobot/datasets/utils.py": fe67c7efd53666ee4e0255b83e70f5f1e137b397
+    note: "Only timestamp offset and chunk index arithmetic; full module imports Torch and Hub utilities, no data/models/training/download"
+    verification: "isolated exact function bodies: 3 checks incl chunk rollover; no package import"
