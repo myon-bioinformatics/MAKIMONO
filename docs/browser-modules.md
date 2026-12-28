@@ -2025,10 +2025,10 @@ and Unreal were not executed. The root MIT license and Three.js notice are separ
 no asset or runtime is imported by this plan.
 
 
-## Game-production CPU source references (14 candidates)
+## Game-production CPU source references (14 original references plus character catalog)
 
 The [game source TOON](../tools/build/browser-modules/game-sources.toon) records
-fourteen pinned source identities and selected non-AI logic. The truncated
+fourteen original pinned source identities and selected non-AI logic plus a character catalog reference. The truncated
 source list cannot distinguish some model variants; those base matches are
 explicitly noted. This is a source reference, not an agent-driven game pipeline.
 No model, audio or music, GPU, external service, executable integration or
@@ -2072,3 +2072,13 @@ acquired; no model, person imagery, TensorFlow/PyTorch or GPU runtime is adopted
 python -S tools/build/browser-modules/build.py metrabs /tmp/assets --plan
 python -S tools/build/browser-modules/build.py metrabs-cameralib /tmp/assets --plan
 ```
+
+### Character asset catalog design reference
+
+[SleepyZone Character Lab](https://github.com/sleepy-zone/sleepy-character-lab/tree/447b5132a03a0c4f7ee5bcda67415b244e775be0)
+is a noncommercial source-available reference, not an adopted library.
+Consider independent TOON character identity, appearance and pose records with
+explicit asset IDs, using existing canonical providers. Do not copy its schema,
+code, images, templates or skills. Local file storage does not mean model
+generation remains offline; the source documents external model calls.
+The read-only plan `game-sleepy-character-lab` has no selected source files.

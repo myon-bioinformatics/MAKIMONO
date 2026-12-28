@@ -1,6 +1,6 @@
 schema: makimono-game-source/1
 policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
-providers[14]:
+providers[15]:
   - key: game-director
     repository: Donchitos/Claude-Code-Game-Studios
     stage: build
@@ -200,3 +200,19 @@ providers[14]:
       "packages/cli/src/media-use/lib/cube-validate.mjs": 7e1f028be7ac816eb6c2d8063a3af7ab9639bd97
     note: "Isolated original CLI validation body 4 synthetic assertions; local Node, imports/entry point removed. Prefer canonical TypeScript API; no rendering, cloud, audio or runtime adoption."
     verification: "isolated CPU: 4 assertions"
+  - key: game-sleepy-character-lab
+    repository: sleepy-zone/sleepy-character-lab
+    stage: assets
+    commit: 447b5132a03a0c4f7ee5bcda67415b244e775be0
+    code_license: PolyForm-Noncommercial-1.0.0
+    scope: license-review-reference
+    selected_logic[1]: "Independently design reusable character identity, appearance and pose records; use explicit asset IDs and immutable source references"
+    selected_files[0]:
+    files:
+      LICENSE: c061c471893f9a4c22d52657cc6ba089e1719bb2
+      COMMERCIAL-LICENSE.md: 1306be0a5bc74cccce8eaa53b02d0dde89045e2d
+      README.md: a33703e7c10713a408f24b8d7cfe134ac0d0ae11
+      assets.schema.json: 1496a270584715dc0c11f269d949f8a2ba196b31
+      profile.schema.json: 5df79691561ad182483d5f92e931e40ffe15fde5
+    note: "Source-available noncommercial reference only; no code, schema, templates, images or skill redistribution. Commercial use requires separate permission. Local files do not imply local-only inference; generation sends prompts and reference images to model services. No execution or service integration."
+    verification: "Pinned README, license and JSON schema metadata inspected; no plugin or generation run."
