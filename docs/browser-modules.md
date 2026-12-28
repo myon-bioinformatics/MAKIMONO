@@ -2129,3 +2129,54 @@ explicit asset IDs, using existing canonical providers. Do not copy its schema,
 code, images, templates or skills. Local file storage does not mean model
 generation remains offline; the source documents external model calls.
 The read-only plan `game-sleepy-character-lab` has no selected source files.
+
+## Selected 3D and code-video source references
+
+The [3D/video TOON](../tools/build/browser-modules/3d-video-sources.toon)
+registers nine newly pinned references from fourteen visible sources (thirteen
+listed tools plus starter). Existing Three.js recipe, FreeCAD source plan,
+Remotion conditional reference, Blender MCP and HyperFrames plans remain their
+canonical entries. The starter and LYGIA are provenance only; Blender and
+OpenSCAD require license review. CadQuery, Manifold, Manim, Motion Canvas
+and MoviePy are CPU logic candidates. Seventeen isolated original function
+body assertions passed for easing, numeric mapping and time/placement. No
+AI, GPU, audio/music, physical fabrication, model assets or renderer execution.
+
+```sh
+python -S tools/build/browser-modules/build.py 3d-video-manim /tmp/assets --plan
+```
+
+## Selected design source references
+
+The [design source TOON](../tools/build/browser-modules/design-sources.toon)
+records fourteen pinned additional sources; Open Design is already documented
+with pinned Rough.js/Motion provenance. Seven CPU/static candidates cover
+duration parsing, CSS/SVG patterns, catalog labels, spring interpolation,
+colors and fonts. Four skill/agent sources are provenance only; three
+restricted-license sources remain review references. Verify color parsing
+before use: Flexoki returns invalid output for malformed hex. Its CSS has
+119 tokens, with paper/black contrast independently 18.623:1. Pattern Craft
+258 IDs are unique in a source scan. Departure Mono font OFL-1.1 is distinct
+from its MIT website; no font binary installed. React Bits Commons Clause
+restricts redistribution. No AI, GPU, external MCP invocation, app
+installation or acquisition. The source plan does not imply runtime adoption.
+
+```sh
+python -S tools/build/browser-modules/build.py design-flexoki /tmp/assets --plan
+```
+
+### Waiting UI and pose/costume catalog references
+
+Nine new waiting UI references extend the design source TOON. AutoAnimate
+already has its canonical ESM recipe and is not registered again. UI Moments
+18 loaders and reduced-motion pause, Streamdown/Remend six incomplete/render
+preview cases, assistant-ui group status/counts/timing and Cult UI six numeric
+progress conditions were verified from pinned original source bodies. Do not
+fake numeric progress for unobserved work; Remend is preview-only, preserving
+canonical TOON and Markdown. Demo/tutorial redistribution terms remain
+separate; no AI, LLM, GPU or service integration.
+
+Pose Gallery is a distinct MIT source-only catalog utility in the existing
+pose TOON. Seven actual synthetic metadata cases of group ordering and view
+selection passed. The code license is separate from images and raw gallery
+data: no person images, model data, prompts or third-party assets included.

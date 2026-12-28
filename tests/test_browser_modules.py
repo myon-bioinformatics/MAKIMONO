@@ -93,17 +93,17 @@ def test_handcraft_cpu_source_plan_is_read_only(tmp_path):
     assert not out.exists()
 
 
-def test_game_and_stewart_source_plans_keep_only_selected_cpu_metadata(tmp_path):
+def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     from makimonolib.vendor_support import json_structure
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 15), ("stewart", 6), ("pose", 2)):
+    for name, count in (("game", 15), ("stewart", 6), ("pose", 3), ("3d-video", 9), ("design", 23)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
         for row in rows:
-            assert row["key"].startswith(name + "-") or (name == "pose" and row["key"] in {"metrabs", "metrabs-cameralib"})
+            assert row["key"].startswith(name + "-") or (name == "pose" and row["key"] in {"metrabs", "metrabs-cameralib"}) or (name == "design" and row["key"].startswith("waiting-"))
             result = plan(row["key"], out)
             native = result["native_provider"]
             assert result["route"] == "no-esm-recipe" and result["artifact"] is None
@@ -111,10 +111,13 @@ def test_game_and_stewart_source_plans_keep_only_selected_cpu_metadata(tmp_path)
             assert native["files"] == row["files"] and native["selected_files"] == row["selected_files"]
             assert set(native["selected_files"]) <= native["files"].keys()
             assert all(len(blob) == 40 for blob in native["files"].values())
-    for key in ("game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "stewart-ros2-sim", "stewart-progressive-automations"):
+    for key in ("3d-video-astra", "3d-video-lygia", "design-stitch-skills", "design-react-bits", "design-superdesign", "game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "stewart-ros2-sim", "stewart-progressive-automations"):
         assert plan(key, out)["native_provider"]["selected_files"] == []
     assert "native_provider" not in plan("game-unknown", out)
     assert "native_provider" not in plan("metrabs-unknown", out)
+    assert "native_provider" not in plan("waiting-unknown", out)
+    assert "img/" in plan("pose-gallery", out)["native_provider"]["note"]
+    assert "auto-animate" not in {row["key"] for row in json_structure().parse_toon((BUILDER / "design-sources.toon").read_bytes())["providers"]}
     assert "noncommercial" in plan("metrabs", out)["native_provider"]["note"]
     assert not out.exists()
 
