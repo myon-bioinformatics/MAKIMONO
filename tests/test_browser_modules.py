@@ -147,6 +147,27 @@ def test_character_animation_references_pin_gait_and_scenario_only(tmp_path):
     assert not out.exists()
 
 
+def test_speech_cpp_source_plan_pins_v0203_reference_without_models(tmp_path):
+    from makimonolib.vendor_support import json_structure
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    plan = module["summoning_plan"]
+    out = tmp_path / "not-built"
+    rows = json_structure().parse_toon((BUILDER / "speech-sources.toon").read_bytes())["providers"]
+    assert [row["key"] for row in rows] == ["speech-speech-cpp"]
+    result = plan("speech-speech-cpp", out)
+    native = result["native_provider"]
+    assert result["route"] == "no-esm-recipe" and result["artifact"] is None
+    assert native["automatic_acquisition"] is native["execution_verified"] is False
+    assert native["repository"] == "nyosegawa/speech.cpp"
+    assert native["commit"] == "5397d2bc8bd61063ac279468cf1a88ce381746e6"  # tag v0.20.3
+    assert native["code_license"].startswith("MIT") and "Apache-2.0" in native["note"]
+    assert native["scope"] == "reference-only" and native["selected_files"] == []
+    assert native["files"] == rows[0]["files"] and len(native["selected_logic"]) == 4
+    assert all(len(blob) == 40 for blob in native["files"].values())
+    assert "native_provider" not in plan("speech-unknown", out)
+    assert not out.exists()
+
+
 def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]

@@ -1,0 +1,21 @@
+schema: makimono-speech-source/1
+policy: "Native speech recognition and synthesis source references only; source identity and licensing are references, not adopted code, models or an executable runtime. No automatic acquisition, model weights, release binaries, inference, audio processing, AI/GPU runtime or server."
+providers[1]:
+  - key: speech-speech-cpp
+    repository: nyosegawa/speech.cpp
+    stage: audio
+    commit: 5397d2bc8bd61063ac279468cf1a88ce381746e6
+    code_license: "MIT (speech.cpp); bundled ggml fork MIT, cpp-httplib MIT, miniaudio public domain or MIT-0; model weights under their authors' separate licenses"
+    scope: reference-only
+    selected_logic[4]: "ZONOS3-Small recognition that can describe the delivery in square brackets","ZONOS3-Small synthesis in a voice described in words","ZONOS3-Small synthesis in the voice of a recording","GPU runs that keep some layers' experts on the CPU when the 61B mixture-of-experts model does not fit"
+    selected_files[0]:
+    files:
+      LICENSE: 97ee02a30350a419d9332ff4385ba8e2d9a40984
+      README.md: 3412f5801a9f59b8c9713fd7988456e2badf59b7
+      docs/models.md: 9bbe8774362d41ced610ab5fd4f98041228406b8
+      docs/models/zonos3-small.md: b604a59730a788fc09db3d90ce9166bd5014c163
+      include/speech.h: fec0290fb962bd6ce0717e9e5adb83a8608c595a
+      "vendor/cpp-httplib/LICENSE": 3e5ed359a2bb16f52c383745c25f14bb7a81c9e4
+      "vendor/miniaudio/LICENSE": cdd48787dd152adfc926190c7b8b91d8000a1cc8
+    note: "Release v0.20.3 (lightweight tag at this commit) adds ZONOS3-Small ASR and TTS on CPU, Metal and Vulkan. Native C++ executable, libspeech C API and a WebAssembly build; not a browser ESM recipe. The ggml submodule is pinned at 2e0321200c448d94b3528ff69e432125967a8430 (MIT). ZONOS3-Small weights by Zyphra are Apache-2.0 and are converted GGUF files of about 37 GB (ASR) and 41 GB (TTS); other catalog models carry their own terms, some noncommercial. No source, binary, model or voice recording is vendored or acquired; no build, inference or server run. kome-tts remains the canonical adopted Japanese TTS recipe."
+    verification: "Pinned LICENSE, README, model catalog and ZONOS3-Small documentation read at the v0.20.3 tag commit; no build or model run."

@@ -2205,3 +2205,27 @@ Pose Gallery is a distinct MIT source-only catalog utility in the existing
 pose TOON. Seven actual synthetic metadata cases of group ordering and view
 selection passed. The code license is separate from images and raw gallery
 data: no person images, model data, prompts or third-party assets included.
+
+## speech.cpp: native speech recognition and synthesis source reference
+
+The [speech source TOON](../tools/build/browser-modules/speech-sources.toon)
+records [speech.cpp v0.20.3](https://github.com/nyosegawa/speech.cpp/tree/5397d2bc8bd61063ac279468cf1a88ce381746e6)
+(`nyosegawa/speech.cpp`, the lightweight tag `v0.20.3` at commit `5397d2bc`).
+That release adds Zyphra's ZONOS3-Small recognition and synthesis on the CPU,
+Metal and Vulkan: transcripts that can describe the delivery in square
+brackets, a voice described in words, a voice taken from a recording, and GPU
+runs that keep some layers' experts on the CPU when the 61B
+mixture-of-experts model does not fit.
+
+speech.cpp is MIT. Its bundled ggml fork and cpp-httplib are MIT, and
+miniaudio is public domain or MIT-0. Model weights keep their authors'
+licenses: ZONOS3-Small is Apache-2.0, and some other catalog models are
+noncommercial or restrict voice cloning. This is a native C++ reference, not
+a browser ESM recipe; kome-tts stays the adopted Japanese text-to-speech
+recipe. No source, release binary, model weight or voice recording is
+vendored or acquired, and nothing is built or run. The read-only plan has no
+selected source files.
+
+```sh
+python -S tools/build/browser-modules/build.py speech-speech-cpp /tmp/assets --plan
+```
