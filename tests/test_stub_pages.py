@@ -973,7 +973,8 @@ def test_write_pages_has_pokemon_tab_after_wiki_and_pixiv_and_ships_the_shared_s
     assert 'href="#pokemon"' in html and 'data-testid="pages-nav-pokemon"' in html
     assert 'id="pokemon" data-pages-view="pokemon" data-testid="pages-pokemon" hidden' in html
     pswb = load_pysaiyanweboo()
-    assert pswb.source_panel_html(pokemon_spec()) in html                      # the panel is the shared one, built from the lab's spec
+    from pswlib import doors
+    assert doors.source_panel_html(pokemon_spec()) in html                      # the panel is the shared one, built from the lab's spec
     assert f'src="{SOURCE_JS_NAME}?v=' in html
     assert (out / SOURCE_JS_NAME).read_text(encoding="utf-8") == pswb.js_source("source.js")
     assert pswb.css_source("source.css") in html
@@ -984,8 +985,8 @@ def test_pokemon_spec_writes_the_python_adapter_markdown_byte_for_byte() -> None
     from makimonolib.pokeapi import parse
 
     source = POKEMON_FIXTURE.read_text(encoding="utf-8")
-    pswb = load_pysaiyanweboo()
-    extract = pswb.source_extract(pokemon_spec(), source)
+    from pswlib import doors
+    extract = doors.source_extract(pokemon_spec(), source)
     md = load_markdown()
     title = str(extract["title"]).replace("\r", " ").replace("\n", " ")
     from_spec = "# " + title + "\n\n" + "\n".join(
@@ -995,8 +996,8 @@ def test_pokemon_spec_writes_the_python_adapter_markdown_byte_for_byte() -> None
 
 
 def test_pokemon_spec_is_the_panel_s_only_consumer_data() -> None:
-    pswb = load_pysaiyanweboo()
-    spec = pswb.source_spec(pokemon_spec())
+    from pswlib import doors
+    spec = doors.source_spec(pokemon_spec())
     assert spec["id"] == "pokemon" and spec["url"] == "https://pokeapi.co/api/v2/pokemon/{name}"
 
 
