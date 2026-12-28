@@ -2291,6 +2291,33 @@ selected source files.
 python -S tools/build/browser-modules/build.py speech-speech-cpp /tmp/assets --plan
 ```
 
+### CHIMERA and Glassvoice: physical airway and silent telemetry
+
+The same speech source TOON now includes [CHIMERA](https://www.chimera.audio/)
+([pinned MIT source](https://github.com/jamesondh/chimera-vocal-synth/tree/4d240556b64a1de71221f9c7b78bd87920c95d66))
+and its MIT-derived [Glassvoice](https://github.com/nicholaslocascio/glassvoice/tree/02ca0f3051e897881cd72a7a9d0bf78f03f1c459).
+The first describes an airway-driven physical model; the second adds 3D
+biomechanics and a learned motor controller. Only independent geometry,
+unit conversion, bounded section areas and silent replay metadata are
+candidates here, not an audio engine or model. The existing Japanese speech
+recipe remains unchanged. A synthetic CHTL 184-byte replay verified the
+upstream TypeScript reader across the 10 ms frame boundary: the same
+mouth geometry may have different velum and voicing values. Twelve actual
+reader assertions and eighteen independent scalar geometry/unit checks
+passed; no Rust simulation, speech or music output was executed.
+
+The [Japanese Glassvoice deployment](https://glassvoice-ja.namabeer.workers.dev/)
+is recorded as a distinct related URL, not an immutable upstream build:
+its own code provenance was not established. Neither the Japanese model
+nor the upstream American-English weights, training data, anatomical meshes,
+audio examples or third-party assets were downloaded. Its reported compact
+controller is not the size or RAM of the whole browser application.
+
+```sh
+python -S tools/build/browser-modules/build.py speech-chimera /tmp/assets --plan
+python -S tools/build/browser-modules/build.py speech-glassvoice /tmp/assets --plan
+```
+
 ## Selected avatar/VTuber source references
 
 The [avatar source TOON](../tools/build/browser-modules/vtuber-sources.toon)

@@ -177,7 +177,7 @@ def test_speech_cpp_source_plan_pins_v0203_reference_without_models(tmp_path):
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
     rows = json_structure().parse_toon((BUILDER / "speech-sources.toon").read_bytes())["providers"]
-    assert [row["key"] for row in rows] == ["speech-speech-cpp"]
+    assert [row["key"] for row in rows] == ["speech-speech-cpp", "speech-chimera", "speech-glassvoice"]
     result = plan("speech-speech-cpp", out)
     native = result["native_provider"]
     assert result["route"] == "no-esm-recipe" and result["artifact"] is None
@@ -191,6 +191,32 @@ def test_speech_cpp_source_plan_pins_v0203_reference_without_models(tmp_path):
     assert "native_provider" not in plan("speech-unknown", out)
     assert not out.exists()
 
+
+
+def test_physical_voice_source_plans_keep_geometry_and_localized_provenance_separate(tmp_path):
+    from makimonolib.vendor_support import json_structure
+    plan = runpy.run_path(str(BUILDER / "build.py"))["summoning_plan"]
+    out = tmp_path / "not-built"
+    rows = {row["key"]: row for row in json_structure().parse_toon((BUILDER / "speech-sources.toon").read_bytes())["providers"]}
+    for key, repository, commit in (
+        ("speech-chimera", "jamesondh/chimera-vocal-synth", "4d240556b64a1de71221f9c7b78bd87920c95d66"),
+        ("speech-glassvoice", "nicholaslocascio/glassvoice", "02ca0f3051e897881cd72a7a9d0bf78f03f1c459"),
+    ):
+        result = plan(key, out)
+        native = result["native_provider"]
+        assert result["route"] == "no-esm-recipe" and result["artifact"] is None
+        assert native["automatic_acquisition"] is native["execution_verified"] is False
+        assert native["repository"] == repository and native["commit"] == commit
+        assert native["code_license"].startswith("MIT") and native["scope"] == "cpu-logic-candidate"
+        assert native["files"] == rows[key]["files"]
+        assert set(native["selected_files"]) <= native["files"].keys()
+        assert all(len(blob) == 40 for blob in native["files"].values())
+        assert all(path.endswith((".rs", ".ts")) for path in native["selected_files"])
+    assert rows["speech-chimera"]["files"]["src/show/tele.ts"] == "64762bb640e8e4f51a815b671f4f43fd07eab704"
+    assert rows["speech-glassvoice"]["project"] != rows["speech-glassvoice"]["localized_demo"]
+    assert rows["speech-glassvoice"]["localized_demo"] == "https://glassvoice-ja.namabeer.workers.dev/"
+    assert rows["speech-glassvoice"]["localized_source_verified"] is False
+    assert not out.exists()
 
 def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
