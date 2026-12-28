@@ -286,6 +286,43 @@ export function encodeQoiRgba(data, width, height, colorspace = 0) {
                       "kome-tts-ipadic": "40d27d328773e9db27cf5215d6e36b40c5b8f87d"},
         "output": "kome-tts", "folder": True,
     },
+    # 🫘 mame-tts, kome-tts's origin: Japanese and English by phoneme, so a pronunciation in the manuscript is said with English
+    # sounds. Upstream's own layout (src/ asks for ../models/), unchanged; its command line, demo and training code are left out.
+    "mame-tts": {
+        "runtime_assets": "reading, English and voice models in the same folder",
+        "origin": {"source": None, "repository": "shunmoridev/mame-tts", "license": "Apache-2.0",
+                   "ref": "f44c29d238e4d8ee122990a276c34e3d9fbbbfb8"},
+        "files": {"mame-tts": ("src/index.js", "assets/mame-tts/src/index.js"),
+                  "mame-tts-package": ("package.json", "assets/mame-tts/package.json"),
+                  "mame-tts-yomi": ("src/mame-yomi.js", "assets/mame-tts/src/mame-yomi.js"),
+                  "mame-tts-voice": ("src/chibi-tts-looped-cnn.js", "assets/mame-tts/src/chibi-tts-looped-cnn.js"),
+                  "mame-tts-english": ("src/english.js", "assets/mame-tts/src/english.js"),
+                  "mame-tts-matmul": ("src/matmul.js", "assets/mame-tts/src/matmul.js"),
+                  "mame-tts-yomi-model": ("models/mame-yomi.bin", "assets/mame-tts/models/mame-yomi.bin"),
+                  "mame-tts-voice-model": ("models/chibi-tts-looped-cnn.bin", "assets/mame-tts/models/chibi-tts-looped-cnn.bin"),
+                  "mame-tts-english-model": ("models/english.bin", "assets/mame-tts/models/english.bin"),
+                  "mame-tts-license": ("LICENSE", "assets/mame-tts/LICENSE"),
+                  "mame-tts-notice": ("NOTICE", "assets/mame-tts/NOTICE"),
+                  "mame-tts-chibi": ("LICENSES/chibi-tts.txt", "assets/mame-tts/LICENSES/chibi-tts.txt"),
+                  "mame-tts-cmudict": ("LICENSES/cmudict.txt", "assets/mame-tts/LICENSES/cmudict.txt"),
+                  "mame-tts-ipadic": ("LICENSES/ipadic.txt", "assets/mame-tts/LICENSES/ipadic.txt")},
+        "notices": ("mame-tts-notice", "mame-tts-cmudict", "mame-tts-ipadic"),
+        "git_blobs": {"mame-tts": "f948c5049ccdffc70dac7297360542331c49dccf",
+                      "mame-tts-package": "1a0a997f2ced1c301725c7bc05f0d9781dbcf6b4",
+                      "mame-tts-yomi": "0761beb5c6d76c1b87fd204bb2f2c1ac53033bec",
+                      "mame-tts-voice": "8bcb15c35efab1c1b826974fe190ab1f08b49012",
+                      "mame-tts-english": "735fb801b656934a9f3b8855a844192c9b935adb",
+                      "mame-tts-matmul": "826a665fbf30bf7fe61e80f2dd9d1820a1a2cfd6",
+                      "mame-tts-yomi-model": "48339e23aa2e1f5d916f20fab574ff37c82573fd",
+                      "mame-tts-voice-model": "9843ba011f052750618bce1035772f2b23bfa756",
+                      "mame-tts-english-model": "c12ef4f35f133624b6d659b6e4cbda8e3f3b51f5",
+                      "mame-tts-license": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+                      "mame-tts-notice": "bea4fcfa14ef7489d839cf0ea35adaf0f7a5c664",
+                      "mame-tts-chibi": "fab50a2d6aa844bab4a365d8e9540b9d5c09ab91",
+                      "mame-tts-cmudict": "81a0ae8ec00962d2ccce9f93c1dcb17d3cb57abb",
+                      "mame-tts-ipadic": "40d27d328773e9db27cf5215d6e36b40c5b8f87d"},
+        "output": "mame-tts", "folder": True,
+    },
     # CPU garment contours. The upstream file is a classic script; the entry only adds exports.
     "threadfit-patterns": {
         "origin": {"source": None, "repository": "ycwdjb599-hub/ThreadFit", "license": "MIT",
@@ -1787,8 +1824,10 @@ def build_adopted(name, out, adopt_root, adopt_tool):
         for key, row in sources.items():
             if key != f"{name}-license":
                 data = (adopt_root / row["destination"]).read_bytes()
-                (folder / Path(row["destination"]).name).write_bytes(data)
-                files[Path(row["destination"]).name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                kept = Path(*Path(row["destination"]).parts[2:])    # below assets/<folder>/: upstream's layout where it matters
+                (folder / kept).parent.mkdir(parents=True, exist_ok=True)
+                (folder / kept).write_bytes(data)
+                files[kept.as_posix()] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
         return _write_report(out / f"{name}.build.json", {
             "schema": f"makimono-{name}-build/1", "folder": provider["output"], "files": files,
             "sources": sources, "git_blobs": provider["git_blobs"]})
