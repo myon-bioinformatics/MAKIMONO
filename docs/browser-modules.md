@@ -2146,6 +2146,31 @@ AI, GPU, audio/music, physical fabrication, model assets or renderer execution.
 python -S tools/build/browser-modules/build.py 3d-video-manim /tmp/assets --plan
 ```
 
+### Character animation references: Gait Motion and Scenario for Blender
+
+Two pinned references extend the same 3D/video TOON. `3d-video-gait-motion`
+records [na-bey/gait-motion](https://github.com/na-bey/gait-motion/tree/2f1475b6e930bafd5151a8ceb9dda7fef9072965)
+at `2f1475b6e930bafd5151a8ceb9dda7fef9072965`, MIT. It is standard-library
+Python that writes walk, jog and walk-to-jog BVH and CSV for a fictional
+27-joint skeleton. Selected logic is the planar knee IK, hip height, the
+walk/jog transition timing and piecewise cubic key sampling. Its own six
+unittests passed on that commit. No BVH, character or Blender runtime is imported.
+
+`3d-video-scenario-blender` records
+[scenario-labs/blender-plugin](https://github.com/scenario-labs/blender-plugin/tree/d3feaa9ce5daa463763e75dad1dc20a5d425c997)
+at `d3feaa9ce5daa463763e75dad1dc20a5d425c997`, GPL-3.0-or-later, as a
+license-review reference. Its guide describes rigging a mesh and then
+animating it from a motion description, but generation needs a Scenario
+account or API key and paid credits. No selected source files, no account,
+MCP or generation.
+
+Motion Lab (https://patch.gg/blendi/motion-lab) is not registered: it is not a
+GitHub repository, and these scrolls record GitHub `owner/repo` identities.
+Conceptual Smooth Rigging
+(https://github.com/gokayfem/conceptual-smooth-rigging) is not registered:
+neither the default branch nor tag `v0.1.0` has a root license. The GPL-3.0
+files inside its bundled tool archives cover those tools only.
+
 ## Selected design source references
 
 The [design source TOON](../tools/build/browser-modules/design-sources.toon)

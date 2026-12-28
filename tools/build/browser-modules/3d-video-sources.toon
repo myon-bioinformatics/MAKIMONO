@@ -1,6 +1,6 @@
 schema: makimono-3d-video-source/1
 policy: "CPU selected geometry/animation/format references only. No automatic acquisition, models, AI/GPU runtime, audio/music, agent execution, fabrication or renderer runtime."
-providers[9]:
+providers[11]:
   - key: "3d-video-astra"
     repository: "0xCodez/astra-3d-studio"
     stage: "build"
@@ -130,3 +130,32 @@ providers[9]:
       "moviepy/tools.py": "2e41fe501a46fce57247f58edcbe616a5a2fc135"
     note: "Root LICENCE.txt MIT; no per-file conflict seen. Time converter silently ignores excess components, so retain existing strict parser validation. No FFmpeg, video/audio, protected media or native execution; use independent synthetic positions."
     verification: "isolated CPU: 5 Python assertions"
+  - key: "3d-video-gait-motion"
+    repository: "na-bey/gait-motion"
+    stage: "animation"
+    commit: "2f1475b6e930bafd5151a8ceb9dda7fef9072965"
+    code_license: "MIT"
+    scope: "cpu-logic-candidate"
+    selected_logic[3]: "planar two-circle knee IK choosing the forward knee, and hip height from the stance knee flexion","smoothstep ramp and walk/jog transition timing over a 396-frame loop","piecewise cubic sampling of authored walk and jog key rows"
+    selected_files[2]: "gait.py","generate.py"
+    files:
+      "LICENSE": "ae50c0bf5acd17b283997d70f3d927e0becfcd1f"
+      "README.md": "81462604c45e904d63ae3368d69d5167b0c29cd7"
+      "gait.py": "052ecbd0e2372c5942808f29c0a8c91dd15372c8"
+      "generate.py": "478c784c7c656e796ea74ec6a132dd25678d3d26"
+    note: "Standard-library Python that writes walk, jog and walk-jog-walk BVH plus CSV for a fictional 27-joint skeleton; Blender imports the BVH. Root MIT covers the code and bundled notes only. No BVH, CSV, character or motion asset imported; no Blender execution. Retargeting to another character needs bone mapping and contact readjustment."
+    verification: "Upstream unittest: 6 passed on the pinned commit. Source-read; not adopted."
+  - key: "3d-video-scenario-blender"
+    repository: "scenario-labs/blender-plugin"
+    stage: "animation"
+    commit: "d3feaa9ce5daa463763e75dad1dc20a5d425c997"
+    code_license: "GPL-3.0-or-later"
+    scope: "license-review-reference"
+    selected_logic[1]: "Documented Rigging then Animate workflow: text-to-motion on an already rigged mesh, then Apply animation"
+    selected_files[0]:
+    files:
+      "LICENSE": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+      "README.md": "e4e219e0faf20a6a46aa65861d8b4488c866392f"
+      "docs/USER_GUIDE.md": "d4fea890445ed251082151746cb1a2ae08c52137"
+    note: "Blender 5.0+ extension for the hosted Scenario service. Rigging and text-to-motion need a Scenario account or API key, network access and paid Creative Units, so this is not a keyless provider. GPL-3.0-or-later; documentation reference only. No source copied, no Blender, MCP, account or generation service used. Latest release at review time was blender-plugin-v0.14.0; pinned to default-branch HEAD."
+    verification: "metadata-only"
