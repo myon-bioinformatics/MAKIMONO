@@ -98,7 +98,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 15), ("stewart", 6), ("pose", 3), ("3d-video", 9), ("design", 23)):
+    for name, count in (("game", 15), ("stewart", 6), ("pose", 3), ("3d-video", 9), ("design", 23), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -111,11 +111,13 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
             assert native["files"] == row["files"] and native["selected_files"] == row["selected_files"]
             assert set(native["selected_files"]) <= native["files"].keys()
             assert all(len(blob) == 40 for blob in native["files"].values())
-    for key in ("3d-video-astra", "3d-video-lygia", "design-stitch-skills", "design-react-bits", "design-superdesign", "game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "stewart-ros2-sim", "stewart-progressive-automations"):
+    for key in ("vtuber-xr-animator", "vtuber-aituber-kit", "vtuber-persona-engine", "3d-video-astra", "3d-video-lygia", "design-stitch-skills", "design-react-bits", "design-superdesign", "game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "stewart-ros2-sim", "stewart-progressive-automations"):
         assert plan(key, out)["native_provider"]["selected_files"] == []
     assert "native_provider" not in plan("game-unknown", out)
     assert "native_provider" not in plan("metrabs-unknown", out)
     assert "native_provider" not in plan("waiting-unknown", out)
+    assert "native_provider" not in plan("vtuber-unknown", out)
+    assert all("blender-mcp" not in row["key"] for row in json_structure().parse_toon((BUILDER / "vtuber-sources.toon").read_bytes())["providers"])
     assert "img/" in plan("pose-gallery", out)["native_provider"]["note"]
     assert "auto-animate" not in {row["key"] for row in json_structure().parse_toon((BUILDER / "design-sources.toon").read_bytes())["providers"]}
     assert "noncommercial" in plan("metrabs", out)["native_provider"]["note"]

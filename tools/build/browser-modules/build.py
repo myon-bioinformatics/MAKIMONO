@@ -2052,6 +2052,8 @@ def _source_provider(name):
         catalog, schema = "handcraft-source.toon", "makimono-handcraft-source/1"
     elif name.startswith("robotics-"):
         catalog, schema = "robotics-sources.toon", "makimono-robotics-source/1"
+    elif name.startswith("vtuber-"):
+        catalog, schema = "vtuber-sources.toon", "makimono-vtuber-source/1"
     elif name.startswith(("design-", "waiting-")):
         catalog, schema = "design-sources.toon", "makimono-design-source/1"
     elif name.startswith("3d-video-"):
