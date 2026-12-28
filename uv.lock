@@ -1054,6 +1054,7 @@ test = [
     { name = "pysaiyanweboo" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+    { name = "pytest-selective" },
     { name = "pyyaml" },
     { name = "starlette" },
     { name = "uvicorn" },
@@ -1086,6 +1087,7 @@ requires-dist = [
     { name = "pysaiyanweboo", marker = "extra == 'test'", git = "https://github.com/myon-bioinformatics/PySaiyanWeBoo?rev=main" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", marker = "extra == 'test'", specifier = ">=1.4.0" },
+    { name = "pytest-selective", marker = "extra == 'test'", specifier = "==1.13.0" },
     { name = "pyyaml", marker = "extra == 'test'", specifier = ">=6.0.3" },
     { name = "starlette", marker = "extra == 'test'", specifier = ">=1.9.0" },
     { name = "uvicorn", marker = "extra == 'test'", specifier = ">=0.54.0" },
@@ -1872,6 +1874,21 @@ wheels = [
 ]
 
 [[package]]
+name = "pytest-selective"
+version = "1.13.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pytest" },
+    { name = "pyyaml" },
+    { name = "selective-deps" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1b/a9/77b4d49c911120881d21075a32ca31284116e51e9f1dc67b73efdddd0a7a/pytest_selective-1.13.0.tar.gz", hash = "sha256:4a9cf7e19f58fa02d77fef56c720e3d0abb6c886635e42931bada93501389aa1", size = 729490, upload-time = "2026-12-22T14:59:43.82Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5d/97/bb3a0a9f0868663a3ec51548179992b2deff5c009f46286d75392470aed9/pytest_selective-1.13.0-py3-none-any.whl", hash = "sha256:87566591bbc72cc2e7882460fb15cd9c8df701b611da98c9e0fcaaf6984fa758", size = 128467, upload-time = "2026-12-22T14:59:41.589Z" },
+]
+
+[[package]]
 name = "python-dateutil"
 version = "3.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2156,6 +2173,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/1c/03/e834bcd866f2f8a49a85eaff47340affa3bfa391ee9912a952a1faa68c7b/secretstorage-3.5.0.tar.gz", hash = "sha256:f04b8e4689cbce351744d5537bf6b1329c6fc68f91fa666f60a380edddcd11be", size = 19884, upload-time = "2025-11-23T19:02:53.191Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b7/46/f5af3402b579fd5e11573ce652019a67074317e18c1935cc0b4ba9b35552/secretstorage-3.5.0-py3-none-any.whl", hash = "sha256:0ce65888c0725fcb2c5bc0fdb8e5438eece02c523557ea40ce0703c266248137", size = 15554, upload-time = "2025-11-23T19:02:51.545Z" },
+]
+
+[[package]]
+name = "selective-deps"
+version = "1.13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b1/22/2f931d28d6ddbb2948899d65a9466ce71c81d94deef654b660b7a66c3ffd/selective_deps-1.13.1.tar.gz", hash = "sha256:4b454b4ce63eb522003f9cda3682832020aab332d24bc04ce1df824ed05ed43c", size = 9828, upload-time = "2026-12-22T17:27:36.863Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e8/b5/a8a5747de5b49e287211f8e33155096257ed6160dde6e648730feac1f369/selective_deps-1.13.1-py3-none-any.whl", hash = "sha256:dc713a201b713bcbb26dd4481e5ceed50fea4f2fba3e60828dd3eda41e29e4de", size = 11433, upload-time = "2026-12-22T17:27:34.651Z" },
 ]
 
 [[package]]
