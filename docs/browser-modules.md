@@ -1339,6 +1339,35 @@ For example, inspect the Unitree MuJoCo scene source identity with
 `python -S tools/build/browser-modules/build.py unitree-mujoco /tmp/assets --plan`.
 The same plan contract covers the remaining fifteen entries.
 
+
+## CPU-only selected robotics logic (20 source references)
+
+The [single TOON source catalog](../tools/build/browser-modules/robotics-sources.toon)
+records the five stages (build, boot, see, move, learn) and all twenty source
+identities, pinned file blobs, selected logic, license limits and verification
+scope. These are native/reference plans, not browser recipes or executable
+installations. No model weights, training, GPU runtime, device setup or
+physical control are adopted. A restricted or unreviewed provider can remain
+as provenance without its code being adopted. In particular, a repository
+that includes AI/GPU code may offer independently usable text, geometry or
+timestamp utilities; module imports and full product runtimes are not implied.
+
+Use the existing plan entry, for example:
+
+```sh
+python -S tools/build/browser-modules/build.py robotics-isaaclab /tmp/assets --plan
+python -S tools/build/browser-modules/build.py robotics-mujoco /tmp/assets --plan
+```
+
+The plans report only metadata, selected file identities and the local
+isolated-function verification scope. The catalog is the canonical definition;
+no copied license, source code, model or assets are shipped here. Aoi can
+evaluate rights-cleared, CPU-only functions against existing SSIS/FFSS,
+DRAgoWing, ONTO and other canonical computation/visualization providers
+before any implementation or dependency change. The separate older browser
+ESM decisions below remain unchanged: a source reference does not make a
+native runtime a browser recipe.
+
 ## Quadruped video-to-motion (research reference)
 
 [PhysFauna](https://github.com/yoharol/PhysFauna) is registered as an

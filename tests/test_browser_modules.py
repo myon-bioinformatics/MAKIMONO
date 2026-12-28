@@ -37,6 +37,38 @@ def test_motion_sources(tmp_path):
     assert builder["_animate_css_entry"](original) == "export default " + json.dumps(css) + ";"
 
 
+def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
+    from makimonolib.vendor_support import json_structure
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    catalog = json_structure().parse_toon((BUILDER / "robotics-sources.toon").read_bytes())
+    rows = catalog["providers"]
+    expected = {"kicad", "freecad", "odrive", "platformio", "zephyr", "esp-idf", "micro-ros",
+                "ros2-control", "librealsense", "opencv", "ultralytics", "open3d",
+                "ros2", "nav2", "moveit2", "px4", "mujoco", "isaaclab", "genesis", "lerobot"}
+    assert {r["key"] for r in rows} == {"robotics-" + name for name in expected}
+    assert len(rows) == len(expected)
+    assert {s: sum(r["stage"] == s for r in rows) for s in ("build", "boot", "see", "move", "learn")} == {
+        "build": 4, "boot": 4, "see": 4, "move": 4, "learn": 4}
+    out = tmp_path / "not-built"
+    plan = module["summoning_plan"]
+    for row in rows:
+        result = plan(row["key"], out)
+        native = result["native_provider"]
+        assert result["route"] == "no-esm-recipe" and result["artifact"] is None
+        assert native["automatic_acquisition"] is native["execution_verified"] is False
+        assert native["files"] == row["files"] and native["selected_files"] == row["selected_files"]
+        assert all(len(blob) == 40 for blob in native["files"].values())
+        assert set(native["selected_files"]) <= native["files"].keys()
+    for key in ("robotics-px4", "robotics-odrive"):
+        assert plan(key, out)["native_provider"]["selected_files"] == []
+        assert plan(key, out)["native_provider"]["scope"] == "reference-only"
+    assert plan("robotics-ultralytics", out)["native_provider"]["scope"] == "license-review-reference"
+    assert plan("robotics-isaaclab", out)["native_provider"]["selected_logic"] == [
+        "to_camel_case", "to_snake_case", "string_to_slice"]
+    assert "native_provider" not in plan("robotics-unknown", out)
+    assert not out.exists()
+
+
 def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
