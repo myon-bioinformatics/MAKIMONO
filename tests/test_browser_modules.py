@@ -45,8 +45,11 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
     expected = {"kicad", "freecad", "odrive", "platformio", "zephyr", "esp-idf", "micro-ros",
                 "ros2-control", "librealsense", "opencv", "ultralytics", "open3d",
                 "ros2", "nav2", "moveit2", "px4", "mujoco", "isaaclab", "genesis", "lerobot"}
-    assert {r["key"] for r in rows} == {"robotics-" + name for name in expected} | {"robotics-warp"}
-    assert len(rows) == len(expected) + 1
+    animation = {"open-duck", "ozz-animation", "biped-walking", "mink", "menagerie",
+                 "stanford-keyframe", "kimodo", "anime-body"}
+    assert {r["key"] for r in rows} == {"robotics-" + name for name in expected | animation | {"warp"}}
+    assert len(rows) == len(expected) + len(animation) + 1
+    assert sum(r["stage"] == "animation" for r in rows) == len(animation)
     assert {s: sum(r["stage"] == s for r in rows) for s in ("build", "boot", "see", "move", "learn")} == {
         "build": 4, "boot": 4, "see": 4, "move": 4, "learn": 5}
     out = tmp_path / "not-built"
@@ -59,7 +62,7 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
         assert native["files"] == row["files"] and native["selected_files"] == row["selected_files"]
         assert all(len(blob) == 40 for blob in native["files"].values())
         assert set(native["selected_files"]) <= native["files"].keys()
-    for key in ("robotics-px4", "robotics-odrive"):
+    for key in ("robotics-px4", "robotics-odrive", "robotics-open-duck", "robotics-biped-walking", "robotics-menagerie"):
         assert plan(key, out)["native_provider"]["selected_files"] == []
         assert plan(key, out)["native_provider"]["scope"] == "reference-only"
     assert plan("robotics-ultralytics", out)["native_provider"]["scope"] == "license-review-reference"

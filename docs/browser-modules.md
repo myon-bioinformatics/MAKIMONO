@@ -1340,7 +1340,7 @@ For example, inspect the Unitree MuJoCo scene source identity with
 The same plan contract covers the remaining fifteen entries.
 
 
-## CPU-only selected robotics logic (20 source references and Warp)
+## CPU-only selected robotics logic (20 original references, Warp and 8 animation references)
 
 The [single TOON source catalog](../tools/build/browser-modules/robotics-sources.toon)
 records the five stages (build, boot, see, move, learn) and the twenty original source identities plus Warp, with pinned file blobs,
@@ -1363,7 +1363,7 @@ isolated-function verification scope. The catalog is the canonical definition;
 no copied license, source code, model or assets are shipped here. Aoi can
 evaluate rights-cleared, CPU-only functions against existing SSIS/FFSS,
 DRAgoWing, ONTO and other canonical computation/visualization providers
-before any implementation or dependency change. The additional Warp entry
+before any implementation or dependency change. Eight animation and procedural-body references add isolated scalar timeline utilities and generic geometry source references, not AI, actual robot controllers, hardware, or models. Stanford interpolation and binary search passed 17 isolated scalar assertions. Anime-body is Apache-2.0 code only; its separate Japanese Model Data Terms 1.0 require credit and prohibit standalone redistribution. Independent cubic spline partition checks passed 101 cases; Rust native generation was not executed. Ozz is the existing external reference, now pinned. The additional Warp entry
 identifies generic vector/quaternion headers and the 2D wave-stencil function. Four isolated CPU wave-body checks passed,
 without importing or compiling the Warp runtime.
 The separate older browser ESM decisions below remain unchanged: a source reference does not make a
@@ -1704,7 +1704,7 @@ create another registry or copy their algorithms.
 | [Effekseer](https://github.com/effekseer/Effekseer) / [EffekseerForWeb](https://github.com/effekseer/EffekseerForWeb) | MIT ([web runtime license](https://github.com/effekseer/EffekseerForWeb/blob/main/LICENSE)) | Particle effects. Prefer the official WebGL/WebGPU JS and matching WASM runtime; inspect its module exports, release and all notices before using the existing adoption recipe. Caller owns effect files, textures, sound and scene. |
 | [Godot Voxel](https://github.com/Zylann/godot_voxel) | [MIT](https://github.com/Zylann/godot_voxel/blob/master/LICENSE.md) | Native Godot voxel terrain and editing. External engine reference only; not a standalone ESM. Reuse an existing provider build or explicit engine export if a concrete consumer needs it. |
 | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) / [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) | Zlib (native), [MIT](https://github.com/isaac-mason/recast-navigation-js/blob/main/LICENSE) (JS port) | Geometry-derived navmesh, spatial queries, pathfinding and crowds. The existing JS/WASM port publishes ESM for browser and Node; assess its core/generator/WASM packages and use the existing build/adopt path, without adopting optional renderer adapters or duplicating ONTO's abstract graph algorithms. |
-| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | MIT ([license](https://github.com/guillaumeblanc/ozz-animation/blob/master/LICENSE.md)) | Renderer-independent skeletal animation sampling and blending; upstream C++17 runtime is tested on WebAssembly. External native/WASM reference until a reusable provider-owned JS entry is identified; do not bundle the offline converter, sample assets or proprietary SDKs. |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | MIT ([license](https://github.com/guillaumeblanc/ozz-animation/blob/master/LICENSE.md)) | Renderer-independent skeletal animation sampling and blending; upstream C++17 runtime is tested on WebAssembly. The fixed CPU source reference is available as `robotics-ozz-animation`; external native/WASM reference until a reusable provider-owned JS entry is identified; do not bundle the offline converter, sample assets or proprietary SDKs. |
 
 EffekseerForWeb and recast-navigation-js are browser adoption candidates;
 their matching WASM assets must retain their own identities. Rapier's
