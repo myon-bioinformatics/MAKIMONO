@@ -690,8 +690,9 @@ def write_pages(
         f'<script src="{PAGES_PIXIV_JS_NAME}{_asset_cache_bust(PAGES_PIXIV_JS_SOURCE)}"></script>'
     )
     pswb = load_pysaiyanweboo()
+    from pswlib import doors
     pokemon_inner = (
-        pswb.source_panel_html(pokemon_spec())
+        doors.source_panel_html(pokemon_spec())
         + '<p class="ui-muted">Same tables as the MCP/local <code>pokeapi/pokemon</code> '
         "and <code>pokeapi/source</code> operations.</p>"
         f'<script src="{SOURCE_JS_NAME}{_asset_cache_bust(Path(pswb.__file__))}"></script>'
