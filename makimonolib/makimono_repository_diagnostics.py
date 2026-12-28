@@ -49,14 +49,14 @@ def build_record(
 def panel_html() -> str:
     """🩺 The lab page's ``#diagnostics`` panel: PySaiyanWeBoo's diagnostics card (its CSS and renderer embedded, nothing
     from a CDN), filled from ``repository-diagnostics.json`` beside the page; one page, not a page of its own."""
-    import pysaiyanweboo  # the pinned git dependency (pages group / test extra)
+    from pswlib import diagnostics, shared, sources  # pinned pages group / test extra
 
-    body = pysaiyanweboo.repository_diagnostics_body(REPOSITORY, icon=None,
+    body = diagnostics.repository_diagnostics_body(REPOSITORY, icon=None,
                                                      description="Canonical public metadata plus anonymous GitHub URL observations.")
     return (body.replace("<h1 ", "<h2 ", 1).replace("</h1>", "</h2>", 1)   # 🔢 the page keeps its one h1
-            + f"<style>{pysaiyanweboo.css_source('repository-diagnostics.css')}</style>"
-            + pysaiyanweboo.classic_script(pysaiyanweboo.js_source("repository-diagnostics.js"))
-            + pysaiyanweboo.classic_script('RepositoryDiagnostics.mount(document, "./repository-diagnostics.json");'))
+            + f"<style>{sources.css_source('repository-diagnostics.css')}</style>"
+            + shared.classic_script(sources.js_source("repository-diagnostics.js"))
+            + shared.classic_script('RepositoryDiagnostics.mount(document, "./repository-diagnostics.json");'))
 
 
 def write_pages(

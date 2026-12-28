@@ -2156,7 +2156,7 @@ def _observe_module(output, module, source, markup, css="", *, browser_for, soft
 
     ``absent`` names a folder (below the page) the host does not serve: requests there are answered 404 and listed
     in each case as ``absent``, instead of failing as an unexpected request."""
-    import pysaiyanweboo as ui
+    from pswlib import page as pagelib, theme as themelib, shared as sharedlib
 
     origin = "https://module-fixture.test" if secure else "http://module-fixture.test"
     names = (module,) if isinstance(module, str) else module
@@ -2181,8 +2181,8 @@ def _observe_module(output, module, source, markup, css="", *, browser_for, soft
                             writable: true, configurable: true, enumerable: false
                         });
                     """)
-                document = ui.render_document(theme=theme, css=ui.core_css(theme) + "\n" + css,
-                    trusted_html=markup + ui.module_script(source))
+                document = pagelib.render_document(theme=theme, css=themelib.core_css(theme) + "\n" + css,
+                    trusted_html=markup + sharedlib.module_script(source))
                 def route(request):
                     url = request.request.url
                     if url == origin + "/nested/index.html":

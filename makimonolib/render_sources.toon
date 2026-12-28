@@ -65,10 +65,16 @@ providers:
   "pswb-blocks":
     repository: myon-bioinformatics/PySaiyanWeBoo
     placement: host
-    module: pysaiyanweboo
-    exports[3]: page_fence_html,card,render_document
-    source: pysaiyanweboo.py
+    module: pswlib.page
+    exports[2]: page_fence_html,render_document
+    source: pswlib/page.py
+  "pswb-parts":
+    repository: myon-bioinformatics/PySaiyanWeBoo
+    placement: host
+    module: pswlib.parts
+    exports[1]: card
+    source: pswlib/parts.py
 recipes:
   "rich-markdown":
-    required[3]: markdown,mathml,pswb-blocks
+    required[4]: markdown,mathml,pswb-blocks,pswb-parts
     optional[3]: ascii_artist,DRAgoWing,toon

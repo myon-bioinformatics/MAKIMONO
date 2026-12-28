@@ -18,7 +18,7 @@ class RenderSourceDefinitionTests(unittest.TestCase):
         selected = recipe["required"] + recipe["optional"]
         self.assertEqual(len(selected), len(set(selected)))
         self.assertEqual(set(selected), set(providers))
-        self.assertEqual(set(recipe["required"]), {"markdown", "mathml", "pswb-blocks"})
+        self.assertEqual(set(recipe["required"]), {"markdown", "mathml", "pswb-blocks", "pswb-parts"})
         for name, provider in providers.items():
             with self.subTest(provider=name):
                 self.assertRegex(provider["repository"], r"^[\w.-]+/[\w.-]+$")
@@ -68,6 +68,11 @@ class RenderSourceDefinitionTests(unittest.TestCase):
         module = importlib.import_module(provider["module"])
         self.assertEqual(Path(module.__file__).resolve(), expected)
         self.assertTrue(all(callable(getattr(module, export)) for export in provider["exports"]))
+        for name in ("pswb-blocks", "pswb-parts"):
+            entry = definition["providers"][name]
+            provider_module = importlib.import_module(entry["module"])
+            self.assertEqual(Path(provider_module.__file__).resolve(), Path(host.locate_file(entry["source"])).resolve())
+            self.assertTrue(all(callable(getattr(provider_module, export)) for export in entry["exports"]))
         self.assertIn("<mfrac>", module.formula({"frac": [1, 2]}))
         self.assertIn("<mi>x</mi>", module.mathml_fence_html("<math><mi>x</mi></math>"))
         with self.assertRaises(ValueError):
