@@ -1,0 +1,92 @@
+schema: makimono-stewart-source/1
+policy: "Selected pure CPU generic geometry references only. No automatic acquisition, inference, training, physical robot control, hardware deployment or GPU runtime."
+providers[6]:
+  - key: stewart-kineticad
+    repository: AndrewBlumson/KinetiCAD
+    stage: geometry
+    commit: d21f16e84821e33fc946b2f1171f15ae1522f714
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[3]: stewartAdd/stewartSubtract,stewartQuaternion/stewartRotate,stewartEulerDeg
+    selected_files[1]: artifacts/kineticad/src/physics/stewartKinematics.ts
+    files:
+      LICENSE: b3d476450265080a1f933c319744eaf47672965a
+      README.md: b8b6ff08f27c40edfde1ecb4e382009fe653ba52
+      "artifacts/kineticad/src/physics/stewartKinematics.ts": 881f2ac2e8b9aee9b6e099a690651adc5e294d6a
+      "artifacts/kineticad/tests/stewart-geometry.test.mjs": 4b9cbc23cb66cc3a4a121e513425e01c1e8c5252
+      "licenses/manifest.json": a1a13d4230d97877a3c1fcf4d86af5c857bfd4fd
+      "scripts/src/stewart-platform-demo.mjs": fefa7e0e80155d1bee746f5fd483b715abb1d371
+    note: "Selected pure vector/quaternion geometry functions only; source contains simulation drives, trajectory constraints and other nonselected functions. CAD demo and third-party runtime are references, not adopted; external dependencies have separate licenses."
+    verification: source-read
+  - key: stewart-simscape
+    repository: tdehaeze/stewart-simscape
+    stage: geometry
+    commit: 32330b92f0052dbb0895207a857b0a85b7b84e06
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[2]: Euclidean distance between static geometric points,reference frame geometry
+    selected_files[2]: src/inverseKinematics.m,org/kinematic-study.org
+    files:
+      LICENSE: 4b621f000391c92a7f5af916fca75f557ba17e5a
+      "org/kinematic-study.org": fc47eac70977d39fae7d17c9f6b28cb6379bf869
+      readme.org: e29467f8c644db205382bf139b40db5ed028b28c
+      "src/inverseKinematics.m": c1c06182acdad6d1fe930f6d76613909222b6fc3
+    note: "Math document and static distance calculations only; MATLAB/Simscape native runtime, STEP files, controls, dynamic models not acquired or tested."
+    verification: source-read
+  - key: stewart-hexapod-calculator
+    repository: nairck/Hexapod-Inverse-Kinematics-and-Workspace-Calculator
+    stage: geometry
+    commit: f509845802c162abfc0e519779f46e4b2c069c14
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[4]: rpy_perm,_rotation_xyz,axis_map_matrix,frame_transition
+    selected_files[1]: python/hexapod/kinematics.py
+    files:
+      LICENSE: 5d343d53548ade50f8e515473eb8c5d04a022ab4
+      README.md: 8479e34532fd6320045bfc0ef3a777f96eaef5b1
+      "python/hexapod/kinematics.py": b9cbc455126a60cdc73ea38d4fa668a26cf64e8e
+    note: "Static coordinate transformations and matrices; module imports NumPy/ctypes, may use native kernel; full module and workspace limits not adopted or executed. Original author permission for adaptation recorded in README."
+    verification: source-read
+  - key: stewart-ros2-sim
+    repository: wei-hsuan-cheng/stewart_platform_sim
+    stage: geometry
+    commit: 7a105507ace208640462e06598e20691995e26f7
+    code_license: No license found
+    scope: reference-only
+    selected_logic: []
+    selected_files: []
+    files:
+      README.md: 5bfd7c013bc64fd6ba080e9f1a2034680341eff1
+      sim_ros2.py: 67741e1e3774fbf91203a6024199817936058fe8
+    note: "No LICENSE in pinned tree; ROS2 simulation documentation only; no redistribution, native runtime, robot control or deployment."
+    verification: metadata-only
+  - key: stewart-forward-kinematics
+    repository: duccuongvu/StewartPlatformForwardKinematics
+    stage: geometry
+    commit: 8f90feca166d2a1f64288fcd5283710192d6b8ca
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[2]: generic least-squares damping concept,generic finite-difference Jacobian concept
+    selected_files[2]: src/levenberg_marquardt.c,include/levenberg_marquardt.h
+    files:
+      LICENSE: c3cb20cda758f7760fefac21bd39dae6dbd6c730
+      README.md: b3ae0b34217ee42c3a9bd796c55387b120f13929
+      "include/inverse_kinematics.h": 69b83ef763c69f9de80e288c8b94cdf896b8e8cb
+      "include/levenberg_marquardt.h": b5b6f104240ef8173fe147be646b3f545eeae655
+      "src/inverse_kinematics.c": 518389de6ba86f000561e09cd4564db48f7307cd
+      "src/levenberg_marquardt.c": 5ef6e3ca1281efce6b68765f5fa5252491c9646e
+    note: "CPU mathematical-method reference; source is coupled to hard-coded platform geometry; no solver, embedded STM32, platform hardware, performance or control validated."
+    verification: source-read
+  - key: stewart-progressive-automations
+    repository: progressiveautomations/Stewart-Platform
+    stage: geometry
+    commit: 05b98e433df182cf1d05b54de96fb2b195d2c891
+    code_license: LGPL-3.0
+    scope: reference-only
+    selected_logic: []
+    selected_files: []
+    files:
+      LICENSE: 65c5ca88a67c30becee01c5a8816d964b03862f9
+      README.md: 39b5e390771afcdb4ba62dc4280001cc87a69cf5
+    note: "Hardware-focused project; only historical source/license reference. No actuator control, firmware, wiring, CAD fabrication or hardware deployment; different component licenses not adopted."
+    verification: metadata-only
