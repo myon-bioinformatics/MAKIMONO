@@ -478,6 +478,20 @@ change detection, so documentation-only changes may skip heavier product jobs.
 See [Python/JUnit evidence](docs/python-junit-ci.md) and
 [vendor automation](docs/vendor-automation.md).
 
+For a local precheck, `pytest-selective` (in the `test` extra) can run only
+the tests affected by your working-tree changes:
+
+```bash
+uv run --locked --extra test pytest --selective -q
+# Against a branch base instead of HEAD:
+uv run --locked --extra test pytest --selective --selective-base origin/main -q
+```
+
+Selection is opt-in: plain `pytest` is unchanged, uncertainty (for example a
+`pyproject.toml` change) falls back to the full suite, and CI, `main` push,
+and weekly lanes always run everything. Selective results are a precheck,
+not a substitute for the full-suite pass gate before production/verification.
+
 ### Actual browser and product integration
 
 ```bash
