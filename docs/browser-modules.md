@@ -2229,3 +2229,23 @@ selected source files.
 ```sh
 python -S tools/build/browser-modules/build.py speech-speech-cpp /tmp/assets --plan
 ```
+
+## Selected avatar/VTuber source references
+
+The [avatar source TOON](../tools/build/browser-modules/vtuber-sources.toon)
+records nineteen new pinned references from twenty supplied repositories. Blender
+MCP already has a reference-only game-source plan (repository redirect
+retained as the same identity); See-through's prior GPU/model reference is
+not an adopted runtime, and this row narrows its separate body-part taxonomy
+metadata. Select only independent CPU math, rig/animation formats and static
+metadata. Actual isolated tests cover Iki interpolation, layer taxonomy,
+Mesh Avatar rounding, invented Live2D keyframes, Still2Rig bounded displacement,
+VRM GLB padding and Unicode, synthetic text-only viseme timing, generic
+rotation/easing, and license-manifest formatting. C# source references are
+not native compile verification. Asset-specific terms remain separate;
+no Cubism proprietary runtime, Hiyori or other models, audio/voice data,
+face tracking, webcam, agent, AI/GPU, or stream service.
+
+```sh
+python -S tools/build/browser-modules/build.py vtuber-iki /tmp/assets --plan
+```
