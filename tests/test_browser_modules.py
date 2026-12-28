@@ -106,7 +106,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 15), ("stewart", 6), ("pose", 4), ("3d-video", 27), ("design", 30), ("vtuber", 19)):
+    for name, count in (("game", 15), ("stewart", 6), ("pose", 4), ("3d-video", 27), ("design", 39), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -126,6 +126,16 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
         assert plan(key, out)["native_provider"]["selected_files"] == []
     assert sum(row["repository"].casefold() == "pqoqubbw/icons" for row in json_structure().parse_toon(
         (BUILDER / "design-sources.toon").read_bytes())["providers"]) == 1
+    design = json_structure().parse_toon((BUILDER / "design-sources.toon").read_bytes())["providers"]
+    assert sum(row["repository"].casefold() == "leonxlnx/taste-skill" for row in design) == 1
+    assert len({row["repository"].casefold() for row in design}) == len(design)
+    assert plan("design-ui-ux-pro-max", out)["native_provider"]["repository"] == "nextlevelbuilder/ui-ux-pro-max-skill"
+    for key in ("design-emil-motion", "design-no-slop-ui", "design-moodboard-first",
+                "design-anthropic-frontend", "design-anti-slop-structure"):
+        assert plan(key, out)["native_provider"]["selected_files"] == []
+    for key in ("design-affectui", "design-hallmark", "design-impeccable", "design-ui-ux-pro-max"):
+        assert plan(key, out)["native_provider"]["selected_files"]
+    assert plan("design-anti-slop-structure", out)["native_provider"]["scope"] == "license-review-reference"
     assert "native_provider" not in plan("game-unknown", out)
     assert "native_provider" not in plan("metrabs-unknown", out)
     assert "native_provider" not in plan("waiting-unknown", out)
