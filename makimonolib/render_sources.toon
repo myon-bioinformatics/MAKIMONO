@@ -14,9 +14,9 @@ providers:
     placement: source
     module: markdown
     exports[9]: markdown_to_html,markdown_to_terminal,code_block,section,table,details,split_sections,extract_section,toon_fence_renderer
-    commit: c64d634aff8db40b8a3739f734908d76db39193c
+    commit: ec45c88b9c82d29da92c0e8710bb2ff4ced26ed8
     files[1]{path,blob_sha}:
-      markdown.py,4463488dd927871947e5b5de985a2b4b17c3ddcd
+      markdown.py,e49409121b45f30e4641acd7e070d0302729b8f8
   ascii_artist:
     repository: myon-bioinformatics/ascii_artist
     placement: source

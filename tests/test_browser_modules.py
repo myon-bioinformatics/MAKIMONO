@@ -8,7 +8,7 @@ from time import perf_counter
 import pytest
 from makimonolib.browser_entry import JSExpr, await_, entry_module, js, new
 from makimonolib.esm import call_node
-from makimonolib.kome_tts import VOICES as KOME_VOICES, japanese_speech_wav, save_japanese_speech
+from makimonolib.kome_tts import VOICES as KOME_VOICES, _katakana, _pieces, _sounds, japanese_speech_wav, save_japanese_speech
 from makimonolib.model_prepare import prepare_model_file
 from makimonolib.vendor_support import load_cli_args
 
@@ -289,7 +289,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass", "kome-tts",
+                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass", "kome-tts", "mame-tts",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -328,6 +328,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("qoi", "add", "MIT"),
     ("crunch-glass", "add", "MIT"),
     ("kome-tts", "add", "Apache-2.0"),
+    ("mame-tts", "add", "Apache-2.0"),
     ("threadfit-patterns", "add", "MIT"),
     ("threadfit-cut", "add", "MIT"),
     ("humanoit-mesh", "add", "MIT"),
@@ -1288,12 +1289,73 @@ window.receipt = {light: ink('light'), dark: ink('dark'), languages,
 
 
 @pytest.mark.parametrize(("text", "options"), [
-    ("", {}), (" \n", {}), (None, {}), ("あ", {"voice": "yamato"}), ("あ", {"reading": ""}),
+    ("", {}), (" \n", {}), (None, {}), ("あ", {"voice": "taro"}), ("あ", {"reading": ""}),
     ("あ", {"speed": 0.2}), ("あ", {"speed": 4.1}), ("あ", {"speed": float("nan")}), ("あ", {"speed": True}),
 ])
 def test_japanese_speech_refuses_bad_arguments_before_node(text, options, tmp_path):
     with pytest.raises(ValueError):
         japanese_speech_wav(text, tmp_path / "missing", **options)
+
+
+READINGS = "```toon\nreadings[2]{text,reading}:\n  辛い,からい\n  Python,/ˈpaɪθən/\n```\n"
+
+
+@pytest.mark.parametrize(("ipa", "sounds", "kana"), [
+    ("ˈpaɪθən", "P AY1 TH AX0 N", "パイサン"), ("rɛd", "R EH1 D", "レッド"), ("riːd", "R IY1 D", "リード"), ("ðə", "DH AX0", "ザ"),
+    ("ˈmjuːzɪk", "M Y UW1 Z IH0 K", "ミュージック"), ("kəmˈpjuːtər", "K AX0 M P Y UW1 T ER0", "カンピューター"), ("kɑːr", "K AA1 R", "カー"),
+    ("ˌælɡəˈrɪðəm", "AE2 L G AX0 R IH1 DH AX0 M", "アルガリザム"), ("θæŋk juː", "TH AE1 NG K|Y UW1", "サンク ユー"), ("bɔ̃ʒuʁ", "B AO1 N ZH UW0 R", "ボンジューア"),
+])
+def test_a_pronunciation_as_english_sounds_and_as_katakana(ipa, sounds, kana):
+    assert "|".join(map(" ".join, _sounds(ipa))) == sounds and _katakana(_sounds(ipa)) == kana
+
+
+def test_the_ruby_of_a_manuscript_is_what_the_voice_says():
+    text = READINGS + "# 辛い\nPython を{学|まな}ぶ。\n"
+    assert _pieces(text, english=False) == [[["辛い", "からい"]], [["Python を学ぶ。", "パイサン をまなぶ。"]]]
+    assert _pieces(text, english=True)[1] == [{"words": [["P", "AY1", "TH", "AX0", "N"]], "ipa": "/ˈpaɪθən/"}, [" を学ぶ。", " をまなぶ。"]]
+    for wrong in ("{a|/ʘ/}", "{a|/ˈ/}"):
+        with pytest.raises(ValueError, match="no sound"):
+            _pieces(wrong, english=True)
+
+
+def test_speech_with_pronunciations(tmp_path, observe_module):
+    """🫘 mame-tts, delivered in upstream's own layout, says a pronunciation inside Japanese and tells two readings of a word apart."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser asset lane not requested")
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    adopt, output = tmp_path / "adopt", tmp_path / "日本語 site"
+    builder["prepare_adopted"]("mame-tts", adopt, tool)
+    receipt = builder["build_adopted"]("mame-tts", output, adopt, tool)
+    folder = output / "mame-tts"
+    assert {path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file()} == set(receipt["files"]) >= {
+        "src/index.js", "models/english.bin", "NOTICE", "package.json"}
+    license_text = (output / "mame-tts.LICENSE.txt").read_text(encoding="utf-8")
+    for notice in ("Apache License", "Carnegie Mellon University", "Nara Institute of Science and Technology", "Kokoro-82M"):
+        assert notice in license_text
+
+    def speak(text, **options):
+        said = save_japanese_speech(text, folder, tmp_path / "a.wav", **options)
+        data = (tmp_path / "a.wav").read_bytes()
+        assert max(map(abs, memoryview(data[44:]).cast("h"))) > 3000 and len(data) == 44 + 2 * round(said["seconds"] * 24000)
+        return data, said["readings"]
+
+    mixed, readings = speak(READINGS + "今日は、Python を学ぶ。辛い料理！")
+    assert len(readings) == 2 and "/ˈpaɪθən/" in readings[0] and "カライ" in readings[1]
+    assert speak(READINGS + "今日は、Python を学ぶ。辛い料理！")[0] == mixed        # another process, the same bytes
+    assert speak("I {read|/riːd/} it.")[0] != speak("I {read|/rɛd/} it.")[0]
+    assert len({speak("{Python|/ˈpaɪθən/}です。", voice=voice)[0] for voice in ("mio", "yamato", "heart", "michael")}) == 4
+    assert [len(speak(text)[1]) for text in ("{a|/eɪ/}。{b|/biː/}？ 終わり", "{a|/eɪ/}、{b|/biː/}")] == [3, 1]
+    for wrong, options, why in (("…🌾", {}, "nothing to read"), ("あ", {"voice": "full"}, "this folder's voice"), ("あ", {"reading": "ア"}, "kome-tts's")):
+        with pytest.raises(ValueError, match=why):
+            speak(wrong, **options)
+
+    plain = "今日はいい天気ですね。"
+    cases = observe_module(output, tuple("mame-tts/" + name for name in receipt["files"]), entry_module(
+        {"./mame-tts/src/index.js": ("load", "wav")}, """
+window.receipt = {bytes: wav((await load()).speak(input, {voice: 'mio'}).audio).length};
+""", data=plain), "<main>mame-tts</main>", secure=True)
+    assert len(cases) == 4 and {case["bytes"] for case in cases} == {len(speak(plain)[0])}     # its breath is noise: the same length, not bytes
 
 
 def test_japanese_speech(tmp_path, observe_module):
@@ -1350,6 +1412,12 @@ window.receipt = {sha256: new Uint8Array(bytes).toHex(), imports: WebAssembly.Mo
     assert len(cases) == 4
     for case in cases:      # the engine imports nothing, so it reaches neither network nor files; Node's WAV, byte for byte
         assert case["imports"] == 0 and case["sha256"] == hashlib.sha256(spoken["short"]).hexdigest()
+    fixed = [save_japanese_speech(text, folder, tmp_path / "a.wav")["readings"] for text in (
+        "辛い料理が好きだ。", "{辛|から}い料理が好きだ。", READINGS + "辛い料理が好きだ。", "{東雲|しののめ}さんです。", "東雲さんです。", "{red|/rɛd/}です。")]
+    assert "ツラ" in fixed[0][0] and "カラ" in fixed[1][0] and fixed[1] == fixed[2] and "レッド" in fixed[5][0]
+    assert fixed[3] == fixed[4]     # already read so: the engine keeps the pitch it knows for the word
+    with pytest.raises(ValueError, match="this folder's voice"):
+        japanese_speech_wav("あ", folder, voice="yamato")
     evidence = ROOT / "test-results/browser-modules/kome-tts"
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "speech.json").write_text(json.dumps({
