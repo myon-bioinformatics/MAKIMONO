@@ -14,17 +14,17 @@ providers:
     placement: source
     module: markdown
     exports[9]: markdown_to_html,markdown_to_terminal,code_block,section,table,details,split_sections,extract_section,toon_fence_renderer
-    commit: a5a3b18abe8a7380f64c75317ec4e294e38ba645
+    commit: c64d634aff8db40b8a3739f734908d76db39193c
     files[1]{path,blob_sha}:
-      markdown.py,be8415cef8a3fcbfaca6f79465161371ae9d7627
+      markdown.py,4463488dd927871947e5b5de985a2b4b17c3ddcd
   ascii_artist:
     repository: myon-bioinformatics/ascii_artist
     placement: source
     module: ascii_artist
     exports[8]: AXIS_SCHEMA,FIGURE_KINDS,FIGURE_SCHEMA,figure_fence_html,figure_markdown,flow_fragment_css,figure_fence_renderer,figure_render
-    commit: 51a7608629d2be9a5dc51897b6af6ab06c66b4f0
+    commit: fc7d427eb412bf91c394d059386e858ce436ce58
     files[1]{path,blob_sha}:
-      ascii_artist.py,330ebc74343d7f71104f3af63539cfe3f777f4e4
+      ascii_artist.py,39fe2d61af0d39f6756f7c20149391ba1c203ce4
   DRAgoWing:
     repository: myon-bioinformatics/DRAgoWing
     placement: source
