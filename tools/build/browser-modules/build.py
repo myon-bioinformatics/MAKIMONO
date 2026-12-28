@@ -2016,6 +2016,12 @@ def _source_provider(name):
         catalog, schema = "handcraft-source.toon", "makimono-handcraft-source/1"
     elif name.startswith("robotics-"):
         catalog, schema = "robotics-sources.toon", "makimono-robotics-source/1"
+    elif name.startswith("game-"):
+        catalog, schema = "game-sources.toon", "makimono-game-source/1"
+    elif name == "metrabs" or name.startswith("metrabs-"):
+        catalog, schema = "pose-sources.toon", "makimono-pose-source/1"
+    elif name.startswith("stewart-"):
+        catalog, schema = "stewart-sources.toon", "makimono-stewart-source/1"
     else:
         return None
     read = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["json_structure"]()

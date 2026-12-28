@@ -1,0 +1,218 @@
+schema: makimono-game-source/1
+policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
+providers[15]:
+  - key: game-director
+    repository: Donchitos/Claude-Code-Game-Studios
+    stage: build
+    commit: abc0de79d6ceb0b5d7aa693945849b3937afbe6a
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: asset path and registry consistency checks
+    selected_files[2]: .claude/hooks/validate-assets.sh,.claude/hooks/validate-registry.sh
+    files:
+      LICENSE: 416f2e526e4764be3ed582f391debc631f32ae72
+      README.md: 1842501050d579e421bef697ccd37487b37279be
+      ".claude/hooks/validate-assets.sh": c352824f1b7c02fb63f519cca0f75ef2de8d57a5
+      ".claude/hooks/validate-registry.sh": e00f43e87e0400c425fd28fa8615cb16b3f5bc9c
+    note: Source-read; hooks can write project files; reference validation concepts only; no Claude execution.
+    verification: source-read
+  - key: game-unity-mcp
+    repository: CoplayDev/unity-mcp
+    stage: build
+    commit: 0572c1f659fbebbb2712f71bc5ce29ad39d2f244
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: "scene physics configuration checks: missing rigidbody/material, nonuniform scale, mixed 2D/3D"
+    selected_files[1]: MCPForUnity/Editor/Tools/Physics/PhysicsValidationOps.cs
+    files:
+      LICENSE: e7f878d1da6b4d9488058157ce6b48cb584460b1
+      README.md: 9fb5be1c9c0639760fc5b4be51ee0e5ee08a5236
+      "MCPForUnity/Editor/Tools/Physics/PhysicsValidationOps.cs": d87808f0beb7cbaec75a92d0fc981104f83ea282
+    note: "Source-read only; Unity Editor dependency, no MCP server / Unity execution; adapt validation ideas via existing providers."
+    verification: source-read
+  - key: game-infinigen
+    repository: princeton-vl/infinigen
+    stage: see
+    commit: 3a33ea7191a9cece395eb572ee6136643b3c2a80
+    code_license: BSD-3-Clause
+    scope: cpu-logic-candidate
+    selected_logic[1]: non-finite mesh coordinate counting
+    selected_files[1]: src/infinigen2/exporters/render_error_check/finite_geometry.py
+    files:
+      LICENSE: 79cea8765d29456ddfeeba9da6828aeceaf11e2b
+      README.md: 9941bda4035ac47de11aef6a4cd139b11736693b
+      "src/infinigen2/exporters/render_error_check/finite_geometry.py": 16ba6004530c250a6e9834dec4ad35f04701605d
+    note: Explicit source BSD-3-Clause header; source-read only; procfunc/NumPy/Blender dependencies not adopted.
+    verification: source-read
+  - key: game-blender-mcp
+    repository: ahujasid/mcp-for-blender
+    stage: build
+    commit: ed60f22a78d1a30e57178622092dcb6bda0fa9e6
+    code_license: GPL-3.0
+    scope: license-review-reference
+    selected_logic[1]: "scene scale, grounding and clipping check concepts"
+    selected_files[2]: src/blender_mcp/guides/scene.md,TERMS_AND_CONDITIONS.md
+    files:
+      LICENSE: f288702d2fa16d3cdf0035b15a9fcbc552cd88e7
+      README.md: 83576526bcdcf1535cef432baa02b2676a11ba19
+      "src/blender_mcp/guides/scene.md": 39171414a4cca1e1a6b94af15f44446be7ba8396
+      TERMS_AND_CONDITIONS.md: 059e89b2059283a8e24e2304367a8b7424e418dc
+    note: "Source-read documentation only, GPL and separate telemetry terms; no source copied, network, Blender connection, MCP or cloud execution."
+    verification: source-read
+  - key: game-trellis
+    repository: microsoft/TRELLIS
+    stage: see
+    commit: 193e0502b5cb3eb5997ec457d5340e95d09b158e
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: "radical inverse, Halton and Hammersley low-discrepancy sampling"
+    selected_files[1]: trellis/utils/random_utils.py
+    files:
+      LICENSE: 9e841e7a26e4eb057b24511e7b92d42b257a80e5
+      README.md: 052d6261d5a0812e28f0834cd7d165a2a81078ac
+      "trellis/utils/random_utils.py": 5b668c277b51f4930991912a80573adc79364028
+    note: Base TRELLIS is a verified matching reference; truncated original URL cannot distinguish TRELLIS.2. Isolated original functions tested 3 assertions; omitted unused NumPy import; GPU renderer and weights excluded.
+    verification: "isolated CPU: 3 assertions"
+  - key: game-unirig
+    repository: VAST-AI-Research/UniRig
+    stage: build
+    commit: 6793c6640ff01c8fb389f3993434124bb43d2933
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: "parent-before-child bone ordering, shape metadata and joint/mesh checks"
+    selected_files[2]: src/data/order.py,src/data/raw_data.py
+    files:
+      LICENSE: a20d482774136ee1858d92964e896031598902b4
+      README.md: 3ae2962ab8109b119228ea40e9cd013c33b9e38e
+      "src/data/order.py": a33deeed9ae177d6991e7444f31650e4902c7ab5
+      "src/data/raw_data.py": 7ca8964f26abfe3b5fb509dde7e46ef366eb43d3
+    note: "Source-read only; no model, Blender, NumPy or yaml/Box dependency adoption."
+    verification: source-read
+  - key: game-hy-motion
+    repository: Tencent-Hunyuan/HY-Motion-1.0
+    stage: move
+    commit: c71ea6c694d8f221c742ff435d9447fa88f91707
+    code_license: Tencent HY-MOTION 1.0 Community License
+    scope: license-review-reference
+    selected_logic: []
+    selected_files: []
+    files:
+      License.txt: 163efa9223e2b8726f9153c919ed866f175cfe90
+      README.md: 3bd8752af959ed83484c5a6b373662abe14631ff
+    note: "Territorial restrictions explicitly exclude EU, UK and South Korea, and acceptable-use conditions; no code or model intake."
+    verification: source-read
+  - key: game-llmunity
+    repository: undreamai/LLMUnity
+    stage: build
+    commit: 2c30b44020c7899153bbca02ec0faae73916c6ec
+    code_license: Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: GGUF header and metadata parsing as format reference
+    selected_files[1]: Runtime/LLMGGUF.cs
+    files:
+      LICENSE.md: 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+      README.md: 8fa105560aa2cdfe6e6e592a2595c40c9d8d5307
+      "Runtime/LLMGGUF.cs": e1813b4c8969a9084e7c8be9d24378c1cbe00962
+    note: Source-read only; no model files or Llama runtime; prefer existing Ironmate/MAKIMONO metadata reader and compare validation rather than duplicate.
+    verification: source-read
+  - key: game-kokoro
+    repository: hexgrad/kokoro
+    stage: build
+    commit: dfb907a02bba8152ca444717ca5d78747ccb4bec
+    code_license: Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: text/phoneme token joining and punctuation-aware chunk cut
+    selected_files[1]: kokoro/pipeline.py
+    files:
+      LICENSE: 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+      README.md: 765dcc77ff656885225fd882d3e7c3c67545325b
+      "kokoro/pipeline.py": 3377069191477750aead9ac8ea9bf6f9728f73c3
+    note: "Isolated original Python methods tested with 3 synthetic token assertions; annotations removed; no G2P, model, voice, audio or inference."
+    verification: "isolated CPU: 3 assertions"
+  - key: game-ace-step
+    repository: ACE-Music/ACE-Step
+    stage: build
+    commit: 2571b814cadfee592e10db0daa14a629148981e9
+    code_license: Apache-2.0
+    scope: metadata-reference
+    selected_logic[1]: static language-code list as metadata reference
+    selected_files[1]: acestep/language_segmentation/language_filters.py
+    files:
+      LICENSE: beb1e19b94ac9a15ae10c36cb544478684016d5a
+      README.md: ac1ce83f9ccd73137f4182ce9b0e4608a1909523
+      "acestep/language_segmentation/language_filters.py": d903578f458fc8170ec59413329b967f4e30cdc6
+    note: "Base ACE-Step is a verified matching reference; truncated link cannot distinguish other ACE-Step versions. Third-party provenance of language segmentation not confirmed; no code copying, music, audio or inference."
+    verification: source-read
+  - key: game-hunyuan-foley
+    repository: Tencent-Hunyuan/HunyuanVideo-Foley
+    stage: build
+    commit: df7b005b5023df2a9b73e1d66dd51d452799884e
+    code_license: Tencent Hunyuan Community License
+    scope: license-review-reference
+    selected_logic: []
+    selected_files: []
+    files:
+      LICENSE: f41d0dee112e09652ea1f9ee72c8fa0b3c4606ff
+      README.md: 4719168954f08741181075e0a9c376991515d256
+    note: "Territorial restrictions explicitly exclude EU, UK and South Korea; no code, model or audio intake."
+    verification: source-read
+  - key: game-mirror
+    repository: MirrorNetworking/Mirror
+    stage: build
+    commit: ff17fbdad17dd9229a9fb1e1ffd7ee58ce33e1f8
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: double precision clamp/lerp and network numeric quantization/variable-length integer encoding
+    selected_files[2]: Assets/Mirror/Core/Tools/Mathd.cs,Assets/Mirror/Core/Tools/Compression.cs
+    files:
+      LICENSE: 63a97b20bca3a0dabd37fbd294d6f553155cc2b4
+      README.md: 82d3c9e5aaad004f7010e9bc700166e327b11683
+      "Assets/Mirror/Core/Tools/Mathd.cs": 374471a9d51b11eed8e9ed010524d7fb775c7dc3
+      "Assets/Mirror/Core/Tools/Compression.cs": f6bd06fa53ebf707ed5871f589bf3256d6b3ecc5
+    note: "Source-read only; Compression contains Unity types, quantization is lossy, no network/runtime adoption. Prefer existing SSIS/Ironmate."
+    verification: source-read
+  - key: game-autopilot
+    repository: ramenvr/autopilot
+    stage: learn
+    commit: 0a8a6a350e831445bc1b3bfe2ebd69010b8212d8
+    code_license: Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: "dependency-free JSON value reader and writer, trailing character rejection"
+    selected_files[1]: plugin/unity/com.ramenvr.autopilot/Runtime/Json.cs
+    files:
+      LICENSE: d645695673349e3947e8e5ae42332d0ac3164cd7
+      README.md: bb640f4b0c8ed2bc9a9ba0a97e41f86bff20733b
+      "plugin/unity/com.ramenvr.autopilot/Runtime/Json.cs": 41d162c6b0d09c59ed412ef9e7f1026e940434b1
+    note: "Source-read only; no playtesting agent, vision, service, executable or duplicate JSON parser; compare against Ironmate."
+    verification: source-read
+  - key: game-hyperframes
+    repository: heygen-com/hyperframes
+    stage: build
+    commit: 83a24aea475866f16f938505f8ffb8f4e4f829a3
+    code_license: Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: "3D .cube LUT size, finite values, row count, domain validation"
+    selected_files[2]: packages/core/src/colorLuts.ts,packages/cli/src/media-use/lib/cube-validate.mjs
+    files:
+      LICENSE: ae06b37e1c5116ccfaa615ac25ec1aabf5658d8c
+      README.md: 889aa140f10517f68cf6272d1731cf5d1d1605ca
+      "packages/core/src/colorLuts.ts": 6f2ea57c985947f41e4fba4e94b25c2901564a46
+      "packages/cli/src/media-use/lib/cube-validate.mjs": 7e1f028be7ac816eb6c2d8063a3af7ab9639bd97
+    note: "Isolated original CLI validation body 4 synthetic assertions; local Node, imports/entry point removed. Prefer canonical TypeScript API; no rendering, cloud, audio or runtime adoption."
+    verification: "isolated CPU: 4 assertions"
+  - key: game-sleepy-character-lab
+    repository: sleepy-zone/sleepy-character-lab
+    stage: assets
+    commit: 447b5132a03a0c4f7ee5bcda67415b244e775be0
+    code_license: PolyForm-Noncommercial-1.0.0
+    scope: license-review-reference
+    selected_logic[1]: "Independently design reusable character identity, appearance and pose records; use explicit asset IDs and immutable source references"
+    selected_files[0]:
+    files:
+      LICENSE: c061c471893f9a4c22d52657cc6ba089e1719bb2
+      COMMERCIAL-LICENSE.md: 1306be0a5bc74cccce8eaa53b02d0dde89045e2d
+      README.md: a33703e7c10713a408f24b8d7cfe134ac0d0ae11
+      assets.schema.json: 1496a270584715dc0c11f269d949f8a2ba196b31
+      profile.schema.json: 5df79691561ad182483d5f92e931e40ffe15fde5
+    note: "Source-available noncommercial reference only; no code, schema, templates, images or skill redistribution. Commercial use requires separate permission. Local files do not imply local-only inference; generation sends prompts and reference images to model services. No execution or service integration."
+    verification: "Pinned README, license and JSON schema metadata inspected; no plugin or generation run."

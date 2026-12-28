@@ -89,6 +89,32 @@ def test_handcraft_cpu_source_plan_is_read_only(tmp_path):
     assert not out.exists()
 
 
+def test_game_and_stewart_source_plans_keep_only_selected_cpu_metadata(tmp_path):
+    from makimonolib.vendor_support import json_structure
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    plan = module["summoning_plan"]
+    out = tmp_path / "not-built"
+    for name, count in (("game", 15), ("stewart", 6), ("pose", 2)):
+        definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
+        rows = definition["providers"]
+        assert len(rows) == count and len({row["key"] for row in rows}) == count
+        for row in rows:
+            assert row["key"].startswith(name + "-") or (name == "pose" and row["key"] in {"metrabs", "metrabs-cameralib"})
+            result = plan(row["key"], out)
+            native = result["native_provider"]
+            assert result["route"] == "no-esm-recipe" and result["artifact"] is None
+            assert native["automatic_acquisition"] is native["execution_verified"] is False
+            assert native["files"] == row["files"] and native["selected_files"] == row["selected_files"]
+            assert set(native["selected_files"]) <= native["files"].keys()
+            assert all(len(blob) == 40 for blob in native["files"].values())
+    for key in ("game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "stewart-ros2-sim", "stewart-progressive-automations"):
+        assert plan(key, out)["native_provider"]["selected_files"] == []
+    assert "native_provider" not in plan("game-unknown", out)
+    assert "native_provider" not in plan("metrabs-unknown", out)
+    assert "noncommercial" in plan("metrabs", out)["native_provider"]["note"]
+    assert not out.exists()
+
+
 def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]

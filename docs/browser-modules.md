@@ -2023,3 +2023,62 @@ intermediate nodes, schedule retargeting, bad inputs and identical 505-frame
 JS/Python composition. External character rigs, browser rendering, Blender
 and Unreal were not executed. The root MIT license and Three.js notice are separately pinned;
 no asset or runtime is imported by this plan.
+
+
+## Game-production CPU source references (14 original references plus character catalog)
+
+The [game source TOON](../tools/build/browser-modules/game-sources.toon) records
+fourteen original pinned source identities and selected non-AI logic plus a character catalog reference. The truncated
+source list cannot distinguish some model variants; those base matches are
+explicitly noted. This is a source reference, not an agent-driven game pipeline.
+No model, audio or music, GPU, external service, executable integration or
+licensed source code is acquired by these plans. Local checks of isolated
+TRELLIS low-discrepancy sampling, Kokoro text/token handling and HyperFrames
+LUT validation passed ten synthetic CPU assertions. Full products and
+renderers were not imported.
+
+## Stewart platform: static geometry source references (6 candidates)
+
+The [Stewart geometry TOON](../tools/build/browser-modules/stewart-sources.toon)
+records six pinned sources. Select only generic coordinate transformations,
+static distance and math references; no physical actuation, firmware, flight
+control or CAD fabrication. The geometric example with concentric circle radii
+360 mm and 275 mm, angular separation 40 degrees and vertical separation
+360 mm has a leg length of 427.9581758 mm. Raising the plane by 100 mm gives
+514.9254317 mm, a change of 86.9672559 mm. Increasing the initial length by
+100 mm instead gives a vertical rise of 114.5436072 mm. With base radius
+380 mm the 100 mm vertical rise requires 85.7365384 mm extension.
+These are analytic static geometry checks, not a native solver or hardware test.
+
+Use the existing source plans, for example:
+
+```sh
+python -S tools/build/browser-modules/build.py game-hyperframes /tmp/assets --plan
+python -S tools/build/browser-modules/build.py stewart-kineticad /tmp/assets --plan
+```
+
+## MeTRAbs and CameraLib: CPU-only geometry references
+
+The [pose source TOON](../tools/build/browser-modules/pose-sources.toon)
+records the MIT source and exact blobs of MeTRAbs and its official camera
+helper. Isolated CPU NumPy tests on synthetic vectors validate bone incidence,
+unit vectors, missing-joint handling and scale alignment. Synthetic camera
+projections, radial/tangential distortion and frame round trips were also checked;
+OpenCV inverse projection was not executed. Image pixels alone do not determine
+metric 3D depth. Pretrained MeTRAbs weights are noncommercial and are not
+acquired; no model, person imagery, TensorFlow/PyTorch or GPU runtime is adopted.
+
+```sh
+python -S tools/build/browser-modules/build.py metrabs /tmp/assets --plan
+python -S tools/build/browser-modules/build.py metrabs-cameralib /tmp/assets --plan
+```
+
+### Character asset catalog design reference
+
+[SleepyZone Character Lab](https://github.com/sleepy-zone/sleepy-character-lab/tree/447b5132a03a0c4f7ee5bcda67415b244e775be0)
+is a noncommercial source-available reference, not an adopted library.
+Consider independent TOON character identity, appearance and pose records with
+explicit asset IDs, using existing canonical providers. Do not copy its schema,
+code, images, templates or skills. Local file storage does not mean model
+generation remains offline; the source documents external model calls.
+The read-only plan `game-sleepy-character-lab` has no selected source files.
