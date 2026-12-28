@@ -1,6 +1,6 @@
 schema: makimono-pose-source/1
-policy: "Selected CPU synthetic geometry and skeleton references only; no models, actual person images, training, inference, AI or GPU runtime."
-providers[2]:
+policy: "Selected CPU synthetic geometry, skeleton and metadata catalog references only; no models, actual person images, training, inference, AI or GPU runtime."
+providers[3]:
   - key: "metrabs"
     repository: "isarandi/metrabs"
     stage: "geometry"
@@ -31,3 +31,22 @@ providers[2]:
       "cameralib/decorators.py": "1bad0535485d29958176748bdf9deda345e7bda5"
     note: "Official MeTRAbs supporting camera-calibration library. Plain NumPy coordinate transforms and distortion only; module dependencies include cv2, numba, scipy and boxlib, no full import or runtime adoption. Backprojection requires specified depth and camera calibration; do not equate image pixels with known metric 3D positions. No real images, surveillance, model or GPU."
     verification: "Exact pinned source blob verified; extracted plain function bodies without runtime decorators; CPU synthetic pinhole projections, radial/tangential distortion, world/camera coordinate round-trip, FOV intrinsics passed. OpenCV backprojection not executed."
+  - key: "pose-gallery"
+    repository: "anhao/ai-pose-gallery-zh"
+    stage: "assets"
+    commit: "b32ad4dbb17cedd50ff4735730bc8f076552dbda"
+    code_license: "MIT (src/ code only; images and raw data excluded)"
+    scope: "cpu-logic-candidate"
+    selected_logic[3]: "buildPoseGroups: stable group and angle ordering on synthetic metadata","selectCostumeView: explicit angle selection and front/default fallback on synthetic asset identifiers","independent pose/costume ID metadata interface and provenance reference, not data copying"
+    selected_files[3]: "src/api/gallery.ts","src/lib/costumeSources.ts","src/types/gallery.ts"
+    files:
+      "README.md": "3d672fa0421fa83c37f6daa0c0145102e1d23113"
+      "LICENSE": "07232b981f90ed2c065e4751aabc702585d723fb"
+      "src/api/gallery.ts": "24428e9be501266b27d00db27913344eb0157999"
+      "src/lib/costumeSources.ts": "2c2bea19ffd69c9e06bb574bf15dd0c82a4a57d5"
+      "src/types/gallery.ts": "ad991dfff847e4ef9bce40394e548d5af07b673d"
+      "data/shisei/LICENSE-images": "0e259d42c996742e9e3cba14c677129b2c1b6311"
+      "data/shisei/NOTICE": "a609aeecc2f975feb85ba7f5badf64ba4dfcb5e2"
+      "docs/SHISEI-COSTUMES.md": "a9443d38f5b8f114e96e11045eface132a7bd3cc"
+    note: "README expressly licenses src/, comfyui_plugin/ and scripts/ under MIT but excludes img/, thumbs/ and data/; project use guidance is personal learning and legitimate art, broader production interpretation not assumed. All gallery images, source catalogs, translations, character data, adult content, prompts, plugins, Remote MCP, model generation and services excluded. Pose metadata copyright remains original author; gallery contains 18+ categories and default safe mode. Shisei own data/images CC0 but third-party copied pose names/categories excluded per pinned NOTICE, no assets taken. CharaDB separate source license 7fe2e4b009ad6d85496101e929ac8528cb21d357 / LICENSE blob 1c5d711792fe71b66c083b475c27cfb6922ff961 permits MIT code and CC0 tags but explicitly forbids redistributing/reposting/reselling its images; no asset/metadata bulk copy. Existing SleepyZone source is noncommercial design reference and MeTRAbs is numerical pose geometry, different scope. Use independent existing TOON/ONTO, DRAW and ASCII Artist for application; no new gallery engine."
+    verification: "Pinned MIT source and README license boundary checked; 7 Node 24 exact extracted TS function assertions with invented metadata: group key split, first angle, stable preferred ordering, missing-view fallback, selected and empty views, no data, assets, browser, model, or service execution."
