@@ -8,7 +8,7 @@ from time import perf_counter
 import pytest
 from makimonolib.browser_entry import JSExpr, await_, entry_module, js, new
 from makimonolib.esm import call_node
-from makimonolib.kome_tts import VOICES as KOME_VOICES, _katakana, _pieces, _sounds, japanese_speech_wav, save_japanese_speech
+from makimonolib.kome_tts import VOICES as KOME_VOICES, _runs, japanese_speech_wav, save_japanese_speech, voice_module
 from makimonolib.model_prepare import prepare_model_file
 from makimonolib.vendor_support import load_cli_args
 
@@ -1353,22 +1353,34 @@ def test_japanese_speech_refuses_bad_arguments_before_node(text, options, tmp_pa
 READINGS = "```toon\nreadings[2]{text,reading}:\n  辛い,からい\n  Python,/ˈpaɪθən/\n```\n"
 
 
-@pytest.mark.parametrize(("ipa", "sounds", "kana"), [
-    ("ˈpaɪθən", "P AY1 TH AX0 N", "パイサン"), ("rɛd", "R EH1 D", "レッド"), ("riːd", "R IY1 D", "リード"), ("ðə", "DH AX0", "ザ"),
-    ("ˈmjuːzɪk", "M Y UW1 Z IH0 K", "ミュージック"), ("kəmˈpjuːtər", "K AX0 M P Y UW1 T ER0", "カンピューター"), ("kɑːr", "K AA1 R", "カー"),
-    ("ˌælɡəˈrɪðəm", "AE2 L G AX0 R IH1 DH AX0 M", "アルガリザム"), ("θæŋk juː", "TH AE1 NG K|Y UW1", "サンク ユー"), ("bɔ̃ʒuʁ", "B AO1 N ZH UW0 R", "ボンジューア"),
-])
-def test_a_pronunciation_as_english_sounds_and_as_katakana(ipa, sounds, kana):
-    assert "|".join(map(" ".join, _sounds(ipa))) == sounds and _katakana(_sounds(ipa)) == kana
+@pytest.fixture
+def voice(tmp_path):
+    """🔊 The functions of the module a page imports, called in Node with no engine beside it."""
+    module = tmp_path / "voice.mjs"
+    module.write_text(voice_module(), encoding="utf-8")
+    return lambda name, *args: call_node(module, name, args)
 
 
-def test_the_ruby_of_a_manuscript_is_what_the_voice_says():
-    text = READINGS + "# 辛い\nPython を{学|まな}ぶ。\n"
-    assert _pieces(text, english=False) == [[["辛い", "からい"]], [["Python を学ぶ。", "パイサン をまなぶ。"]]]
-    assert _pieces(text, english=True)[1] == [{"words": [["P", "AY1", "TH", "AX0", "N"]], "ipa": "/ˈpaɪθən/"}, [" を学ぶ。", " をまなぶ。"]]
-    for wrong in ("{a|/ʘ/}", "{a|/ˈ/}"):
-        with pytest.raises(ValueError, match="no sound"):
-            _pieces(wrong, english=True)
+def test_a_pronunciation_as_english_sounds_and_as_katakana(voice):
+    for ipa, sounds, kana in (
+            ("ˈpaɪθən", "P AY1 TH AX0 N", "パイサン"), ("rɛd", "R EH1 D", "レッド"), ("riːd", "R IY1 D", "リード"), ("ðə", "DH AX0", "ザ"),
+            ("ˈmjuːzɪk", "M Y UW1 Z IH0 K", "ミュージック"), ("kəmˈpjuːtər", "K AX0 M P Y UW1 T ER0", "カンピューター"), ("kɑːr", "K AA1 R", "カー"),
+            ("ˌælɡəˈrɪðəm", "AE2 L G AX0 R IH1 DH AX0 M", "アルガリザム"), ("θæŋk juː", "TH AE1 NG K|Y UW1", "サンク ユー"),
+            ("bɔ̃ʒuʁ", "B AO1 N ZH UW0 R", "ボンジューア")):
+        words = voice("sounds", ipa)
+        assert "|".join(map(" ".join, words)) == sounds and voice("katakana", words) == kana
+
+
+def test_the_ruby_of_a_manuscript_is_what_the_voice_says(voice):
+    title, words = _runs(READINGS + "# 辛い\nPython を{学|まな}ぶ。\n")
+    assert voice("pieces", title, False) == [["辛い", "からい"]]
+    assert voice("pieces", words, False) == [["Python を学ぶ。", "パイサン をまなぶ。"]]
+    assert voice("pieces", words, True) == [{"words": [["P", "AY1", "TH", "AX0", "N"]], "ipa": "/ˈpaɪθən/"}, [" を学ぶ。", " をまなぶ。"]]
+    for wrong in ("/ʘ/", "/ˈ/"):
+        assert "no sound" in voice("speak", [[["a", wrong]]])["refused"]
+    for folder in ("./kome-tts", None):
+        with pytest.raises(ValueError, match="ending in /"):
+            voice_module(kome=folder)
 
 
 def test_speech_with_pronunciations(tmp_path, observe_module):
@@ -1403,12 +1415,19 @@ def test_speech_with_pronunciations(tmp_path, observe_module):
         with pytest.raises(ValueError, match=why):
             speak(wrong, **options)
 
-    plain = "今日はいい天気ですね。"
-    cases = observe_module(output, tuple("mame-tts/" + name for name in receipt["files"]), entry_module(
-        {"./mame-tts/src/index.js": ("load", "wav")}, """
-window.receipt = {bytes: wav((await load()).speak(input, {voice: 'mio'}).audio).length};
-""", data=plain), "<main>mame-tts</main>", secure=True)
-    assert len(cases) == 4 and {case["bytes"] for case in cases} == {len(speak(plain)[0])}     # its breath is noise: the same length, not bytes
+    # 🔊 The module a page imports: nothing is fetched until it speaks, and then a pronunciation opens mame-tts, not kome-tts.
+    (output / "voice.mjs").write_text(voice_module(), encoding="utf-8")
+    sentence = "今日は、{Python|/ˈpaɪθən/}を学ぶ。"
+    cases = observe_module(output, ("voice.mjs", *("mame-tts/" + name for name in receipt["files"])), entry_module({"./voice.mjs": ("speak",)}, """
+const fetched = () => performance.getEntriesByType('resource').filter(entry => entry.name.includes('-tts/')).length;
+const before = fetched(), spoken = await speak(input.runs), random = Math.random();
+let missing;
+try { await speak([[['あ', null]]]); } catch (error) { missing = true; }
+window.receipt = {before, bytes: spoken.wav.length, noise: Math.random() !== random, missing, refused: (await speak([[['a', '/ʘ/']]])).refused};
+""", data={"runs": _runs(sentence)}), "<main>voice</main>", secure=True, absent="kome-tts")
+    assert len(cases) == 4
+    for case in cases:
+        assert case["before"] == 0 and case["bytes"] == len(speak(sentence)[0]) and case["noise"] and case["missing"] and "ʘ" in case["refused"]
 
 
 def test_japanese_speech(tmp_path, observe_module):

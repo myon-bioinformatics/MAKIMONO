@@ -14,6 +14,7 @@ _EXPORTS = {
     "call_node": "esm",
     "japanese_speech_wav": "kome_tts",
     "save_japanese_speech": "kome_tts",
+    "voice_module": "kome_tts",
     "python_room_source": "pyodide",
     "invoke_json": "pyodide",
     "prepare_model_file": "model_prepare",
