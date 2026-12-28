@@ -1,6 +1,6 @@
 schema: makimono-pose-source/1
-policy: "Selected CPU synthetic geometry, skeleton and metadata catalog references only; no models, actual person images, training, inference, AI or GPU runtime."
-providers[3]:
+policy: "Selected CPU synthetic geometry, skeleton and metadata catalog references; restricted research sources are provenance only; no models, actual person images, training, inference, AI or GPU runtime."
+providers[4]:
   - key: "metrabs"
     repository: "isarandi/metrabs"
     stage: "geometry"
@@ -50,3 +50,24 @@ providers[3]:
       "docs/SHISEI-COSTUMES.md": "a9443d38f5b8f114e96e11045eface132a7bd3cc"
     note: "README expressly licenses src/, comfyui_plugin/ and scripts/ under MIT but excludes img/, thumbs/ and data/; project use guidance is personal learning and legitimate art, broader production interpretation not assumed. All gallery images, source catalogs, translations, character data, adult content, prompts, plugins, Remote MCP, model generation and services excluded. Pose metadata copyright remains original author; gallery contains 18+ categories and default safe mode. Shisei own data/images CC0 but third-party copied pose names/categories excluded per pinned NOTICE, no assets taken. CharaDB separate source license 7fe2e4b009ad6d85496101e929ac8528cb21d357 / LICENSE blob 1c5d711792fe71b66c083b475c27cfb6922ff961 permits MIT code and CC0 tags but explicitly forbids redistributing/reposting/reselling its images; no asset/metadata bulk copy. Existing SleepyZone source is noncommercial design reference and MeTRAbs is numerical pose geometry, different scope. Use independent existing TOON/ONTO, DRAW and ASCII Artist for application; no new gallery engine."
     verification: "Pinned MIT source and README license boundary checked; 7 Node 24 exact extracted TS function assertions with invented metadata: group key split, first angle, stable preferred ordering, missing-view fallback, selected and empty views, no data, assets, browser, model, or service execution."
+  - key: "pose-actionmesh-v2"
+    repository: "facebookresearch/actionmeshv2"
+    stage: "geometry"
+    commit: "faa3d3c092b989f65af71afe911b18751c54abd8"
+    code_license: "LicenseRef-FAIR-Noncommercial-Research-License-v1 (2025-08-18)"
+    weights_license: "fair-noncommercial-research-license (official facebook/ActionMeshV2 model card)"
+    scope: "reference-only"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE.txt": "d313a292c30566d99024f201619c7c0dc8ea656f"
+      "README.md": "1f32bffd1ace44a890e1d8b3dac7b07a6702b864"
+      "actionmeshv2/nodes.py": "f1287c91aa0cdd129816f254a4bb44b69ca51426"
+      "actionmeshv2/representations/mesh/deformation.py": "b3af8998b00c418d4eea310e041abdfcc81f82af"
+      "actionmeshv2/representations/mesh/export.py": "6f5bbda8d26dbd407f8e77dddba3ca9806b535e7"
+      "actionmeshv2/representations/mesh/welding.py": "128c9333591e9fe331631f58f093ed6fe534216d"
+    paper: "https://arxiv.org/abs/2612.29558"
+    project: "https://actionmeshv2.rsabathier.com/"
+    model_card: "https://huggingface.co/facebook/ActionMeshV2"
+    note: "Official project reports 128 deformation nodes per frame; README describes nodes.npz arrays positions (T,K,3), relative rotations (T,K,3,3), and node indices (K,), plus GLB skin or exact morph target per frame. These are publication/format metadata only, not adopted code or a model. FAIR license expressly limits research materials, software, algorithms and outputs/results to noncommercial research uses; no code, dependencies, weights, models, generated data, or video assets fetched or executed. Existing independent licensed geometry/GLB providers may implement generic standards with their own sources; no derivative or reconstruction of this code. Performance claims are author-reported and unverified here."
+    verification: "metadata-only: official project, paper, repository HEAD/tree, exact README/license blobs and official weight model card inspected. No runtime or CPU algorithm execution due to license restriction."

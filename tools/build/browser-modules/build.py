@@ -2099,7 +2099,7 @@ def _source_provider(name):
         catalog, schema = "3d-video-sources.toon", "makimono-3d-video-source/1"
     elif name.startswith("game-"):
         catalog, schema = "game-sources.toon", "makimono-game-source/1"
-    elif name in ("metrabs", "pose-gallery") or name.startswith("metrabs-"):
+    elif name in ("metrabs", "pose-gallery", "pose-actionmesh-v2") or name.startswith("metrabs-"):
         catalog, schema = "pose-sources.toon", "makimono-pose-source/1"
     elif name.startswith("stewart-"):
         catalog, schema = "stewart-sources.toon", "makimono-stewart-source/1"
