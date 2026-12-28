@@ -98,7 +98,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 15), ("stewart", 6), ("pose", 3), ("3d-video", 9), ("design", 23), ("vtuber", 19)):
+    for name, count in (("game", 15), ("stewart", 6), ("pose", 3), ("3d-video", 11), ("design", 23), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -121,6 +121,31 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     assert "img/" in plan("pose-gallery", out)["native_provider"]["note"]
     assert "auto-animate" not in {row["key"] for row in json_structure().parse_toon((BUILDER / "design-sources.toon").read_bytes())["providers"]}
     assert "noncommercial" in plan("metrabs", out)["native_provider"]["note"]
+    assert not out.exists()
+
+
+def test_character_animation_references_pin_gait_and_scenario_only(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    plan = module["summoning_plan"]
+    out = tmp_path / "not-built"
+    gait = plan("3d-video-gait-motion", out)
+    scenario = plan("3d-video-scenario-blender", out)
+    for result in (gait, scenario):
+        assert result["route"] == "no-esm-recipe" and result["artifact"] is None
+        native = result["native_provider"]
+        assert native["automatic_acquisition"] is native["execution_verified"] is False
+        assert native["stage"] == "animation"
+        assert all(len(blob) == 40 for blob in native["files"].values())
+    g = gait["native_provider"]
+    assert g["repository"] == "na-bey/gait-motion"
+    assert g["commit"] == "2f1475b6e930bafd5151a8ceb9dda7fef9072965"
+    assert g["code_license"] == "MIT" and g["scope"] == "cpu-logic-candidate"
+    assert g["selected_files"] == ["gait.py", "generate.py"]
+    s = scenario["native_provider"]
+    assert s["repository"] == "scenario-labs/blender-plugin"
+    assert s["commit"] == "d3feaa9ce5daa463763e75dad1dc20a5d425c997"
+    assert s["code_license"] == "GPL-3.0-or-later" and s["scope"] == "license-review-reference"
+    assert s["selected_files"] == [] and "API key" in s["note"]
     assert not out.exists()
 
 
