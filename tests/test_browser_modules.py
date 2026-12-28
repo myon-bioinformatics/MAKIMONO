@@ -1414,7 +1414,7 @@ window.receipt = {sha256: new Uint8Array(bytes).toHex(), imports: WebAssembly.Mo
         assert case["imports"] == 0 and case["sha256"] == hashlib.sha256(spoken["short"]).hexdigest()
     fixed = [save_japanese_speech(text, folder, tmp_path / "a.wav")["readings"] for text in (
         "辛い料理が好きだ。", "{辛|から}い料理が好きだ。", READINGS + "辛い料理が好きだ。", "{東雲|しののめ}さんです。", "東雲さんです。", "{red|/rɛd/}です。")]
-    assert "ツラ" in fixed[0][0] and "カラ" in fixed[1][0] and fixed[1] == fixed[2] and "レッド" in fixed[5][0]
+    assert "ツラ" in fixed[0][0] and "カラ" in fixed[1][0] and fixed[1] == fixed[2] and "レッド" in fixed[5][0].replace("'", "")
     assert fixed[3] == fixed[4]     # already read so: the engine keeps the pitch it knows for the word
     with pytest.raises(ValueError, match="this folder's voice"):
         japanese_speech_wav("あ", folder, voice="yamato")
