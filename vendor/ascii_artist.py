@@ -41,6 +41,9 @@ __all__ = [
     "from_adjacency",
     "to_mermaid",
     "from_mermaid",
+    "MERMAID_VERSION",
+    "MermaidOutput",
+    "render_mermaid",
     "to_dot",
     "from_dot",
     "to_markdown_outline",
@@ -117,6 +120,7 @@ SUPPORTED = {
         "lossless Diagram <-> dict / JSON serialization",
         "edge-list and adjacency adapters",
         "Mermaid / DOT / Markdown-outline subset conversion",
+        "explicit local Mermaid 13.0.0 provider rendering (all built-in diagrams; ASCII, Unicode and SVG)",
         "JSON tree preview of literal types, commas and indexed arrays with optional caller-owned validation",
         "PySaiyanWeBoo HTML contract v1 document emission for Diagram or text art",
         "ANSI SGR colour for checklist / card-board / tree / prompt / algorithm / terminal / icon-array / grid / frames / compare / bits / sequence / chat-scene / flow / axis / panel / diagram / set-relation / ui-mock / bento figures"
@@ -439,6 +443,79 @@ def to_mermaid(value: Diagram, *, direction: str = "TD") -> str:
     return "\n".join(lines)
 
 
+# Full Mermaid is an explicit, local optional renderer; the native Diagram IR
+# remains a small, stdlib-only, normalized flowchart adapter. The provider
+# version is the MAKIMONO mermaid/full registration, not a Python port.
+MERMAID_VERSION = "13.0.0"
+
+
+@dataclass(frozen=True)
+class MermaidOutput:
+    """Unmodified provider output and stderr warnings; SVG is not sanitized HTML."""
+
+    text: str
+    warnings: str
+    format: str
+    version: str
+
+
+class _MermaidRenderError(RuntimeError):
+    def __init__(self, message: str, exit_code: int = 2):
+        super().__init__(message)
+        self.exit_code = exit_code
+
+
+def render_mermaid(source: str, *, executable: str = "mermaid",
+                   format: Literal["ascii", "svg"] = "ascii",
+                   charset: Literal["unicode", "ascii"] = "unicode",
+                   width: int | None = None, timeout: float = 30.0) -> MermaidOutput:
+    """Use the installed, pinned Mermaid CLI for its complete diagram catalogue.
+
+    No npm installation, shell, plugin autoload or new Python dependency.
+    Input travels over stdin, not argv or a temporary file. The provider owns
+    parsing, layout, text glyphs and SVG; warnings stay separate from output.
+    """
+    import shutil
+    import subprocess
+
+    if not isinstance(source, str):
+        raise TypeError("Mermaid source must be text")
+    if not source.strip() or "\x00" in source:
+        raise ValueError("Mermaid source must be nonempty text without NUL")
+    if format not in ("ascii", "svg") or charset not in ("unicode", "ascii"):
+        raise ValueError("unsupported Mermaid output format or charset")
+    if width is not None and (type(width) is not int or width <= 0):
+        raise ValueError("Mermaid width must be a positive column count")
+    if format == "svg" and (charset != "unicode" or width is not None):
+        raise ValueError("charset and width apply only to Mermaid ASCII output")
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("Mermaid timeout must be finite and positive")
+    program = shutil.which(executable)
+    if program is None:
+        raise _MermaidRenderError(f"local Mermaid {MERMAID_VERSION} CLI not found: {executable}")
+
+    def invoke(arguments, source_text=None):
+        try:
+            return subprocess.run([program, *arguments], input=source_text,
+                                  capture_output=True, encoding="utf-8", timeout=timeout, check=False)
+        except subprocess.TimeoutExpired as exc:
+            raise _MermaidRenderError("Mermaid renderer timed out") from exc
+
+    version = invoke(["--version"])
+    if version.returncode or version.stdout.strip() != MERMAID_VERSION:
+        raise _MermaidRenderError(f"expected Mermaid {MERMAID_VERSION}; found {version.stdout.strip() or version.stderr.strip() or 'unknown'}")
+    arguments = ["render", "-", "--format", format, "--warnings"]
+    if format == "ascii":
+        arguments += ["--charset", charset, "--color", "never"]
+        if width is not None:
+            arguments += ["--width", str(width)]
+    result = invoke(arguments, source)
+    if result.returncode:
+        raise _MermaidRenderError(result.stderr.strip() or "Mermaid rendering failed",
+                                  result.returncode if result.returncode in (1, 2) else 2)
+    return MermaidOutput(result.stdout, result.stderr, format, MERMAID_VERSION)
+
+
 _MERMAID_NODE_RE = re.compile(r'^\s*([A-Za-z0-9_.-]+)\["((?:\\.|[^"])*)"\]\s*$')
 _MERMAID_EDGE_RE = re.compile(r"^\s*([A-Za-z0-9_.-]+)\s*-->\s*([A-Za-z0-9_.-]+)\s*$")
 
@@ -687,15 +764,16 @@ def branch(
     branch_line = (" " * gap).join(branch_labels)
     centers: list[int] = []
     cursor = 0
+    # Positions are terminal columns (display_width: a wide CJK character is 2), so connectors meet wide labels too.
     for label in branch_labels:
-        centers.append(cursor + len(label) // 2)
-        cursor += len(label) + gap
-    total_width = len(branch_line)
-    root_start = max(0, (total_width - len(root)) // 2)
+        centers.append(cursor + display_width(label) // 2)
+        cursor += display_width(label) + gap
+    total_width = display_width(branch_line)
+    root_start = max(0, (total_width - display_width(root)) // 2)
     root_line = " " * root_start + root
 
-    connector = [" "] * max(total_width, root_start + len(root))
-    root_center = root_start + len(root) // 2
+    connector = [" "] * max(total_width, root_start + display_width(root))
+    root_center = root_start + display_width(root) // 2
     left, right = centers[0], centers[-1]
     if left == right:
         # Single-branch case: keep a straight vertical connector.
@@ -725,7 +803,7 @@ def branch(
             join[left] = "└" if charset == "unicode" else "+"
             join[right] = "┘" if charset == "unicode" else "+"
             join[root_center] = "┴" if charset == "unicode" else "+"
-        target_start = max(0, (total_width - len(target)) // 2)
+        target_start = max(0, (total_width - display_width(target)) // 2)
         lines.extend(["".join(join).rstrip(), " " * root_center + chars["down"], " " * target_start + target])
     return "\n".join(lines)
 
@@ -1479,10 +1557,10 @@ def validate_axis(spec):
     for row in rows:
         _axis_fields(row, ("label",), ("segments", "markers"))
         segments, markers = row.get("segments", []), row.get("markers", [])
-        if type(segments) is not list or type(markers) is not list or (
-            not segments and not markers
-        ) or len(segments) > 16 or len(markers) > 32:
+        if type(segments) is not list or type(markers) is not list or len(segments) > 16 or len(markers) > 32:
             raise ValueError("each row needs at most 16 segments and 32 markers")
+        if not segments and not markers:
+            raise ValueError("each row needs a segment or a marker")
         label = _flow_label(row["label"], length=80)
         checked = {"label": label, "segments": [], "markers": []}
         for seg in segments:
@@ -1722,8 +1800,11 @@ def validate_flow(spec):
     """Return a detached canonical source/step card flow; reject unknown fields."""
     if not isinstance(spec, dict) or set(spec) - {"title", "sources_label", "sources", "steps", "connector", "align"}:
         raise ValueError("expected flow object")
-    result = {"title": _flow_label(spec.get("title", ""), length=120),
-              "sources_label": _flow_label(spec.get("sources_label", "Sources"), length=120),
+    if _strip_unset(spec, "title"):
+        raise ValueError("flow requires a title")
+    result = {"title": _flow_label(spec["title"], length=120),
+              # 入力: the reader-visible default, in the language of the other built-in labels (凡例, ログ, 入力 / 出力)
+              "sources_label": _flow_label(spec.get("sources_label", "入力"), length=120),
               "sources": _flow_cards(spec.get("sources"), "sources"),
               "steps": _flow_cards(spec.get("steps"), "steps")}
     for key, choices in (("connector", ("down", "both")), ("align", ("center", "start"))):
@@ -3590,6 +3671,9 @@ def grid_text(spec):
                      for row in rows)
 
 
+_GRID_SHADE = ((0xEF, 0xF6, 0xFF), (0x1D, 0x4E, 0xD8))   # least value, greatest value (RGB)
+
+
 def _grid_svg(data, *, pixel_width=None, pixel_height=None):
     esc = html.escape
     title = data.get("title") or "Grid"
@@ -3645,6 +3729,14 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
         cells.append(f'<text data-grid-column-label="{x}" x="{center}" {placement} '
                      f'font-size="{column_size}" dominant-baseline="central" '
                      f'xml:space="preserve" fill="currentColor">{content}</text>')
+    # Numbers with neither items nor colors: each cell is shaded by where its value lies between the matrix's least
+    # and greatest (light to dark, one hue), so the drawn grid reads as numbers and not as one flat block.
+    shade = None
+    if not items and "colors" not in data:
+        low = min(v for row in data["matrix"] for v in row) / 2           # halved: the span of two finite floats stays finite
+        span = max(v for row in data["matrix"] for v in row) / 2 - low
+        shade = lambda v: "#" + "".join(   # noqa: E731
+            f"{round(a + (b - a) * ((v / 2 - low) / span if span else 0)):02x}" for a, b in zip(*_GRID_SHADE))
     for y, row in enumerate(data["matrix"]):
         top = y + header
         if labels:
@@ -3654,7 +3746,7 @@ def _grid_svg(data, *, pixel_width=None, pixel_height=None):
                          f'fill="currentColor">{esc(labels[y])}</text>')
         for x, value in enumerate(row):
             item = items.get(value, {})
-            color = data["colors"][y][x] if "colors" in data else item.get("color", "#eeeeee")
+            color = data["colors"][y][x] if "colors" in data else shade(value) if shade else item["color"]
             shown = "null" if value is None else str(value)
             label = " · ".join(str(v) for v in (shown, item.get("label"), item.get("note"))
                                if v is not None and v != "")
@@ -4257,15 +4349,17 @@ def _text_art_lines(data):
     """The generator's own text for already checked fields (the box's title is box_title: title is the figure's)."""
     draw = _TEXT_ART[data["art"]][0]
     args = {("title" if key == "box_title" else key): value for key, value in data.items()
-            if key not in ("art", "title", "caption")}
+            if key not in ("art", "title", "caption", "font")}
     return draw(**args).split("\n")
 
 
 def _validate_text_art(spec):
     art = _axis_choice(spec.get("art") if type(spec) is dict else None, tuple(_TEXT_ART), "text-art art")
     _, required, optional = _TEXT_ART[art]
-    _figure_fields(spec, ("art", *required), ("title", "caption", *optional))
+    _figure_fields(spec, ("art", *required), ("title", "caption", "font", *optional))
     result = {"art": art}
+    if "font" in spec:
+        result["font"] = _axis_choice(spec["font"], ("mono", "cell-mono"), "text-art font")
     for key in ("title", "caption"):
         if key in spec:
             result[key] = _flow_label(spec[key], required=False, length=120 if key == "title" else 200)
@@ -4294,13 +4388,44 @@ def _validate_text_art(spec):
     return result
 
 
+def _cell_text_html(text: str) -> str:
+    """Preserve literal, selectable text on terminal-sized browser cells, independent of fallback glyph advances.
+
+    The caller chooses this font mode explicitly. ASCII runs share a span; each non-ASCII cluster uses the
+    existing terminal cell calculation. Keep newlines as literal text, never insert layout-only characters.
+    """
+    def line_html(line):
+        out = []
+        ascii_run = []
+        def emit(cluster):
+            width = _cell_width(cluster)
+            out.append(f'<span style="display:inline-block;width:{width}ch;text-align:center">{html.escape(cluster)}</span>')
+        for cluster in _cell_clusters(line):
+            if cluster.isascii() and len(cluster) == 1 and 32 <= ord(cluster) <= 126:
+                ascii_run.append(cluster)
+            else:
+                if ascii_run:
+                    emit("".join(ascii_run))
+                    ascii_run.clear()
+                emit(cluster)
+        if ascii_run:
+            emit("".join(ascii_run))
+        return "".join(out)
+    return "\n".join(line_html(line) for line in text.split("\n"))
+
+
 def _text_art_html(spec):
     """The generator's text, literal, in one preformatted block that scrolls sideways within the page."""
     data = _validate_text_art(spec)
     esc = html.escape
+    text = "\n".join(_text_art_lines(data))
+    fixed = data.get("font") == "cell-mono"
+    style = (";font-family:var(--ui-font-mono,monospace);font-kerning:none;font-variant-ligatures:none"
+             if fixed else "")
+    body = _cell_text_html(text) if fixed else esc(text)
     return ('<figure class="aa-text-art" style="min-width:0;max-width:100%;margin:1rem 0">'
             + ('<figcaption style="font-weight:700">' + esc(data["title"]) + '</figcaption>' if data.get("title") else "")
-            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0">' + esc("\n".join(_text_art_lines(data))) + '</pre>'
+            + '<pre style="overflow-x:auto;line-height:1.2;margin:.5rem 0' + style + '">' + body + '</pre>'
             + ('<p>' + esc(data["caption"]) + '</p>' if data.get("caption") else "") + '</figure>')
 
 
@@ -4715,7 +4840,8 @@ _MOCK_CSS = """
 .aa-mock-image{display:grid;place-items:center;aspect-ratio:16/9;max-height:7rem;border:1px solid var(--ui-border,#c9ced6);border-radius:.35rem;background:var(--ui-panel,transparent);font-size:1.4em}
 .aa-mock-image[data-mock-broken]{border-style:dashed;font-weight:800}
 .aa-mock-image+p{font-size:.85em}
-.aa-mock-chip{align-self:flex-start;padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
+.aa-mock-chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.aa-mock-chip{padding:0 .6em;border:1px solid currentColor;border-radius:999px;font-weight:700}
 .aa-mock-phone{max-width:min(100%,20rem);border-width:2px;border-radius:1.4rem}
 .aa-mock-phone>.aa-mock-bar{flex-direction:column;gap:.3rem;padding-top:.45rem;background:transparent}
 .aa-mock-notch{width:3.5rem;height:.35rem;border-radius:999px;background:currentColor;opacity:.3}
@@ -4950,6 +5076,9 @@ def _validate_mock_part(raw):
     for key in ("text", "icon", "label", "note", "title", "time", "leading", "avatar", "trailing", "reaction", "action"):
         if not _strip_unset(raw, key):
             part[key] = _flow_label(raw[key], length=120)
+    for key in required:                               # an empty cell is an omitted field, and these are required
+        if key in ("text", "label", "title", "time", "icon") and key not in part:
+            raise ValueError(f"ui-mock {kind} needs {key}")
     for key in ("icon", "leading", "avatar", "trailing", "reaction"):
         if key in part and len(_clusters(part[key])) > 2:
             raise ValueError(f"ui-mock {key} must be 1 or 2 characters")
@@ -5271,8 +5400,10 @@ def _ui_mock_markup(data):
     if data["chrome"] == "handheld":
         parts.append('<div class="aa-mock-pad" aria-hidden="true">✚</div>')
     parts.append('<div class="aa-mock-body">')
-    for part in data["parts"]:
+    for number, part in enumerate(data["parts"]):
         kind = part["kind"]
+        chip_before, chip_after = (0 <= at < len(data["parts"]) and data["parts"][at]["kind"] == "chip"
+                                   for at in (number - 1, number + 1))
         if kind == "text":
             parts.append('<p' + (f' class="aa-mock-{part["look"]}"' if "look" in part else '') + '>' + esc(part["text"]) + '</p>')
         elif kind == "statusbar":
@@ -5321,7 +5452,9 @@ def _ui_mock_markup(data):
                                                          if part.keys() & _MOCK_LINE_ART else '>🖼')
                          + '</div>' + ('<p>' + esc(part["text"]) + '</p>' if "text" in part else ""))
         elif kind == "chip":
-            parts.append('<span class="aa-mock-chip">' + esc(part["text"]) + '</span>')
+            # chips next to each other share one row that wraps
+            parts.append(('' if chip_before else '<div class="aa-mock-chips">') + '<span class="aa-mock-chip">'
+                         + esc(part["text"]) + '</span>' + ('' if chip_after else '</div>'))
         elif kind == "card":
             parts.append('<div class="aa-mock-card"' + _mock_tone_style(part["tone"]) + '><b>'
                          + esc(part["title"]) + '</b>'
@@ -5386,10 +5519,10 @@ _BENTO_CHECKLIST_CSS = """
 """
 
 
-def _bento_int(raw, key, low, high, default):
+def _bento_int(raw, key, low, high, default, owner=""):
     value = default if _strip_unset(raw, key) else raw[key]
     if type(value) is not int or not low <= value <= high:
-        raise ValueError(f"bento {key} must be an integer in {low}..{high}")
+        raise ValueError(f"bento {owner}{key} must be an integer in {low}..{high}")
     return value
 
 
@@ -5403,7 +5536,7 @@ def _validate_bento(spec):
     result |= {"columns": _bento_int(spec, "columns", 1, 6, 4), "narrow": {"columns": 1}}
     if "narrow" in spec:
         _figure_fields(spec["narrow"], ("columns",))
-        result["narrow"] = {"columns": _bento_int(spec["narrow"], "columns", 1, min(2, result["columns"]), 1)}
+        result["narrow"] = {"columns": _bento_int(spec["narrow"], "columns", 1, min(2, result["columns"]), 1, "narrow.")}
     cards, ids = spec["cards"], set()
     if type(cards) is not list or not 1 <= len(cards) <= 16:
         raise ValueError("bento needs 1..16 cards")
@@ -6579,6 +6712,7 @@ def _ui_mock_text(data, literal, styled, dim):
     the cursor); a menu is its head with ▾ and its items (✓ selected); lines are faint rules; an image is [▨]
     ([✕] broken)."""
     rows = []                                          # (text, display width without SGR, right-aligned)
+    chips = {}                                         # a row of chips: its place in rows -> the chips' texts
 
     def add(text, shown=None, right=False):
         rows.append((text, _cell_width(text) if shown is None else shown, right))
@@ -6589,6 +6723,7 @@ def _ui_mock_text(data, literal, styled, dim):
             return ""
         return literal(part[key]) + " " if before else " " + literal(part[key])
 
+    previous = None
     for part in data["parts"]:
         kind = part["kind"]
         if kind == "text":
@@ -6630,8 +6765,11 @@ def _ui_mock_text(data, literal, styled, dim):
             else:
                 add(("[✕]" if part["broken"] else "[" + literal(part.get("art", "▨")) + "]")
                     + spaced(part, "text"))
-        elif kind == "chip":
-            add("(" + literal(part["text"]) + ")")
+        elif kind == "chip":                           # chips next to each other share a row (packed below)
+            if previous != "chip":
+                add("")
+                chips[len(rows) - 1] = []
+            chips[len(rows) - 1].append("(" + literal(part["text"]) + ")")
         elif kind == "card":
             add(styled("▌ " + literal(part["title"]), part["tone"]), 2 + _cell_width(literal(part["title"])))
             if "text" in part:
@@ -6712,9 +6850,15 @@ def _ui_mock_text(data, literal, styled, dim):
         else:
             rule = "── " + literal(part["text"]) + " ──" if "text" in part else "─" * 12
             add(dim(rule), _cell_width(rule))
+        previous = kind
     tl, tr, bl, br, h, v, left, right = _MOCK_TEXT_BOX[data["chrome"]]
     titled = data["chrome"] in _MOCK_TITLED
     bar = literal(data.get("window_title", ""))
+    # A row of chips wraps at the width the other parts give the box, and at 32 cells when they give less.
+    room = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if titled else []) + [32])
+    for at in sorted(chips, reverse=True):
+        rows[at:at + 1] = [(text, _cell_width(text), False)
+                           for text in _pack([[(chip, _cell_width(chip))] for chip in chips[at]], room, " ")]
     inner = max([shown for _, shown, _ in rows] + ([_cell_width(bar)] if titled else []))
 
     def line(text, shown, right=False):
@@ -7182,9 +7326,15 @@ def _comparison_changes(before, after):
                 (e.get("style", "solid"), e.get("tone", "neutral"))
                 for e in data["edges"]}
 
+    shared = {n["id"] for n in before["nodes"]} & {n["id"] for n in after["nodes"]}
+
     def placements(data):
-        return (data["rows"], {n["id"]: n["rows"] for n in data["nodes"]
-                               if "rows" in n})
+        # Only the nodes both snapshots hold: an added or removed node shifts the rows (automatic ones above all)
+        # without anyone having moved the rest, and it is already counted as added or removed.
+        def kept(rows):
+            return [row for row in ([i for i in raw if i in shared] for raw in rows) if row]
+        return (kept(data["rows"]), {n["id"]: kept(n["rows"]) for n in data["nodes"]
+                                     if "rows" in n and n["id"] in shared})
 
     edge_changes = classify(edges(before), edges(after))
     return {
@@ -7202,14 +7352,16 @@ def diagram_diff(before, after):
     """Compare validated card figures by node ID and (source, target, label).
 
     Node attributes excluding rows and edge style/tone changes are reported
-    separately from placement. Input order alone is not an identity change.
+    separately from placement. layout_changed is about the nodes both snapshots
+    hold: their order within rows, their rows and their groups, with the added
+    and removed nodes left out. Input order alone is not an identity change.
     No file/cache access, workflow interpretation or execution inference.
     """
     return _comparison_changes(_comparison_data(before), _comparison_data(after))
 
 
-def compare_diagram_figures(before, after, *, title="Diagram comparison",
-                            before_label="Before", after_label="After"):
+def compare_diagram_figures(before, after, *, title="図の比較",
+                            before_label="変更前", after_label="変更後"):
     """Return changes, source-to-render ID maps and a regular card figure.
 
     The result is a presentation derivative, not a replacement for either
@@ -7259,10 +7411,10 @@ def compare_diagram_figures(before, after, *, title="Diagram comparison",
     figure = make_figure(
         "diagram", title=title, layout="cards", connections="lines",
         appearance="tinted", rows=[["before", "after"]], nodes=nodes, edges=edges,
-        caption=("Added / removed / changed / unchanged: nodes " + counts("nodes")
-                 + "; edges " + counts("edges")
-                 + ("; placement changed" if changes["layout_changed"] else "")
-                 + ". + added, − removed, ~ changed. Snapshot comparison only."),
+        caption=("追加／削除／変更／変更なし：ノード " + counts("nodes")
+                 + "、エッジ " + counts("edges")
+                 + ("、配置の変更あり" if changes["layout_changed"] else "")
+                 + "。+ 追加、− 削除、~ 変更。2つの図の見比べのみ。"),
     )
     return {"changes": changes, "node_ids": maps, "figure": figure}
 
@@ -7422,7 +7574,7 @@ def _cli_parser() -> argparse.ArgumentParser:
     box.add_argument("input", nargs="?", default="-", metavar="FILE",
                      help="UTF-8 text file; - or omitted reads stdin")
     box.add_argument("--padding", type=_cli_padding, default=1,
-                     help="N (horizontal, default: 1) or H,V (horizontal, vertical)")
+                     help="N (horizontal cells, default: 1) or H,V (horizontal cells, vertical rows)")
     box.add_argument("--style", choices=sorted(_BOX_STYLES), default="single",
                      help="border style (default: single)")
     box.add_argument("--align", choices=("left", "center", "right"), default="left",
@@ -7470,6 +7622,13 @@ def _cli_parser() -> argparse.ArgumentParser:
                          help="charset for --to render (default: unicode)")
     convert.add_argument("--layout", choices=("adjacency", "layered"),
                          help="layout for --to render (default: adjacency)")
+    full_mermaid = commands.add_parser("mermaid-render", help="render any diagram with the optional pinned Mermaid CLI", allow_abbrev=False)
+    full_mermaid.add_argument("input", nargs="?", default="-", metavar="FILE", help="UTF-8 Mermaid source; - reads stdin")
+    full_mermaid.add_argument("--executable", default="mermaid", help="installed local Mermaid 13.0.0 CLI")
+    full_mermaid.add_argument("--format", choices=("ascii", "svg"), default="ascii")
+    full_mermaid.add_argument("--charset", choices=("unicode", "ascii"), default="unicode")
+    full_mermaid.add_argument("--width", type=int, default=None, help="ASCII columns")
+    full_mermaid.add_argument("--timeout", type=float, default=30.0, help="seconds per provider call")
     preview = commands.add_parser("json-tree", help="preview validated JSON as a text tree", allow_abbrev=False)
     preview.add_argument("input", nargs="?", default="-", metavar="FILE",
                          help="UTF-8 JSON file or - for stdin; cache files are paths")
@@ -7512,9 +7671,8 @@ def _cli_parser() -> argparse.ArgumentParser:
     comparison.add_argument("before", metavar="BEFORE")
     comparison.add_argument("after", metavar="AFTER")
     comparison.add_argument("--to", choices=("diff", "json", "html", "markdown"), default="markdown")
-    comparison.add_argument("--title", default="Diagram comparison")
-    comparison.add_argument("--before-label", default="Before")
-    comparison.add_argument("--after-label", default="After")
+    for name, default in compare_diagram_figures.__kwdefaults__.items():   # the function's own defaults, said once
+        comparison.add_argument("--" + name.replace("_", "-"), default=default)
     scratch = commands.add_parser("figure-template", help="create a valid scratch JSON or TOON figure",
                                   allow_abbrev=False)
     scratch.add_argument("kind", choices=FIGURE_KINDS)
@@ -7545,6 +7703,12 @@ def main(argv: Iterable[str] | None = None) -> int:
             generate = {"square": generate_square, "triangle": generate_triangle,
                         "diamond": generate_diamond}[args.command]
             text = generate(args.size, args.char)
+        elif args.command == "mermaid-render":
+            result = render_mermaid(_cli_read(args.input), executable=args.executable, format=args.format,
+                                    charset=args.charset, width=args.width, timeout=args.timeout)
+            if result.warnings:
+                sys.stderr.write(result.warnings)
+            text = result.text
         elif args.command == "json-tree":
             text = json_tree(_cli_figure_bytes(args.input), charset=args.charset,
                              validator=validate_figure if args.figure else None, input_format=args.input_format)
@@ -7606,6 +7770,9 @@ def main(argv: Iterable[str] | None = None) -> int:
             text = "\n".join(list_templates())
         else:
             text = _cli_convert(args)
+    except _MermaidRenderError as exc:
+        print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
+        return exc.exit_code
     except OSError as exc:
         print(f"ascii_artist.py: error: {exc.strerror or exc}: {exc.filename}", file=sys.stderr)
         return 1
@@ -7613,7 +7780,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         print(f"ascii_artist.py: error: {exc}", file=sys.stderr)
         return 2
     output = text if not text or text.endswith("\n") else text + "\n"
-    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template", "json-tree", "figure-diff") and hasattr(sys.stdout, "buffer"):
+    if args.command in ("flow-cards", "flow-patch", "axis-chart", "figure", "figure-template", "json-tree", "figure-diff", "mermaid-render") and hasattr(sys.stdout, "buffer"):
         # Card-flow JSON/HTML is UTF-8 even when redirected Windows stdout is not.
         sys.stdout.buffer.write(output.encode("utf-8"))
     else:
