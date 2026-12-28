@@ -1,6 +1,6 @@
 schema: makimono-speech-source/1
-policy: "Native speech recognition and synthesis source references only; source identity and licensing are references, not adopted code, models or an executable runtime. No automatic acquisition, model weights, release binaries, inference, audio processing, AI/GPU runtime or server."
-providers[1]:
+policy: "Native speech, physical airway and silent geometry or telemetry source references only; source identity and licensing are references, not adopted code, models or an executable runtime. No automatic acquisition, model weights, release binaries, inference, audio processing, AI/GPU runtime or server."
+providers[3]:
   - key: speech-speech-cpp
     repository: nyosegawa/speech.cpp
     stage: audio
@@ -19,3 +19,42 @@ providers[1]:
       "vendor/miniaudio/LICENSE": cdd48787dd152adfc926190c7b8b91d8000a1cc8
     note: "Release v0.20.3 (lightweight tag at this commit) adds ZONOS3-Small ASR and TTS on CPU, Metal and Vulkan. Native C++ executable, libspeech C API and a WebAssembly build; not a browser ESM recipe. The ggml submodule is pinned at 2e0321200c448d94b3528ff69e432125967a8430 (MIT). ZONOS3-Small weights by Zyphra are Apache-2.0 and are converted GGUF files of about 37 GB (ASR) and 41 GB (TTS); other catalog models carry their own terms, some noncommercial. No source, binary, model or voice recording is vendored or acquired; no build, inference or server run. kome-tts remains the canonical adopted Japanese TTS recipe."
     verification: "Pinned LICENSE, README, model catalog and ZONOS3-Small documentation read at the v0.20.3 tag commit; no build or model run."
+  - key: speech-chimera
+    repository: jamesondh/chimera-vocal-synth
+    stage: audio
+    commit: 4d240556b64a1de71221f9c7b78bd87920c95d66
+    code_license: "MIT (core code); CMUdict, fonts and body mesh carry separate notices"
+    scope: cpu-logic-candidate
+    selected_logic[4]: "CGS acoustic constants and explicit SI conversion","generic 2D airway ray intersections and curve sampling","silent CHTL telemetry header and independently represented geometry / velum / voicing fields","clock-to-frame mapping with exact hop and sample rate"
+    selected_files[3]: "crates/chimera/src/physics.rs","crates/chimera/src/anatomy/geom.rs","src/show/tele.ts"
+    files:
+      LICENSE: ef2bbbbb835b7b06f2279aaf5b70ddbbe2e17463
+      README.md: 998314a9ac32b1cd0a3eeeb868cd362199e65f81
+      Cargo.toml: 869a652a530234ca1aa78609fee644e87fd4e3a7
+      "crates/chimera/src/physics.rs": 26ed740d2091ec4d988ce7368f9a9c1e2237999a
+      "crates/chimera/src/anatomy/geom.rs": 9904db94d9bc20f6de5ec0275b3af4063d48a21c
+      "src/show/tele.ts": 64762bb640e8e4f51a815b671f4f43fd07eab704
+      "docs/rig.md": 439c8fe7d84923b134d2c1427aee84d4092cefb2
+      "crates/chimera/src/phonetics/japanese.rs": 8455bff46c79ae3f805fb4719a55f2be885ba148
+    project: "https://www.chimera.audio/"
+    note: "Physical voice model in Rust and WASM, no neural waveform runtime required for the core concept. Select only silent geometry, numeric unit checks and telemetry parsing; kana frontend is a lyric-specific reference, not arbitrary Japanese TTS or kanji / pitch-accent support. No score, song, recording, sample, font, mesh, model, plugin installer, audio or music rendering, external microphone/service, or new runtime. No automatic source acquisition; adopted Japanese TTS recipe remains separate. Generic geometry and unit logic should be evaluated with existing SSIS, FFSS, DRAW and Aoi before integration."
+    verification: "Pinned MIT notice, sources and Git blob identities verified. Node 24 executed untouched upstream TeleTrack on a synthetic little-endian 184-byte silent two-frame CHTL fixture: 12 assertions including 10 ms frame boundary, identical articulation and oral areas but distinct velum and voicing, four invalid-header / size cases. Nine independent scalar unit and ray checks passed; Rust compilation and audio quality not tested."
+  - key: speech-glassvoice
+    repository: nicholaslocascio/glassvoice
+    stage: audio
+    commit: 02ca0f3051e897881cd72a7a9d0bf78f03f1c459
+    code_license: "MIT (upstream code, includes original CHIMERA attribution); learned weights, MRI and speech data are separate"
+    scope: cpu-logic-candidate
+    selected_logic[3]: "generic conical-frustum mean cross-sectional area with mm to cm² conversion","independent fixed-frame geometry and length / bore comparison","bounded positive area control and sealed-section negative; synthetic scalar checks only"
+    selected_files[2]: "crates/biomechanics/src/registration.rs","crates/biomechanics/src/tract/contour.rs"
+    files:
+      LICENSE: f068854f3e0889ecb079931d8927c70df8a113e5
+      README.md: e96ded1e7b9fea56d2c921026907b2d40ca12dc0
+      Cargo.toml: 07baccdb06a7a924fb5d84561da04e6b987ec92c
+      "crates/biomechanics/src/registration.rs": fceed5e54adf476013d41404e7df4d3691b236fd
+      "crates/biomechanics/src/tract/contour.rs": 2f60e275593b2ef52f7f086cc6835cdf14581be2
+    project: "https://glassvoice.pages.dev/"
+    localized_demo: "https://glassvoice-ja.namabeer.workers.dev/"
+    localized_source_verified: false
+    note: "Glassvoice upstream explicitly credits CHIMERA; its public README describes American-English motor control and model-dependent speech. The user-supplied Japanese deployment links to upstream and CHIMERA and describes a Japanese motor model and mora / accent frontend, but no separate pinned source for that deployment was corroborated. Its URL is a distinct provenance-only reference, not the upstream commit or verified inference. The reported 3.2 MB controller is not full WASM transfer, total RAM or runtime size. No models, weights, MRI/CT geometry data, recorded speech, music, demos, binaries, voice cloning, microphone, GPU, ASR/TTS inference, or automatic acquisition. Selected generic geometry and bounded-area methods only; no learned coefficient table adoption."
+    verification: "Pinned upstream LICENSE/README identity and selected source blobs verified. Nine independent CPU scalar checks with invented cross-sections validated the frustum identity, zero-area closure, bounded widening, contraction and two-stage convergence; no actual Rust build, dataset or model runtime. Japanese deployment's visible description and outbound source links checked, but no source attribution for its own implementation or audio output verified."
