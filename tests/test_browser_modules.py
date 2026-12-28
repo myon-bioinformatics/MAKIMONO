@@ -48,8 +48,13 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
                 "ros2", "nav2", "moveit2", "px4", "mujoco", "isaaclab", "genesis", "lerobot"}
     animation = {"open-duck", "ozz-animation", "biped-walking", "mink", "menagerie",
                  "stanford-keyframe", "kimodo", "anime-body"}
-    assert {r["key"] for r in rows} == {"robotics-" + name for name in expected | animation | {"warp"}}
-    assert len(rows) == len(expected) + len(animation) + 1
+    vision = {"sam3", "grounded-sam2", "groundingdino", "depth-anything-v2", "depth-pro",
+              "foundation-stereo", "vggt", "mast3r", "foundation-pose", "cotracker", "dinov3",
+              "orb-slam3", "rtabmap", "nvblox"}
+    assert {r["key"] for r in rows} == ({"robotics-" + name for name in expected | animation | {"warp"}}
+                                         | {"robotics-vision-" + name for name in vision})
+    assert len(rows) == len(expected) + len(animation) + len(vision) + 1
+    assert sum(r["stage"] == "geometry" for r in rows) == len(vision)
     assert sum(r["stage"] == "animation" for r in rows) == len(animation)
     assert {s: sum(r["stage"] == s for r in rows) for s in ("build", "boot", "see", "move", "learn")} == {
         "build": 4, "boot": 4, "see": 4, "move": 4, "learn": 5}
@@ -72,6 +77,9 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
     warp = plan("robotics-warp", out)["native_provider"]
     assert warp["repository"] == "NVIDIA/warp" and warp["scope"] == "cpu-logic-candidate"
     assert warp["selected_files"] == ["warp/native/vec.h", "warp/native/quat.h", "warp/examples/core/example_wave.py"]
+    for name in vision - {"groundingdino", "depth-anything-v2", "rtabmap", "nvblox"}:
+        assert plan("robotics-vision-" + name, out)["native_provider"]["selected_files"] == []
+    assert "native_provider" not in plan("robotics-vision-unknown", out)
     assert "native_provider" not in plan("robotics-unknown", out)
     assert not out.exists()
 
@@ -98,7 +106,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 15), ("stewart", 6), ("pose", 4), ("3d-video", 11), ("design", 23), ("vtuber", 19)):
+    for name, count in (("game", 15), ("stewart", 6), ("pose", 4), ("3d-video", 27), ("design", 30), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -113,6 +121,11 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
             assert all(len(blob) == 40 for blob in native["files"].values())
     for key in ("pose-actionmesh-v2", "vtuber-xr-animator", "vtuber-aituber-kit", "vtuber-persona-engine", "3d-video-astra", "3d-video-lygia", "design-stitch-skills", "design-react-bits", "design-superdesign", "game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "stewart-ros2-sim", "stewart-progressive-automations"):
         assert plan(key, out)["native_provider"]["selected_files"] == []
+    for key in ("waiting-itshover", "3d-video-hunyuan3d21", "3d-video-gpu-pathtracer",
+                "3d-video-custom-shader-material", "3d-video-ffmpeg"):
+        assert plan(key, out)["native_provider"]["selected_files"] == []
+    assert sum(row["repository"].casefold() == "pqoqubbw/icons" for row in json_structure().parse_toon(
+        (BUILDER / "design-sources.toon").read_bytes())["providers"]) == 1
     assert "native_provider" not in plan("game-unknown", out)
     assert "native_provider" not in plan("metrabs-unknown", out)
     assert "native_provider" not in plan("waiting-unknown", out)
@@ -191,6 +204,10 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert plan("instantmesh", out)["decision"] == "no-standalone-esm"
     assert plan("matsynth", out)["route"] == "no-esm-recipe"
     assert plan("matsynth", out)["decision"] == "no-standalone-esm"
+    latest = plan("matsynth", out)["native_provider"]["latest_reference"]
+    assert latest["former_name"] == "Matsynth" and latest["execution_verified"] is False
+    assert latest["cli"] == "src/bin/mapsynth.rs" and latest["code_license"] == "MPL-2.0"
+    assert all(len(blob) == 40 for blob in latest["files"].values())
     auto = plan("autohuman", out)
     assert auto["route"] == "no-esm-recipe" and auto["artifact"] is None
     native = auto["native_provider"]
@@ -216,7 +233,7 @@ def test_summoning_plan_is_read_only_and_budgeted(tmp_path):
     assert native["files"][native["cli"]] == "abec7ec9d2bc9e171bf474581690a76929fa0d4b"
     assert native["automatic_acquisition"] is False
     for name, repository, commit, license, entry, blob in (
-        ("matsynth", "xirtus/Matsynth", "43de6b6ff9ce85756360b4a750c2d28e41ec39f0", "MPL-2.0",
+        ("matsynth", "xirtus/Mapsynth", "43de6b6ff9ce85756360b4a750c2d28e41ec39f0", "MPL-2.0",
          "src/bin/matsynth.rs", "6cdfd778459b144aef1a11f15f1241412c198e91"),
         ("instantmesh", "TencentARC/InstantMesh", "08822c52fdc399b93ea00e4fa9e596344ed52ccc", "Apache-2.0",
          "run.py", "1454253e1cdc382225b98b6282d31de3151750e5"),

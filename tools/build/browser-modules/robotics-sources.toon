@@ -1,6 +1,6 @@
 schema: makimono-robotics-source/1
 policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
-providers[29]:
+providers[43]:
   - key: robotics-kicad
     repository: KiCad/kicad-source-mirror
     stage: build
@@ -432,3 +432,199 @@ providers[29]:
       "body_convert/src/container.rs": "0b002bc5de846af5d9c8fb49b3092036a34303ec"
     note: "Japanese model terms allow commercial incorporation subject to visible credit and terms, forbid standalone distribution including modified models. No body_gen.bin, GLB, VRM, images or models fetched or redistributed."
     verification: "Source-read, independent spline weight partition and nonnegativity verified across 101 fractional coordinates. Rust toolchain not available; full native model generation untested."
+  - key: "robotics-vision-sam3"
+    repository: "facebookresearch/sam3"
+    stage: "geometry"
+    commit: "8a0d491a3db545df8ef4a72893a01dbb5de8a33d"
+    code_license: "LicenseRef-SAM-License (2025-11-19)"
+    scope: "license-review-reference"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE": "00030caa37d1d1714b2eb0d7f55c50c5805ed4ce"
+      "README.md": "9aad5341b0d517d6dde1ed5329aec5a4c61d7a0c"
+    note: "Custom license covers software, models and weights; no permissive adoption assumed. Recognition/segmentation/tracking source provenance only; no model, real image, sensor or inference."
+    verification: "metadata-only"
+  - key: "robotics-vision-grounded-sam2"
+    repository: "IDEA-Research/Grounded-SAM-2"
+    stage: "geometry"
+    commit: "b7a9c29f196edff0eb54dbe14588d7ae5e3dde28"
+    code_license: "Apache-2.0 root, GroundingDINO and SAM2; BSD-3-Clause cctorch"
+    scope: "reference-only"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE": "4a6ef548000ae103968f46736f8a55ac6173578e"
+      "LICENSE_cctorch": "23da14a65aad4c5bac18061b80ae6040bb7d2c8c"
+      "LICENSE_groundingdino": "4a6ef548000ae103968f46736f8a55ac6173578e"
+      "LICENSE_sam2": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+      "README.md": "8e00ae6bc29a68ee27cce7900e5bce0959011dc0"
+    note: "Composition of model-based recognition and tracking workflows; no unique selected CPU geometry beyond separately listed GroundingDINO. No runtime, models, data, cameras, external inference or tracking adopted."
+    verification: "metadata-only"
+  - key: "robotics-vision-groundingdino"
+    repository: "IDEA-Research/GroundingDINO"
+    stage: "geometry"
+    commit: "856dde20aee659246248e20734ef9ba5214f5e44"
+    code_license: "Apache-2.0 root"
+    scope: "cpu-logic-candidate"
+    selected_logic[1]: "static rectangle center-size and corner-coordinate conversion"
+    selected_files[1]: "groundingdino/util/box_ops.py"
+    files:
+      "LICENSE": "f1460f5e6ad1e90abb720a1536a46e3d057686a9"
+      "README.md": "84e31917958229342cd1054752ca3f31e8831d83"
+      "groundingdino/util/box_ops.py": "781068d294e576954edb4bd07b6e0f30e4e1bcd9"
+    note: "Only generic geometry of synthetic rectangles, not detection, tracking, segmentation, identifying real objects or control. The upstream functions depend on Torch/TorchVision; no framework installed or model executed. Existing geometry provider should own adoption."
+    verification: "source-read, runtime not executed"
+  - key: "robotics-vision-depth-anything-v2"
+    repository: "DepthAnything/Depth-Anything-V2"
+    stage: "geometry"
+    commit: "a561b849ebae10a6f5ef49e26c83cbbcd36c71bf"
+    code_license: "Apache-2.0 code; small weights Apache-2.0, Base/Large/Giant weights CC-BY-NC-4.0"
+    scope: "cpu-logic-candidate"
+    selected_logic[1]: "Resize.get_size and constrain_to_multiple_of (synthetic dimension arithmetic only)"
+    selected_files[1]: "depth_anything_v2/util/transform.py"
+    files:
+      "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+      "README.md": "c3bb68dd1b8798ac17b02b9181c431953be1cfae"
+      "depth_anything_v2/util/transform.py": "b14aacd44ea086b01725a9ca68bb49eadcf37d73"
+    note: "Only static numerical dimensions; no image transformation, real camera, depth model, training, weights or transfer to actual devices. Existing geometry/resize provider should own adoption."
+    verification: "CPU NumPy exact extracted methods on synthetic 640x480 to 518x518/multiple14: lower_bound686x518, upper_bound518x392, minimal686x518, no-aspect518x518 passed."
+  - key: "robotics-vision-depth-pro"
+    repository: "apple-aiml-research/ml-depth-pro"
+    stage: "geometry"
+    commit: "9e65e4dbe9568d23c546fcec53302b10445e109e"
+    code_license: "LicenseRef-Apple-Sample-Code-License; separate third-party notices"
+    scope: "license-review-reference"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "ACKNOWLEDGEMENTS.md": "9ab354ba70bc1e32735aff3deecb4c78c1ab9eec"
+      "LICENSE": "02fa0ad0740b5b47ab66682d0ae2efdf734f7221"
+      "README.md": "2b5d926d385a3791efecce5b80d9485f5691ed4c"
+    note: "README says both sample code and weights under custom Apple license; no generic redistribution assumption. Calibration and depth measurement research provenance only; no code, model or real imagery adopted."
+    verification: "metadata-only"
+  - key: "robotics-vision-foundation-stereo"
+    repository: "NVlabs/FoundationStereo"
+    stage: "geometry"
+    commit: "6e8806816b533e4d13ddbb95ffa907b797060a62"
+    code_license: "LicenseRef-NVIDIA-Source-Code-License (noncommercial research only)"
+    scope: "reference-only"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE": "92dbd4856fa2f8eb6ef86ee0e4efe362482044ba"
+      "readme.md": "26128715f3d2559788d38fa44bf1e19f3bde5c44"
+    note: "Root license section 3.3 restricts work/derivatives to noncommercial research; separate dataset terms. Source provenance only; do not adopt stereo matching/camera or model workflow."
+    verification: "metadata-only"
+  - key: "robotics-vision-vggt"
+    repository: "facebookresearch/vggt"
+    stage: "geometry"
+    commit: "a288dd0f14786c93483e45524328726ab7b1b4ce"
+    code_license: "LicenseRef-VGGT-License (2025-07-29)"
+    scope: "license-review-reference"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE.txt": "079cb728fea5b11bb46c0c9f6ad4b3d2e4d216c7"
+      "README.md": "fc04f23891e77e71b6c2b6c8e6716ee573dd8fa1"
+    note: "Custom code license permits commercial use subject to terms excluding military use; only commercial checkpoint licensed commercially, original checkpoint noncommercial. No checkpoint, API, real camera geometry inference or tracking adopted; provenance only."
+    verification: "metadata-only"
+  - key: "robotics-vision-mast3r"
+    repository: "naver/mast3r"
+    stage: "geometry"
+    commit: "f5209afc300cec36239a7ac992263f36847bbba0"
+    code_license: "CC-BY-NC-SA-4.0 source; checkpoints and upstream data have separate restrictions"
+    scope: "reference-only"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "CHECKPOINTS_NOTICE": "040aed77ec78156cb6c1af8da1652e13ade10bcd"
+      "LICENSE": "def341ac89f2d0988562983baff1e83af833e52f"
+      "NOTICE": "8dc389289cfef6c1b830736329b046dce623cead"
+      "README.md": "998f8a8f7aa77f7a99e85ae8c9a1a4f41e340006"
+    note: "Noncommercial source and checkpoint dataset notices; geometry matching research provenance only. No source adoption, matching, localization, model or image use."
+    verification: "metadata-only"
+  - key: "robotics-vision-foundation-pose"
+    repository: "NVlabs/FoundationPose"
+    stage: "geometry"
+    commit: "a1b694b83e633c2cb6115b9063d940a687759392"
+    code_license: "LicenseRef-NVIDIA-Source-Code-License (noncommercial research only)"
+    scope: "reference-only"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE": "6704932cd8979da01a39360783279b9c4b506305"
+      "readme.md": "54f1edf9a8c0692a8a7ddc80014b1cb1a5aa3917"
+    note: "Root license section 3.3 restricts work/derivatives to noncommercial research. Source provenance only; no object pose estimation, target tracking, robot controller, models or data."
+    verification: "metadata-only"
+  - key: "robotics-vision-cotracker"
+    repository: "facebookresearch/co-tracker"
+    stage: "geometry"
+    commit: "82e02e8029753ad4ef13cf06be7f4fc5facdda4d"
+    code_license: "CC-BY-NC-4.0 root"
+    scope: "reference-only"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE.md": "e395ca3e2cdebf48a6375a3c1022d10caabba7db"
+      "README.md": "d7e05175054166c16aeaac5ddf937c5ffcc0f1b2"
+    note: "Noncommercial tracking research provenance only. No code adoption, inference, actual people/images, object tracking, surveillance or deployment."
+    verification: "metadata-only"
+  - key: "robotics-vision-dinov3"
+    repository: "facebookresearch/dinov3"
+    stage: "geometry"
+    commit: "6876159a11b4df116f30f667f8c9888617df0751"
+    code_license: "LicenseRef-DINOv3-License (2025-08-19)"
+    scope: "license-review-reference"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE.md": "f531b1e6b5ab2318957bbf8ad1bda9f800a23e17"
+      "README.md": "23b36f275107c92674f469d6a39dbd5478a36159"
+    note: "Custom license covers models/software/algorithms; do not adopt code or checkpoint without separate review. Recognition research provenance only, no inference or real imagery."
+    verification: "metadata-only"
+  - key: "robotics-vision-orb-slam3"
+    repository: "UZ-SLAMLab/ORB_SLAM3"
+    stage: "geometry"
+    commit: "4452a3c4ab75b1cde34e5505a36ec3f9edcdc4c4"
+    code_license: "GPL-3.0 root"
+    scope: "license-review-reference"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "LICENSE": "9cecc1d4669ee8af2ca727a5d8cde10cd8b2d7cc"
+      "README.md": "0ca3a9f2d3e602b919c4529b671427bc32701dc6"
+    note: "GPL reference only; no copyleft source copied into MIT code, no localization/mapping navigation, robot control, real camera or tracking. Separate closed source licensing available from maintainers."
+    verification: "metadata-only"
+  - key: "robotics-vision-rtabmap"
+    repository: "introlab/rtabmap"
+    stage: "geometry"
+    commit: "d9af94e189bb6b66ace541aed1c9898f058a6cf1"
+    code_license: "BSD-3-Clause style root and selected source"
+    scope: "cpu-logic-candidate"
+    selected_logic[1]: "static rigid Transform coordinate representation and matrix arithmetic reference"
+    selected_files[2]: "corelib/include/rtabmap/core/Transform.h","corelib/src/Transform.cpp"
+    files:
+      "LICENSE": "6f319b036937e3ab6ff2c6b829ee928c8368250b"
+      "README.md": "27bfad9f195885fbb04a9fcc65a475e1dab2c06d"
+      "corelib/include/rtabmap/core/Transform.h": "9e76922b639d1740b46f4226f9ad567967541e17"
+      "corelib/src/Transform.cpp": "507e9a9fd2536d788394b788c5f0f424c1d9dec1"
+    note: "Only generic rigid transform math on synthetic virtual coordinates; source depends on OpenCV/Eigen, no acquisition/runtime. Exclude SLAM mapping, real camera, navigation, actual people tracking, sensors and robot control. Reuse existing math provider."
+    verification: "source-read, runtime not executed"
+  - key: "robotics-vision-nvblox"
+    repository: "nvidia-isaac/nvblox"
+    stage: "geometry"
+    commit: "5bd2d73da901ce0ba279c997a4c1f9f632b9309c"
+    code_license: "Apache-2.0 root and selected source header"
+    scope: "cpu-logic-candidate"
+    selected_logic[1]: "PLY vertex/normal/color/face header and serialization format"
+    selected_files[4]: "nvblox/include/nvblox/io/ply_parser.h","nvblox/include/nvblox/io/ply_writer.h","nvblox/src/io/ply_parser.cpp","nvblox/src/io/ply_writer.cpp"
+    files:
+      "LICENSE.md": "9c32077c3810f89ad40b8251b489e0743b364f02"
+      "README.md": "22a1363855567818917b4e1a568882241b54a947"
+      "nvblox/include/nvblox/io/ply_parser.h": "0888bc26e973b093129220ea3ac2ab3af4c7165f"
+      "nvblox/include/nvblox/io/ply_writer.h": "6f2a680ea156c0217e8a51f6f91ce3fc9f6f6e21"
+      "nvblox/src/io/ply_parser.cpp": "f2f42a9bcd33e3026338dc1adffdf3f2f565c8ca"
+      "nvblox/src/io/ply_writer.cpp": "b9806741c391d97f7b9723ed3be35da927df1bb1"
+    note: "Only offline static synthetic mesh file format reference, no PLY asset acquired or parsed by project. No CUDA/TSDF, GPU, depth integration, SLAM, navigation, sensor acquisition, robot control or runtime adoption."
+    verification: "source-read, runtime not executed"

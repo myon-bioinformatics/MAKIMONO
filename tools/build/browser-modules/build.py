@@ -2137,7 +2137,23 @@ def native_provider(name):
                 "automatic_acquisition": False, "execution_verified": False}
     if name == "matsynth":
         return {
-            "repository": "xirtus/Matsynth",
+            "repository": "xirtus/Mapsynth",
+            "latest_reference": {
+                "commit": "8b407c5f54c63415d3c180255ff3d35b8b10f9b9",
+                "code_license": "MPL-2.0",
+                "former_name": "Matsynth",
+                "cli": "src/bin/mapsynth.rs",
+                "files": {
+                    "README.md": "a8bef01e66a85c315fc460b077c2d0a36f1390da",
+                    "LICENSE": "ee6256cdb62a765749a71aae3abea32884301cd1",
+                    "Cargo.toml": "ddd74671a798e428a538302b9b6869a60293dce0",
+                    "src/lib.rs": "8a27e984ac13179b9639e45b6afa6374937fb6bb",
+                    "src/material.rs": "1359e25da3416e8de16b844437327b678ca4165a",
+                    "src/bin/mapsynth.rs": "43d1f63cfc5c44aff64423acc954052be496f292",
+                },
+                "execution_verified": False,
+                "note": "Metadata only; existing historical CPU pin and CLI remain unchanged. GPU additions not adopted.",
+            },
             "commit": "43de6b6ff9ce85756360b4a750c2d28e41ec39f0",
             "code_license": "MPL-2.0",
             "runtime": "separate Rust 1.95+ environment",

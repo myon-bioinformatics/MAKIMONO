@@ -1304,20 +1304,24 @@ macOS/iOS/Windows programs, the training code and `cli.js`.
 
 ## Procedural PBR materials (external provider)
 
-[Matsynth](https://github.com/xirtus/Matsynth) is an optional native Rust
+[MapSynth (formerly Matsynth)](https://github.com/xirtus/Mapsynth) is an optional native Rust
 provider for procedural surfaces, not a required MAKIMONO dependency,
 browser ESM, model, or another renderer. Reviewed revision:
-[`43de6b6f`](https://github.com/xirtus/Matsynth/tree/43de6b6ff9ce85756360b4a750c2d28e41ec39f0).
-The [manifest](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/Cargo.toml)
+[`43de6b6f`](https://github.com/xirtus/Mapsynth/tree/43de6b6ff9ce85756360b4a750c2d28e41ec39f0).
+The [manifest](https://github.com/xirtus/Mapsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/Cargo.toml)
 specifies Rust 1.95+, edition 2024, the `image` crate, and an opt-in GPU
 feature; the basic CPU generator needs no GPU. The
-[license](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/LICENSE)
+[license](https://github.com/xirtus/Mapsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/LICENSE)
 is MPL-2.0. Preserve notices and the applicable source offer/access for
 covered software and review dependency notices before redistribution. No
 source, binaries, reference scans or generated assets are bundled here.
+The same repository was renamed; the historical `matsynth` plan and verified
+pin stay unchanged. The newer [reference revision](https://github.com/xirtus/Mapsynth/tree/8b407c5f54c63415d3c180255ff3d35b8b10f9b9)
+renames the crate/CLI and retains MPL-2.0. Its metadata and material source
+identity are recorded separately; no newer GPU path or runtime is adopted.
 
 Use the pinned provider's
-[native CLI](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/src/bin/matsynth.rs)
+[native CLI](https://github.com/xirtus/Mapsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/src/bin/matsynth.rs)
 or original Rust library from a separately managed checkout:
 
 ```sh
@@ -1328,7 +1332,7 @@ cargo run --locked --release -- gen --mats bark --size 1024 --seed 7 --out /tmp/
 ```
 
 The original `grow(name, n, seed)` / `Material::write` emits four maps
-per material. The [map implementation](https://github.com/xirtus/Matsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/src/material.rs)
+per material. The [map implementation](https://github.com/xirtus/Mapsynth/blob/43de6b6ff9ce85756360b4a750c2d28e41ec39f0/src/material.rs)
 defines their distinct meanings:
 
 | Map suffix | Encoding / meaning |
@@ -2293,4 +2297,35 @@ face tracking, webcam, agent, AI/GPU, or stream service.
 
 ```sh
 python -S tools/build/browser-modules/build.py vtuber-iki /tmp/assets --plan
+```
+
+
+## Additional animation-icon, virtual geometry and 3D format sources
+
+The existing design, robotics and 3D/video source TOON catalogs record 37 new
+source-only plans for 46 supplied references (nine previously registered).
+The seven icon references complement pqoqubbw: CPU timing and SVG/CSS
+metadata checks succeeded; three original CSS examples were checked in Chromium.
+Heroicons respects reduced motion; the examined jis3r and line-md animations
+need host-side reduced-motion gating. No existing common operation, toy or
+world icons are replaced. The exact original upstream license and separate
+demo/icon terms are recorded per row.
+
+The fourteen geometry references exclude already registered OpenCV/Open3D.
+They record generic CPU arithmetic and file formats only, including isolated
+synthetic resize dimension tests; no actual image, camera, target tracking,
+localization, physical control, data, model, AI or GPU runtime is acquired.
+Restricted research implementations are provenance only.
+
+Sixteen additional 3D/video source references avoid duplicating the six
+already registered. Twelve isolated CPU assertions cover static frontmatter,
+timing, Bézier values/slopes and numeric range checks. AI/GPU renderers,
+hardware, asset acquisition, sound, video and native tool execution are
+excluded. License-review and metadata-only references have no selected files.
+Existing independent CPU geometry and format providers remain authoritative.
+
+```sh
+python -S tools/build/browser-modules/build.py waiting-heroicons-animated /tmp/assets --plan
+python -S tools/build/browser-modules/build.py robotics-vision-depth-anything-v2 /tmp/assets --plan
+python -S tools/build/browser-modules/build.py 3d-video-three-quarks /tmp/assets --plan
 ```
