@@ -1,6 +1,6 @@
 schema: makimono-3d-video-source/1
 policy: "CPU selected geometry/animation/format references only. No automatic acquisition, models, AI/GPU runtime, audio/music, agent execution, fabrication or renderer runtime."
-providers[27]:
+providers[28]:
   - key: "3d-video-astra"
     repository: "0xCodez/astra-3d-studio"
     stage: "build"
@@ -390,3 +390,18 @@ providers[27]:
       "libavutil/rational.c": "d2a92fdda8756fca02c5a000596cdd8605573acf"
     note: "Explicit LGPL-2.1+ on rational files; optional GPL codecs and external dependencies differ; no binaries, encoding, media, audio/music, executable integration or native runtime. Existing Ironmate rational time implementation preferred."
     verification: "source-read"
+  - key: "3d-video-curve398"
+    repository: "Adamdad/curve398_latent_diffusion"
+    stage: "geometry"
+    commit: "539f6ee8a6396c1b31b3b1fd8eb3f8904e7a7609"
+    code_license: "No license located in pinned tree"
+    scope: "license-review-reference"
+    selected_logic[3]: "generic integer-grid coordinate packing as a lossless representation concept","curve control points separated from deformation parameters","distance-to-sampled-curve rasterization as an independent mathematical reference"
+    selected_files[0]:
+    files:
+      "README.md": "74651e8ce873ba98e60578d841c80d67afbe45de"
+      "curve398.py": "4e60dc578435d17eae7ee9ffc450ea6c22068ddd"
+      "model_readable.py": "bab03f8e4467cf99d49e0cff849bf122b8f642b9"
+      "requirements.txt": "57037420ccb81628614f8cab352a41fc2e97bf84"
+    note: "Upstream is 2D and documents a 90-byte basis of ten nine-knot class templates, 21 deformation coordinates and 54 interpolated samples; the measured 398 bytes cover the kernel only, not its NumPy/SciPy runtime. No license found in the complete pinned tree. No source, fitted curve templates, models, inference, MNIST, image/video assets or dependencies adopted. Keep math/format reuse with existing specialist providers."
+    verification: "Pinned kernel byte count 398; independent stdlib arithmetic on all 90 grid coordinates and invented curve points only. Upstream generation, interpolation equivalence and reported accuracy unverified."
