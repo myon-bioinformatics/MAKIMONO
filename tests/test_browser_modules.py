@@ -117,7 +117,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 21), ("stewart", 6), ("pose", 4), ("3d-video", 28), ("design", 39), ("vtuber", 19)):
+    for name, count in (("game", 21), ("stewart", 6), ("pose", 4), ("3d-video", 28), ("design", 44), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -140,6 +140,16 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     design = json_structure().parse_toon((BUILDER / "design-sources.toon").read_bytes())["providers"]
     assert sum(row["repository"].casefold() == "leonxlnx/taste-skill" for row in design) == 1
     assert len({row["repository"].casefold() for row in design}) == len(design)
+    for key, repository in (
+        ("design-radix-primitives", "radix-ui/primitives"), ("design-react-dropzone", "react-dropzone/react-dropzone"),
+        ("design-echarts", "apache/echarts"), ("design-cmdk", "dip/cmdk"),
+        ("design-next-themes", "pacocoursey/next-themes"),
+    ):
+        native = plan(key, out)["native_provider"]
+        assert native["repository"] == repository and native["selected_files"]
+    assert "Independent candidate" in plan("design-next-themes", out)["native_provider"]["note"]
+    assert plan("design-echarts", out)["native_provider"]["code_license"] == "Apache-2.0"
+    assert all(row["repository"].casefold() not in {"motiondivision/motion", "juliangarnier/anime"} for row in design)
     assert plan("design-ui-ux-pro-max", out)["native_provider"]["repository"] == "nextlevelbuilder/ui-ux-pro-max-skill"
     for key in ("design-emil-motion", "design-no-slop-ui", "design-moodboard-first",
                 "design-anthropic-frontend", "design-anti-slop-structure"):
