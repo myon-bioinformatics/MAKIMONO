@@ -875,7 +875,7 @@ def test_locked_browser_modules_install_is_opt_in(monkeypatch):
         _install_browser_modules()
 
 
-def test_number_input_optional_recipe(tmp_path):
+def test_real_browser_modules_number_input(tmp_path, locked_browser_modules):
     """Read a synthetic pen stroke, never use the inferred result as its expected value."""
     tool = os.environ.get("MAKIMONO_JS_ADOPT")
     if not tool:
