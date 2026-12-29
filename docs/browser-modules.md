@@ -8,6 +8,22 @@ The exact ExcelJS npm release is the one in
 [Ironmate's existing lock](https://github.com/myon-bioinformatics/Ironmate/blob/83e3466785ea9408de9ffa755b8183341b092abc/package-lock.json).
 Ironmate's native OOXML implementation and Node ExcelJS oracle remain there.
 
+## Handwritten number input (CPU, optional)
+
+`kana-power-number` bundles only the four original form-recognition modules of
+[Kana Power Context](https://github.com/tsuyoshi-otake/kana-power-context/tree/68e701e70dee8042fdd3ac5bb34bc07bdd3331f5).
+The provider explicitly licenses its own code and embedded form weights under
+Apache-2.0; the original LICENSE.txt and NOTICE.txt travel with the build.
+The selected ESM closure is 50,012 original bytes; the Japanese OCR model,
+training datasets, fonts, language model and camera are not acquired.
+Call `readLatin(ink, width, height, box, "number")` with a local binary ink mask.
+A result is a candidate, not a verified expression or a calibrated probability.
+Synthetic path fixtures read all ten single digits, but decimal points can
+be confused with commas; use an editable candidate and explicit confirmation
+before handing the result to the existing calculator. No handwritten accuracy
+or real-device benchmark is claimed. BTK should compare input against an
+independent expected string, not treat the recognizer response as ground truth.
+
 ## Lossless pixel export: QOI (CPU only)
 
 The optional `qoi` recipe builds `qoi.mjs` from the original [qoijs 1.0.0 encoder](https://github.com/kchapelier/qoijs/blob/1796db56e18bfe6787b92f0b696bc0aa9e9b4566/src/encode.js)
