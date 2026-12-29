@@ -221,7 +221,8 @@ def test_speech_cpp_source_plan_pins_v0203_reference_without_models(tmp_path):
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
     rows = json_structure().parse_toon((BUILDER / "speech-sources.toon").read_bytes())["providers"]
-    assert [row["key"] for row in rows] == ["speech-speech-cpp", "speech-chimera", "speech-glassvoice"]
+    assert [row["key"] for row in rows[:3]] == ["speech-speech-cpp", "speech-chimera", "speech-glassvoice"]
+    assert len(rows) == 18 and len({row["repository"].casefold() for row in rows}) == 18
     result = plan("speech-speech-cpp", out)
     native = result["native_provider"]
     assert result["route"] == "no-esm-recipe" and result["artifact"] is None
@@ -232,6 +233,16 @@ def test_speech_cpp_source_plan_pins_v0203_reference_without_models(tmp_path):
     assert native["scope"] == "reference-only" and native["selected_files"] == []
     assert native["files"] == rows[0]["files"] and len(native["selected_logic"]) == 4
     assert all(len(blob) == 40 for blob in native["files"].values())
+    for row in rows[3:]:
+        selected = plan(row["key"], out)["native_provider"]
+        assert selected["automatic_acquisition"] is selected["execution_verified"] is False
+        assert selected["files"] == row["files"] and selected["selected_files"] == row["selected_files"]
+        assert len(selected["commit"]) == 40 and all(len(blob) == 40 for blob in selected["files"].values())
+        assert set(selected["selected_files"]) <= selected["files"].keys()
+    for key in ("speech-openwakeword", "speech-llama-macos", "speech-chatterbox", "speech-piper", "speech-fish-speech", "speech-reachy-mini-conversation"):
+        assert plan(key, out)["native_provider"]["selected_files"] == []
+    assert "known mismatch" in plan("speech-moshi", out)["native_provider"]["verification"]
+    assert all(row["repository"].casefold() != "hexgrad/kokoro" for row in rows)  # existing game source
     assert "native_provider" not in plan("speech-unknown", out)
     assert not out.exists()
 

@@ -1,6 +1,6 @@
 schema: makimono-speech-source/1
 policy: "Native speech, physical airway and silent geometry or telemetry source references only; source identity and licensing are references, not adopted code, models or an executable runtime. No automatic acquisition, model weights, release binaries, inference, audio processing, AI/GPU runtime or server."
-providers[3]:
+providers[18]:
   - key: speech-speech-cpp
     repository: nyosegawa/speech.cpp
     stage: audio
@@ -58,3 +58,213 @@ providers[3]:
     localized_source_verified: false
     note: "Glassvoice upstream explicitly credits CHIMERA; its public README describes American-English motor control and model-dependent speech. The user-supplied Japanese deployment links to upstream and CHIMERA and describes a Japanese motor model and mora / accent frontend, but no separate pinned source for that deployment was corroborated. Its URL is a distinct provenance-only reference, not the upstream commit or verified inference. The reported 3.2 MB controller is not full WASM transfer, total RAM or runtime size. No models, weights, MRI/CT geometry data, recorded speech, music, demos, binaries, voice cloning, microphone, GPU, ASR/TTS inference, or automatic acquisition. Selected generic geometry and bounded-area methods only; no learned coefficient table adoption."
     verification: "Pinned upstream LICENSE/README identity and selected source blobs verified. Nine independent CPU scalar checks with invented cross-sections validated the frustum identity, zero-area closure, bounded widening, contraction and two-stage convergence; no actual Rust build, dataset or model runtime. Japanese deployment's visible description and outbound source links checked, but no source attribution for its own implementation or audio output verified."
+  - key: speech-openwakeword
+    repository: dscripka/openWakeWord
+    stage: audio
+    commit: 368c03716d1e92591906a84949bc477f3a834455
+    code_license: Apache-2.0; included models CC-BY-NC-SA-4.0
+    scope: metadata-reference
+    selected_logic[1]: Wake boundary and buffering reference
+    selected_files: []
+    files:
+      LICENSE: 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+      README.md: 2f393c2b8ec2b416e959730b304f8b140559f3ff
+    note: "Included pretrained models have separate noncommercial/share-alike terms. No model, audio examples, download helper, training, microphone or inference selected."
+    verification: metadata-only
+  - key: speech-silero-vad
+    repository: snakers4/silero-vad
+    stage: audio
+    commit: 446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: Threshold/hysteresis and sample-index speech boundaries from supplied probabilities
+    selected_files[1]: src/silero_vad/utils_vad.py
+    files:
+      LICENSE: 0bf5e90cac691b999d4a35044f97167d7bbbf0b9
+      README.md: eba9517d027700d5a02d1fc853d78ab71b61f8b2
+      "src/silero_vad/utils_vad.py": 0853ccd4298869fff38bb233b0f2199c4928aefa
+    note: Only get_speech_timestamps_from_probs isolated from Torch imports and model. Supplied invented probabilities are not detection accuracy. Prefer canonical SSIS/FFSS numerical processing.
+    verification: "isolated original CPU: 4 assertions; silence, short speech, exact samples and step scaling"
+  - key: speech-whisper
+    repository: openai/whisper
+    stage: audio
+    commit: 86098128c0b4f24f0e2aa2994de830614b474227
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: Subtitle timestamps and text formatting independently of recognition
+    selected_files[1]: whisper/utils.py
+    files:
+      LICENSE: d25552598bb9c5400612159ed4bab92ce12a5ce5
+      README.md: 196b48f62d3b6f0b77bac2b7dbc2df5e4cfb070b
+      "whisper/utils.py": 79658fc751882c54fd1fe0dc015281ee19cdbecb
+    note: "Original stdlib helper only; no weights, audio, transcriber, language model or network."
+    verification: "isolated original CPU: 5 timestamp assertions"
+  - key: speech-whisper-cpp
+    repository: ggml-org/whisper.cpp
+    stage: audio
+    commit: c331e9ca30b539cb5104150cabd654b6d6cd011c
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: Centisecond subtitle timestamps and bounded sample indexing
+    selected_files[1]: examples/common-whisper.cpp
+    files:
+      LICENSE: e7dca554bcb802f98408383a864404e3aa4eacca
+      README.md: 2717ce978e086bc492b76f1a0a1737b31f530966
+      "examples/common-whisper.cpp": c275591b25a511b4522e0636566f251a1a1b06eb
+    note: "Only two original standalone C++ timestamp functions compiled with standard headers. No ggml, decoder, runtime, model or audio samples."
+    verification: "isolated compiled CPU: 6 assertions"
+  - key: speech-faster-whisper
+    repository: SYSTRAN/faster-whisper
+    stage: audio
+    commit: 619594221564e7928c830db85773aa407a047dcc
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: Subtitle timing conversion; compare original Whisper and existing format utility
+    selected_files[1]: faster_whisper/utils.py
+    files:
+      LICENSE: 2d92330dc294fea86caf785fa626d22917850141
+      README.md: e4e7c6f33eedca15e01c7cd93b3aca512d961ec0
+      "faster_whisper/utils.py": dc806ea12d705ba1a2de1caf4a0c600ca53cf9b0
+    note: "Only format_timestamp isolated from model-download imports. No CTranslate2, inference, audio or model."
+    verification: "isolated original CPU: 5 assertions"
+  - key: speech-sherpa-onnx
+    repository: k2-fsa/sherpa-onnx
+    stage: audio
+    commit: 46cd86d3a925ef7b6e7acad0a12832d5f933615b
+    code_license: Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: "WAV header consistency, channel count, sample-rate and size checks"
+    selected_files[2]: sherpa-onnx/csrc/wave-reader.cc,sherpa-onnx/csrc/wave-reader.h
+    files:
+      LICENSE: d645695673349e3947e8e5ae42332d0ac3164cd7
+      README.md: 89b3dcaf70e987906d1f9c3c659b342c65a25396
+      "sherpa-onnx/csrc/wave-reader.cc": e68a853974601c8d30bdc33ed630b7ebb0cb8202
+      "sherpa-onnx/csrc/wave-reader.h": 1ba99102187f9e129daf5eba3631970dca6127ca
+    note: "Source-read only: compare existing audio container parsing, no independent parser, ONNX, native runtime or weights."
+    verification: source-read
+  - key: speech-ollama
+    repository: ollama/ollama
+    stage: audio
+    commit: 7da54c38045dcf2113f5f97f639d78d302b15311
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: Request/response and tool-argument data shape reference
+    selected_files[2]: api/types.go,api/tool_arguments.go
+    files:
+      LICENSE: 8e3dc978a7ca8c53f56bbedc5b558116140fc02e
+      README.md: 2a7dd787dc04fad1536797c7a64f9c3d85fa0782
+      "api/types.go": 7f70fdd5af93c97f21733bea4e0f57a36f01edf0
+      "api/tool_arguments.go": 27a62279191dfe438b542d27864d156ef7633600
+    note: "Only format and bounded validation concepts; no local server, external calls, execution of tools or model. Existing llama.cpp/wllama workflow remains canonical."
+    verification: source-read
+  - key: speech-llama-macos
+    repository: ggml-org/Llama-macOS
+    stage: audio
+    commit: bfeef47117a23ea7fa41baa7d817e1088dc42455
+    code_license: MIT
+    scope: metadata-reference
+    selected_logic[1]: Local model UI status and application layout reference
+    selected_files: []
+    files:
+      LICENSE: ebfbfba4b0a3912d50ed04a254689d30f644db7d
+      readme.md: ae8661766c9d65aee860cb82ee5b2054d8a387be
+    note: "The supplied link resolves to this macOS menu bar application, not the separate already-registered llama.cpp engine. No app, downloads, integration or model."
+    verification: metadata-only
+  - key: speech-chatterbox
+    repository: resemble-ai/chatterbox
+    stage: audio
+    commit: cc812d31d4a9b05452a1b906b086f5417a4cbd4a
+    code_license: MIT (code); model terms separate
+    scope: metadata-reference
+    selected_logic[1]: Speech pipeline interface reference only
+    selected_files: []
+    files:
+      LICENSE: c1e82fe06523f528c975719352c223a82c8f28ce
+      README.md: 0cd5bcc21c0a91b647444922ecae7736d5140a1d
+    note: "No voice cloning, model weights, reference recording, watermark removal, audio output or runtime."
+    verification: metadata-only
+  - key: speech-piper
+    repository: OHF-Voice/piper1-gpl
+    stage: audio
+    commit: 30dbae43de808be99772ec9b5563dde1b3cec483
+    code_license: GPL-3.0 (COPYING); voices separately licensed
+    scope: license-review-reference
+    selected_logic[1]: Phoneme-ID sequence boundaries and symbol mapping concept
+    selected_files: []
+    files:
+      COPYING: 10926e87f113fb026c366866d6fa466061562870
+      README.md: 22050136a531398bf67f2e529f6dbd224cab6cc0
+      "src/piper_tts/phoneme_ids.py": 58bbc8c405653c6caebad8f6f29688f00f106686
+    note: "Reference only; GPL terms and each voice license reviewed separately. No copied phoneme tables, eSpeak integration, voices, generation or runtime."
+    verification: metadata-only
+  - key: speech-fish-speech
+    repository: fishaudio/fish-speech
+    stage: audio
+    commit: 0f8a12e8a651062fdee9c33a894bdccd3a8513f1
+    code_license: Fish Audio Community License 1.0 (2026-10-13)
+    scope: license-review-reference
+    selected_logic[1]: Speech system architecture reference only
+    selected_files: []
+    files:
+      LICENSE: 3109ed8be76ee63f8b79e8752deef2bce2886675
+      README.md: 28280ae1c80d2a2297117d53a52f3aae836b48d9
+    note: "Custom restrictive license with limited commercial use, revenue threshold and separate hosted-service conditions; not classified as unrestricted open source. No code, weights, voice, inference or runtime."
+    verification: metadata-only
+  - key: speech-moshi
+    repository: kyutai-labs/moshi
+    stage: audio
+    commit: e6a55d2722a65870ef52a6c9f6ecfc0e90f38362
+    code_license: MIT web/Python; Apache-2.0 Rust; model weights CC-BY-4.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: Typed control/text/metadata framing and binary payload separation
+    selected_files[2]: client/src/protocol/encoder.ts,client/src/protocol/types.ts
+    files:
+      "LICENSE-MIT": 31aa79387f27e730e33d871925e152e35e428031
+      "LICENSE-APACHE": 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+      README.md: 36ec8a5f46c18bf048a4ba225a30430eeffe110a
+      "client/src/protocol/encoder.ts": 17f6cce77b8ed15ef41e3726dd0becabbccd1492
+      "client/src/protocol/types.ts": f2d84758956a3bc7eaa7d4fc5b6054182e59c2d7
+    note: "Isolated TS module with type-only imports removed for Node. Existing coloredtext encoder emits 0x02 but decoder expects 0x07, so coloredtext roundtrip fails; not adopted or presented as fully reversible. No live socket, model, speech or audio processing."
+    verification: "isolated original CPU: 6 positive roundtrips and 1 known mismatch"
+  - key: speech-pipecat
+    repository: pipecat-ai/pipecat
+    stage: audio
+    commit: 7d96b511273d93a84ba1a1c762a89ea3a70477e1
+    code_license: BSD-2-Clause
+    scope: cpu-logic-candidate
+    selected_logic[1]: "Int16 clipping, stream scaling, channel interleave and unequal length handling"
+    selected_files[1]: src/pipecat/audio/utils.py
+    files:
+      LICENSE: 88cf66570d9c1e77bcb44f9eeacfa051d840267c
+      README.md: 385c8914eb695864fba51e0c741c4c6d6b5a629c
+      "src/pipecat/audio/utils.py": ccb6e6652ba540c3e494eed8c2291b3f77987460
+    note: "Only isolated pure array functions with invented integers; no audio recording, external service, callback agent or new runtime. Existing SSIS and FFSS should own reusable DSP."
+    verification: "isolated original CPU: 3 assertions"
+  - key: speech-huggingface-speech-to-speech
+    repository: huggingface/speech-to-speech
+    stage: audio
+    commit: b36689b4ca0001ddd77228e2247d77a47800eed3
+    code_license: Apache-2.0
+    scope: cpu-logic-candidate
+    selected_logic[1]: "Fixed PCM blocks, tail flush and cancellation boundary"
+    selected_files[1]: src/speech_to_speech/TTS/pcm_blocks.py
+    files:
+      LICENSE: 48999a3db93e53341e398c38ce60775614e7972c
+      README.md: 31740f489b2993e43d8b86e33e267e7085bc3037
+      "src/speech_to_speech/TTS/pcm_blocks.py": f96233cbf364a6572a3548aa3bfbe051caad1c6f
+    note: "Only PCMBlockBuffer using synthetic integer arrays; no completed waveform resampling, model, server, VAD inference or media."
+    verification: "isolated original CPU: 5 assertions"
+  - key: speech-reachy-mini-conversation
+    repository: pollen-robotics/reachy_mini_conversation_app
+    stage: audio
+    commit: 2679150eefca398121e6d8685977dd139aee73b0
+    code_license: Apache-2.0
+    scope: metadata-reference
+    selected_logic[1]: Conversation-state and turn-taking reference (inferred from truncated owner URL)
+    selected_files: []
+    files:
+      LICENSE: 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64
+      README.md: 442d0bb333f9586fb48d2a9e2ef0826b97f35dab
+      "src/reachy_mini_conversation_app/audio/local_vad.py": 715ef9426869bbecfdbc5143e04dc104438b5be5
+    note: "Official conversation app is the relevant candidate for voice; exact truncated URL not recoverable. Local VAD source is model-dependent, so reuse confirmed Silero probability logic instead. No hardware, camera, microphone, model, remote service or physical control."
+    verification: metadata-only
