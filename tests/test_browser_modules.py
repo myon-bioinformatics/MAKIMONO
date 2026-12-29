@@ -405,7 +405,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "crunch-glass", "kome-tts", "mame-tts",
+                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "kana-power-number", "crunch-glass", "kome-tts", "mame-tts",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -442,6 +442,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("osmd", "add-npm", "BSD-3-Clause"),
     ("gifenc", "add", "MIT"),
     ("qoi", "add", "MIT"),
+    ("kana-power-number", "add", "Apache-2.0"),
     ("crunch-glass", "add", "MIT"),
     ("kome-tts", "add", "Apache-2.0"),
     ("mame-tts", "add", "Apache-2.0"),
@@ -872,6 +873,42 @@ def test_locked_browser_modules_install_is_opt_in(monkeypatch):
     monkeypatch.setattr(CLI, "run_command", failed)
     with pytest.raises(RuntimeError, match="npm ci failed"):
         _install_browser_modules()
+
+
+def test_number_input_optional_recipe(tmp_path):
+    """Read a synthetic pen stroke, never use the inferred result as its expected value."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real browser module lane not requested")
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    adopt, out = tmp_path / "adopt", tmp_path / "output"
+    name = "kana-power-number"
+    module["prepare_adopted"](name, adopt, tool)
+    receipt = module["build_adopted"](name, out, adopt, tool)
+    assert receipt["exports"] == ["readLatin"]
+    assert receipt["bundle"]["bytes"] <= 50012
+    assert b"form" in (out / (name + ".LICENSE.txt")).read_bytes()
+    # The expected 9 describes the stroke before recognition. It is not a
+    # handwriting accuracy benchmark or a prediction-derived oracle.
+    script = """
+import assert from 'node:assert/strict';
+import {readLatin} from './kana-power-number.mjs';
+const w = 64, h = 80, ink = new Uint8Array(w*h);
+const points = [[45,31],[29,38],[14,31],[10,18],[20,8],[35,9],[46,23],[42,49],[30,65],[17,65]];
+for (let j=1;j<points.length;j++) {
+    const [a,b]=[points[j-1],points[j]], dx=b[0]-a[0], dy=b[1]-a[1];
+    for(let k=0;k<=100;k++){
+        const x=a[0]+dx*k/100, y=a[1]+dy*k/100;
+        for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++)
+            if(u*u+v*v<=4)ink[(Math.round(y)+v)*w+Math.round(x)+u]=1;
+    }
+}
+const box={x:0,y:0,width:w,height:h};
+assert.equal(readLatin(ink,w,h,box,'number').text,'9');
+assert.equal(readLatin(new Uint8Array(w*h),w,h,box,'number').text,'');
+"""
+    CLI.run_command(CLI.Command(["node", "--input-type=module", "-e", script]),
+                    cwd=out, timeout=30, check=True)
 
 
 def test_real_browser_modules(tmp_path, observe_module, locked_browser_modules):

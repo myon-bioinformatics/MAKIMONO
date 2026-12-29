@@ -120,6 +120,26 @@ def _animate_css_entry(original):
 
 
 ADOPTED = {
+    # The provider's small form-glyph recognizer, not the Japanese OCR model or datasets.
+    "kana-power-number": {
+        "origin": {"source": None, "repository": "tsuyoshi-otake/kana-power-context", "license": "Apache-2.0",
+                   "ref": "68e701e70dee8042fdd3ac5bb34bc07bdd3331f5"},
+        "files": {"kana-power-number": ("ocr/latin.js", "assets/kana-power-number/ocr/latin.js"),
+                  "kana-power-number-data": ("ocr/latin-data.js", "assets/kana-power-number/ocr/latin-data.js"),
+                  "kana-power-number-models": ("web/models.js", "assets/kana-power-number/web/models.js"),
+                  "kana-power-number-packed": ("web/packed.js", "assets/kana-power-number/web/packed.js"),
+                  "kana-power-number-license": ("LICENSE.txt", "assets/kana-power-number/LICENSE.txt"),
+                  "kana-power-number-notice": ("NOTICE.txt", "assets/kana-power-number/NOTICE.txt")},
+        "git_blobs": {"kana-power-number": "a8bf6fdf7d63bf46c8b7a99257ba4b325b59f052",
+                      "kana-power-number-data": "92859336e7e7e4579a94c0d7149923e71c64e1fa",
+                      "kana-power-number-models": "ed6f8e3549b51305bc4b73bd5f874c46b7147222",
+                      "kana-power-number-packed": "706b17d5fc5de831714f6e40d3dacb2610a2ec41",
+                      "kana-power-number-license": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+                      "kana-power-number-notice": "4b7b223efb3c3223a8f32ef57f165c387f0f2e95"},
+        "notices": ("kana-power-number-notice",),
+        "output": "kana-power-number.mjs", "exports": ("readLatin",),
+        "entry": "export {readLatin} from './assets/kana-power-number/ocr/latin.js';\n",
+    },
     "cinetic": {
         "origin": {"source": None, "repository": "Leonxlnx/cinetic", "license": "MIT",
                    "ref": "ba59853731b5c1a8053fcdc979120f62921ce040"},
