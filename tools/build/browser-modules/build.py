@@ -2149,6 +2149,20 @@ def _source_provider(name):
 
 def native_provider(name):
     """Identify opt-in native providers without importing or acquiring them."""
+    if name == "musa":
+        # Published product reference only. There is no reusable runtime or pinned source here.
+        return {
+            "project": "https://sigboost.audio/musa/",
+            "publisher": "sigboost, Inc.",
+            "terms_url": "https://account.sigboost.audio/musa/terms",
+            "terms_revised": "2026-12-27",
+            "code_license": "Proprietary product terms; separately licensed extensions and SDK",
+            "scope": "metadata-reference",
+            "selected_files": [],
+            "automatic_acquisition": False,
+            "execution_verified": False,
+            "note": "Free use is not source reuse. No installer, SDK, official extensions, compatibility implementation, reverse engineering, audio, assets, model or account acquisition. General DAW workflows remain independent of this product.",
+        }
     if name in _QUADRUPED_PROVIDERS:
         row = _QUADRUPED_PROVIDERS[name]
         return {**row, "files": dict(row["files"]),
