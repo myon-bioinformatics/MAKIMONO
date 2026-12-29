@@ -106,7 +106,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 15), ("stewart", 6), ("pose", 4), ("3d-video", 27), ("design", 39), ("vtuber", 19)):
+    for name, count in (("game", 15), ("stewart", 6), ("pose", 4), ("3d-video", 28), ("design", 39), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -153,6 +153,22 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     assert "fair-noncommercial" in actionmesh["weights_license"]
     assert actionmesh["paper"] == "https://arxiv.org/abs/2612.29558"
     assert "native_provider" not in plan("pose-actionmesh-unknown", out)
+    assert not out.exists()
+
+
+def test_curve398_license_review_plan_has_no_selected_source(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    out = tmp_path / "not-built"
+    plan = module["summoning_plan"]("3d-video-curve398", out)
+    native = plan["native_provider"]
+    assert plan["route"] == "no-esm-recipe" and plan["artifact"] is None
+    assert native["repository"] == "Adamdad/curve398_latent_diffusion"
+    assert native["commit"] == "539f6ee8a6396c1b31b3b1fd8eb3f8904e7a7609"
+    assert native["scope"] == "license-review-reference"
+    assert native["code_license"].startswith("No license")
+    assert native["selected_files"] == []
+    assert native["automatic_acquisition"] is native["execution_verified"] is False
+    assert "results/" not in " ".join(native["files"])
     assert not out.exists()
 
 

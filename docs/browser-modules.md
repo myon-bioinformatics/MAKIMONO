@@ -2368,3 +2368,26 @@ python -S tools/build/browser-modules/build.py waiting-heroicons-animated /tmp/a
 python -S tools/build/browser-modules/build.py robotics-vision-depth-anything-v2 /tmp/assets --plan
 python -S tools/build/browser-modules/build.py 3d-video-three-quarks /tmp/assets --plan
 ```
+
+### Curve398: compact 2D curve representation (license-review reference)
+
+[Curve398's pinned source](https://github.com/Adamdad/curve398_latent_diffusion/tree/539f6ee8a6396c1b31b3b1fd8eb3f8904e7a7609)
+describes a 398-byte Python kernel (byte count independently confirmed),
+not a 398-byte standalone runtime. It uses NumPy and SciPy. Its documented
+90-byte coordinate basis separates ten nine-knot templates from 21
+continuous deformation coordinates, interpolates the curve to 54 samples,
+and computes distances from raster points to those samples. This is not
+a lossless encoding of arbitrary MNIST pixel images. The idea of reversible
+integer-grid packing and separation of geometry from deformation is relevant
+to existing curve, format and compression providers.
+
+The complete pinned tree contains no explicit license file. The scroll
+therefore pins provenance only: no selected source files, no digit templates,
+MNIST, model, dependency installation, inference or demo media. Independent
+stdlib checks cover the 90 distinct coordinate pairs of a 9-by-10 grid and
+distances to invented points; they do not validate the upstream model, spline
+equivalence, generated image quality or reported classification metrics.
+
+```sh
+python -S tools/build/browser-modules/build.py 3d-video-curve398 /tmp/assets --plan
+```
