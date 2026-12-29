@@ -2353,6 +2353,10 @@ python -S tools/build/browser-modules/build.py speech-chimera /tmp/assets --plan
 python -S tools/build/browser-modules/build.py speech-glassvoice /tmp/assets --plan
 ```
 
+### Robot voice: selected CPU timing, PCM data and protocol references (18 speech references total)
+
+Fifteen additional source identities from the supplied sixteen are registered; Kokoro already has the game-source plan. The truncated llama link corresponds to Llama-macOS in its supplied preview, distinct from the existing llama.cpp provider. Reachy Mini Conversation is the identified candidate for the owner-only Pollen Robotics link, not a verified exact truncated URL. Original isolated CPU functions passed 34 positive assertions: Silero supplied probabilities (4), Whisper Python / C++ / faster-whisper timing (5/6/5), speech-to-speech block buffering (5), Pipecat PCM arrays (3), and Moshi protocol (6). The Moshi colored-text roundtrip differs and must not be treated as a verified transport. Sherpa WAV checks and Ollama request schema are source-read only. OpenWakeWord models are noncommercial/share-alike; Piper GPL and Fish Audio's custom restricted license remain references only. No model, real audio, speech inference, voice cloning, device control, server, executable asset, or GPU runtime is adopted. Existing Japanese TTS and numerical processing remain canonical.
+
 ## Selected avatar/VTuber source references
 
 The [avatar source TOON](../tools/build/browser-modules/vtuber-sources.toon)
