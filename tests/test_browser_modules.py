@@ -117,7 +117,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 20), ("stewart", 6), ("pose", 4), ("3d-video", 28), ("design", 39), ("vtuber", 19)):
+    for name, count in (("game", 21), ("stewart", 6), ("pose", 4), ("3d-video", 28), ("design", 39), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -152,6 +152,10 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     assert plan("game-agent-sprite-forge", out)["native_provider"]["selected_files"] == ["shared/forge_pixelgrid.py"]
     assert plan("game-humanoit", out)["native_provider"]["code_license"] == "MIT"
     assert plan("game-bob", out)["native_provider"]["selected_files"] == ["src/math.rt"]
+    city = plan("game-flyaroundbkk", out)["native_provider"]
+    assert city["code_license"] == "MIT" and city["selected_files"] == ["js/data.js"]
+    assert "CC BY-NC 4.0" in city["note"] and "ODbL 1.0" in city["note"]
+    assert "not original unquantized coordinates" in city["note"]
     assert plan("game-conceptual-smooth-rigging", out)["native_provider"]["scope"] == "license-review-reference"
     assert all(row["repository"].casefold() != "xirtus/mapsynth" for row in games)  # already registered native provider
     assert "native_provider" not in plan("game-unknown", out)

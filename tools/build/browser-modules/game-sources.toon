@@ -1,6 +1,6 @@
 schema: makimono-game-source/1
 policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
-providers[20]:
+providers[21]:
   - key: game-director
     repository: Donchitos/Claude-Code-Game-Studios
     stage: build
@@ -288,3 +288,20 @@ providers[20]:
       README.md: 53c34e7f410232e50de7b7fe145a363dcb3b7d6d
     note: "WebGPU and Three.js runtime not adopted. Do not acquire or use weapon/aircraft-specific geometry, simulations, assets, control logic or code. Generic pixel aesthetic only, existing Canvas/SVG preferred."
     verification: metadata-only; no execution or asset acquisition
+  - key: game-flyaroundbkk
+    repository: pk-code-pk/flyaroundbkk
+    stage: build
+    commit: b4ddda82dd29ed6c2648ab69094491e949708146
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[2]: Lossless decoding of typed columns in constrained grayscale PNG containers,Spatially grouped column packing reference
+    selected_files[1]: js/data.js
+    files:
+      LICENSE: 61b6f70ab43ab5c2e3ac17f2fede334974938256
+      README.md: 197c14f4038fd513d906ead5c84faacbf9557c5d
+      DATA.md: 6c96702777ff71793e9ec384deaad8f18f704748
+      "js/data.js": 1541c7b1aff13013b6f8235c6c175f7a7721f1db
+      "pipeline/README.md": 5358361c272b3db6ad84ae56c147d5a8808cec48
+      "pipeline/export.py": 5542e43b890d56dc3e0108aeff77842d525088cb
+    note: "Code only: constrained PNG format with filter 0; not a general PNG decoder. The packing can restore quantized columns exactly, not original unquantized coordinates. Bangkok imagery CC BY-NC 4.0, map-derived data ODbL 1.0 and height layers CC BY 4.0; no data, imagery, models, city runtime, agent, network or GPU adopted."
+    verification: "Original JavaScript bytes and table functions: synthetic CRC-valid grayscale PNG with split IDAT, exact 128-byte payload and 11/11 typed values including signed endpoints; no city files acquired."
