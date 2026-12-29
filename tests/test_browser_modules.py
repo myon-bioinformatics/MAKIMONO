@@ -47,10 +47,10 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
                 "ros2-control", "librealsense", "opencv", "ultralytics", "open3d",
                 "ros2", "nav2", "moveit2", "px4", "mujoco", "isaaclab", "genesis", "lerobot"}
     animation = {"open-duck", "ozz-animation", "biped-walking", "mink", "menagerie",
-                 "stanford-keyframe", "kimodo", "anime-body"}
+                 "stanford-keyframe", "kimodo", "anime-body", "dex5s-pen-spin"}
     vision = {"sam3", "grounded-sam2", "groundingdino", "depth-anything-v2", "depth-pro",
               "foundation-stereo", "vggt", "mast3r", "foundation-pose", "cotracker", "dinov3",
-              "orb-slam3", "rtabmap", "nvblox"}
+              "orb-slam3", "rtabmap", "nvblox", "dex5s-teleop"}
     assert {r["key"] for r in rows} == ({"robotics-" + name for name in expected | animation | {"warp"}}
                                          | {"robotics-vision-" + name for name in vision})
     assert len(rows) == len(expected) + len(animation) + len(vision) + 1
@@ -77,8 +77,19 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
     warp = plan("robotics-warp", out)["native_provider"]
     assert warp["repository"] == "NVIDIA/warp" and warp["scope"] == "cpu-logic-candidate"
     assert warp["selected_files"] == ["warp/native/vec.h", "warp/native/quat.h", "warp/examples/core/example_wave.py"]
-    for name in vision - {"groundingdino", "depth-anything-v2", "rtabmap", "nvblox"}:
+    for name in vision - {"groundingdino", "depth-anything-v2", "rtabmap", "nvblox", "dex5s-teleop"}:
         assert plan("robotics-vision-" + name, out)["native_provider"]["selected_files"] == []
+    for key, repository, selected in (
+        ("robotics-dex5s-pen-spin", "unitreerobotics/unitree_dex5s_pen_spin", 3),
+        ("robotics-vision-dex5s-teleop", "unitreerobotics/unitree_dex5s_vision_teleop", 3),
+    ):
+        native = plan(key, out)["native_provider"]
+        assert native["repository"] == repository
+        assert native["code_license"].startswith("BSD-3-Clause")
+        assert native["scope"] == "cpu-logic-candidate"
+        assert len(native["selected_files"]) == selected
+        assert not any(name.endswith((".npz", ".pt", ".pth", ".mp4")) for name in native["files"])
+        assert native["automatic_acquisition"] is native["execution_verified"] is False
     assert "native_provider" not in plan("robotics-vision-unknown", out)
     assert "native_provider" not in plan("robotics-unknown", out)
     assert not out.exists()
