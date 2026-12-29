@@ -2160,6 +2160,10 @@ TRELLIS low-discrepancy sampling, Kokoro text/token handling and HyperFrames
 LUT validation passed ten synthetic CPU assertions. Full products and
 renderers were not imported.
 
+### Additional game art and geometry references (20 total)
+
+Five additional pinned references extend the game source catalog. Agent Sprite Forge colour transforms and cell boundaries (4 CPU checks), Humanoit triangle overlap and guide-width data (11 CPU checks), and Bob polygon normals (4 independent mathematical checks, not a Bob runtime execution) are useful for existing 2D and 3D workshops. Humanoit assets have separate licensing boundaries. Conceptual Smooth Rigging is a license-review reference only; Dotta Experiments is a generic pixel-aesthetic reference only, with no weapon/aircraft-specific assets, logic or WebGPU runtime selected. MapSynth is already the native provider documented above; do not register it twice. The seventh city source was not identifiable from the supplied description and is not guessed.
+
 ## Stewart platform: static geometry source references (6 candidates)
 
 The [Stewart geometry TOON](../tools/build/browser-modules/stewart-sources.toon)
