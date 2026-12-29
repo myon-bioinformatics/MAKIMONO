@@ -178,6 +178,21 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     assert not out.exists()
 
 
+def test_musa_product_reference_is_not_a_runtime(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    out = tmp_path / "not-built"
+    plan = module["summoning_plan"]("musa", out)
+    source = plan["native_provider"]
+    assert plan["route"] == "no-esm-recipe" and plan["artifact"] is None
+    assert source["project"] == "https://sigboost.audio/musa/"
+    assert source["terms_url"] == "https://account.sigboost.audio/musa/terms"
+    assert source["terms_revised"] == "2026-12-27"
+    assert source["scope"] == "metadata-reference" and source["selected_files"] == []
+    assert source["automatic_acquisition"] is source["execution_verified"] is False
+    assert "commit" not in source and "repository" not in source
+    assert not out.exists()
+
+
 def test_curve398_license_review_plan_has_no_selected_source(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     out = tmp_path / "not-built"
