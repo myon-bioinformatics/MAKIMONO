@@ -1,6 +1,6 @@
 schema: makimono-robotics-source/1
 policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
-providers[43]:
+providers[45]:
   - key: robotics-kicad
     repository: KiCad/kicad-source-mirror
     stage: build
@@ -628,3 +628,35 @@ providers[43]:
       "nvblox/src/io/ply_writer.cpp": "b9806741c391d97f7b9723ed3be35da927df1bb1"
     note: "Only offline static synthetic mesh file format reference, no PLY asset acquired or parsed by project. No CUDA/TSDF, GPU, depth integration, SLAM, navigation, sensor acquisition, robot control or runtime adoption."
     verification: "source-read, runtime not executed"
+  - key: "robotics-dex5s-pen-spin"
+    repository: "unitreerobotics/unitree_dex5s_pen_spin"
+    stage: "animation"
+    commit: "3f11f6ecd60caf33df4acaa15f22f1a0933143ef"
+    code_license: "BSD-3-Clause root code license; external dependencies, models and motion data not adopted"
+    scope: "cpu-logic-candidate"
+    selected_logic[3]: "offline clip manifest and frame interval","static cylinder geometry for a virtual pen","centered half-range scalar geometry"
+    selected_files[3]: "data/pen_spin/index.json","src/unitree_dex5s_pen_spin/assets/resources/cylinder_pen/pen.xml","src/unitree_dex5s_pen_spin/hand/core/dex5s_limits.py"
+    files:
+      "LICENSE": "8b4c24cbca86c3fc0d7e41aa6f0efe657196e4c3"
+      "README.md": "9fdc49ee14f8542d1080d5b996ccec5ed2ac3acd"
+      "data/pen_spin/index.json": "eba21afe8198bd814bf1b95096b4464080ee8119"
+      "src/unitree_dex5s_pen_spin/assets/resources/cylinder_pen/pen.xml": "6071425184e56276b4c13ff80d4df83fdb05be5b"
+      "src/unitree_dex5s_pen_spin/hand/core/dex5s_limits.py": "2745d118ac7c9c931e8e16e38287d1c08d3de5e5"
+    note: "Only offline reference and synthetic range arithmetic. Manifest declares ten clips at 20 ms; individual NPZ motion files, checkpoints and media were not acquired or verified. No policy training, GPU, physical control or deployment; source code not vendored."
+    verification: "source-read and isolated NumPy arithmetic; standard-library manifest/XML checks; not a simulation"
+  - key: "robotics-vision-dex5s-teleop"
+    repository: "unitreerobotics/unitree_dex5s_vision_teleop"
+    stage: "geometry"
+    commit: "0f03004a27989426322119fad9180624e1605288"
+    code_license: "BSD-3-Clause root code license; external dependencies, models and motion data not adopted"
+    scope: "cpu-logic-candidate"
+    selected_logic[2]: "wrist-centered orthonormal landmark geometry on synthetic landmarks","static left and right URDF link and joint structure"
+    selected_files[3]: "retarget/targets.py","assets/robots/unitree_dex5s/dex5s_left_urdf.urdf","assets/robots/unitree_dex5s/dex5s_right_urdf.urdf"
+    files:
+      "LICENSE": "cb954aeb9c9cab530524ae99e7ef03a353917626"
+      "README.md": "3cb036644710b1433fc3e63dd64d7c2ae1dd64e6"
+      "retarget/targets.py": "318f75047443f417b32324f99f4d508b45eb22dc"
+      "assets/robots/unitree_dex5s/dex5s_left_urdf.urdf": "53f7f59ca5720381ebacc574bcb5190da46f6d3b"
+      "assets/robots/unitree_dex5s/dex5s_right_urdf.urdf": "0c9f3a12d25ea937872a1798bf35903d37aa219c"
+    note: "Only synthetic virtual hand geometry and URDF structure; the upstream wrist_coordinates function uses NumPy SVD. No camera, tracking/inference, hardware bridge, calibration, live control, assets or models acquired/adopted. The hardware bridge is separately closed source; models and dependencies require separate review."
+    verification: "source-read and isolated wrist_coordinates with synthetic CPU NumPy; standard-library URDF structure checks; no tracking or simulation"

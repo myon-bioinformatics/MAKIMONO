@@ -1461,6 +1461,21 @@ without importing or compiling the Warp runtime.
 The separate older browser ESM decisions below remain unchanged: a source reference does not make a
 native runtime a browser recipe.
 
+### Unitree Dex5-S: offline virtual-hand geometry references
+
+- [Pen Spin](https://github.com/unitreerobotics/unitree_dex5s_pen_spin/tree/3f11f6ecd60caf33df4acaa15f22f1a0933143ef): BSD-3-Clause source. The clip index declares 10 distinct clips with a 0.02 s frame interval (50 Hz); the motion payloads and their declared hashes were not acquired or validated. The static cylinder XML describes a 0.23 m long, 0.008 m radius pen, yielding approximately 0.035 kg from its declared density. The isolated upstream half-range arithmetic preserves identity and handles asymmetric positive scales on synthetic NumPy arrays.
+- [Vision Teleoperation](https://github.com/unitreerobotics/unitree_dex5s_vision_teleop/tree/0f03004a27989426322119fad9180624e1605288): BSD-3-Clause source. The two static URDF files each declare 22 non-fixed joints with valid link references. On synthetic 21-point data, the isolated wrist-coordinate function preserves distances and translation/rotation invariance for both handedness values, and rejects invalid shape, all-NaN and degenerate palm data. The separately closed-source hardware bridge is not included here.
+
+The two records extend the same robotics TOON catalog to 45 providers.
+Twenty-five offline checks covered the manifest, geometry, source arithmetic,
+synthetic coordinate function and topology; these are not a replication of
+the authors' pen-spinning success rates, visual inference or robot control.
+No motion payload, checkpoint, media, actual camera, GPU, training, solver
+deployment or hardware integration is adopted. Use the existing plan-only
+keys `robotics-dex5s-pen-spin` and `robotics-vision-dex5s-teleop`.
+Future virtual geometry or timeline use belongs with the existing geometry
+and animation providers rather than a new MAKIMONO runtime.
+
 ## Quadruped video-to-motion (research reference)
 
 [PhysFauna](https://github.com/yoharol/PhysFauna) is registered as an
