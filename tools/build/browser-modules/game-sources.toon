@@ -1,6 +1,6 @@
 schema: makimono-game-source/1
 policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
-providers[15]:
+providers[20]:
   - key: game-director
     repository: Donchitos/Claude-Code-Game-Studios
     stage: build
@@ -216,3 +216,75 @@ providers[15]:
       profile.schema.json: 5df79691561ad182483d5f92e931e40ffe15fde5
     note: "Source-available noncommercial reference only; no code, schema, templates, images or skill redistribution. Commercial use requires separate permission. Local files do not imply local-only inference; generation sends prompts and reference images to model services. No execution or service integration."
     verification: "Pinned README, license and JSON schema metadata inspected; no plugin or generation run."
+  - key: game-agent-sprite-forge
+    repository: 0x0funky/agent-sprite-forge
+    stage: assets
+    commit: 76e432ef1901038731ef4404508fe63ab9468342
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[2]: OKLab reversible colour transforms,Opaque-cell edge mask for authored sprites
+    selected_files[1]: shared/forge_pixelgrid.py
+    files:
+      LICENSE: 5c7720b24e8d24177847e32f8fa498328167f6ba
+      README.md: 3226f6f5ca6b7952b2fe5f2c8dcfa63dbe178cb8
+      THIRD_PARTY_NOTICES.md: e66e7c6f867feaa28b21d2920104baa863c301ff
+      "shared/forge_pixelgrid.py": 2f9fea141339acc9cfb2122279dab2e362faa41f
+    note: "Source license covers code/documentation, not generated media or third-party assets. CPU NumPy only for the selected geometry; no generation, service, skill installation or asset acquisition."
+    verification: "isolated original CPU: 4 assertions; 7-colour maximum RGB roundtrip error 0.000240"
+  - key: game-humanoit
+    repository: azakhary/humanoit
+    stage: assets
+    commit: b802c2a8429c640fa871c23e3491e76a5778f9f4
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[2]: Triangle footprint overlap and height-gap measurement,Copy-on-write guide width and fractional binding packing
+    selected_files[2]: src/math/triangle-overlap.js,src/hair-studio/guide-width.js
+    files:
+      LICENSE: 355e8f35f3bc994845e7bc780510f2d56184793d
+      LICENSES.md: deecf95b75e2e30c8f6a20cb2b50484c8d5f4229
+      README.md: a0efcc650f9652063821fd0705fdc5d722638b53
+      "src/math/triangle-overlap.js": 60a9def2f8597c6c1613ca9a68cff970b455b63b
+      "src/hair-studio/guide-width.js": 18a4dd069d43a7e347115a2f28b8086a77296877
+      "src/hair-studio/curves.js": 5f5adfc96cf87867bcce7d15e0e96e38d83bb59a
+    note: "Only original MIT code; models, data, artwork, external media, rig assets, companion, native solver and AI are not acquired. For guide-width isolated module, the imported guide count is the original constant 480."
+    verification: "isolated original CPU: 5 triangle overlap plus 6 guide-width assertions; no Three.js or GPU"
+  - key: game-bob
+    repository: Bndrwe/bob
+    stage: build
+    commit: 7534cf796d80b7f8e25a39d527825c07d521bb35
+    code_license: MIT
+    scope: cpu-logic-candidate
+    selected_logic[1]: Triangle normal and polygon Newell normal; affine geometry reference
+    selected_files[1]: src/math.rt
+    files:
+      LICENSE: a9f1fcec955615b67fbdc3ba9f904fcbf7587847
+      README.md: 5f439138f9f73bdf90a0b972f949f9d6f314090d
+      "src/math.rt": 3eb22d545587bda42a3bfc8888c776dda57a15ff
+    note: "Source-read geometry only. Repository uses a specialized native source language; no binaries, installer, agent, models, scene assets, runtime rendering or GPU execution. Compare existing SSIS and DRAW."
+    verification: source-read; 4 independent polygon-normal identity checks; original runtime not executed
+  - key: game-conceptual-smooth-rigging
+    repository: gokayfem/conceptual-smooth-rigging
+    stage: move
+    commit: 82c346fbb85dd340042d879413f193c151f1019a
+    code_license: No root license located
+    scope: license-review-reference
+    selected_logic[1]: "Independent deformation diagnostics: regional volume, contact, clearance and adjacent-frame checks"
+    selected_files: []
+    files:
+      README.md: da653fb5f8aaa3185e73ceba99d6c9dc774de594
+      "skills/conceptual-smooth-rigging/references/deformation.md": 6ace97203a324f5a8e875740fdcec9caf015b0f1
+    note: "Reference only. No recognized repository-level license found at pinned tree. No scripts, rigs, media or source redistributed, no Blender or agent execution."
+    verification: metadata-only; source and license scope inspected
+  - key: game-dotta-experiments
+    repository: aimrdy/dotta-experiments
+    stage: assets
+    commit: 723a16424dc9f146b3f53aeacc255a2e074b400f
+    code_license: MIT
+    scope: metadata-reference
+    selected_logic[1]: Generic crisp pixel presentation as an aesthetic reference only
+    selected_files: []
+    files:
+      LICENSE: 7153a678a6cb3d37b3a12c91b491779ea4f49f2c
+      README.md: 53c34e7f410232e50de7b7fe145a363dcb3b7d6d
+    note: "WebGPU and Three.js runtime not adopted. Do not acquire or use weapon/aircraft-specific geometry, simulations, assets, control logic or code. Generic pixel aesthetic only, existing Canvas/SVG preferred."
+    verification: metadata-only; no execution or asset acquisition

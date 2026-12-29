@@ -117,7 +117,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     plan = module["summoning_plan"]
     out = tmp_path / "not-built"
-    for name, count in (("game", 15), ("stewart", 6), ("pose", 4), ("3d-video", 28), ("design", 39), ("vtuber", 19)):
+    for name, count in (("game", 20), ("stewart", 6), ("pose", 4), ("3d-video", 28), ("design", 39), ("vtuber", 19)):
         definition = json_structure().parse_toon((BUILDER / f"{name}-sources.toon").read_bytes())
         rows = definition["providers"]
         assert len(rows) == count and len({row["key"] for row in rows}) == count
@@ -130,7 +130,7 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
             assert native["files"] == row["files"] and native["selected_files"] == row["selected_files"]
             assert set(native["selected_files"]) <= native["files"].keys()
             assert all(len(blob) == 40 for blob in native["files"].values())
-    for key in ("pose-actionmesh-v2", "vtuber-xr-animator", "vtuber-aituber-kit", "vtuber-persona-engine", "3d-video-astra", "3d-video-lygia", "design-stitch-skills", "design-react-bits", "design-superdesign", "game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "stewart-ros2-sim", "stewart-progressive-automations"):
+    for key in ("pose-actionmesh-v2", "vtuber-xr-animator", "vtuber-aituber-kit", "vtuber-persona-engine", "3d-video-astra", "3d-video-lygia", "design-stitch-skills", "design-react-bits", "design-superdesign", "game-hy-motion", "game-hunyuan-foley", "game-sleepy-character-lab", "game-conceptual-smooth-rigging", "game-dotta-experiments", "stewart-ros2-sim", "stewart-progressive-automations"):
         assert plan(key, out)["native_provider"]["selected_files"] == []
     for key in ("waiting-itshover", "3d-video-hunyuan3d21", "3d-video-gpu-pathtracer",
                 "3d-video-custom-shader-material", "3d-video-ffmpeg"):
@@ -147,6 +147,13 @@ def test_selected_source_plans_keep_only_cpu_metadata(tmp_path):
     for key in ("design-affectui", "design-hallmark", "design-impeccable", "design-ui-ux-pro-max"):
         assert plan(key, out)["native_provider"]["selected_files"]
     assert plan("design-anti-slop-structure", out)["native_provider"]["scope"] == "license-review-reference"
+    games = json_structure().parse_toon((BUILDER / "game-sources.toon").read_bytes())["providers"]
+    assert len({row["repository"].casefold() for row in games}) == len(games)
+    assert plan("game-agent-sprite-forge", out)["native_provider"]["selected_files"] == ["shared/forge_pixelgrid.py"]
+    assert plan("game-humanoit", out)["native_provider"]["code_license"] == "MIT"
+    assert plan("game-bob", out)["native_provider"]["selected_files"] == ["src/math.rt"]
+    assert plan("game-conceptual-smooth-rigging", out)["native_provider"]["scope"] == "license-review-reference"
+    assert all(row["repository"].casefold() != "xirtus/mapsynth" for row in games)  # already registered native provider
     assert "native_provider" not in plan("game-unknown", out)
     assert "native_provider" not in plan("metrabs-unknown", out)
     assert "native_provider" not in plan("waiting-unknown", out)
