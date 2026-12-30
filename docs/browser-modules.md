@@ -24,7 +24,7 @@ before handing the result to the existing calculator. No handwritten accuracy
 or real-device benchmark is claimed. BTK should compare input against an
 independent expected string, not treat the recognizer response as ground truth.
 
-## QR codes: write, read, and a preset dictionary (`qr`)
+## QR codes: make, read, and a preset dictionary (`qr`)
 
 `qr` bundles three small libraries into one `qr.mjs` (71 KB, 29 KB gzip):
 [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) writes,
@@ -32,7 +32,8 @@ independent expected string, not treat the recognizer response as ground truth.
 [fflate 0.8.3](https://github.com/101arrowz/fflate) (MIT) deflates with a preset dictionary, which the browser's
 `CompressionStream` does not take.
 
-- `writeQR([[text, "Byte"], [digits, "Numeric"]])` → `{version, svg}`, or `null` when no version holds it. Segments mix modes in one
+- `qrMatrix([[text, "Byte"], [digits, "Numeric"]])` → the modules, a string of `0` and `1` a row, or `null` when no version holds it. Drawing
+  them is DRAgoWing's (`qr_svg`, and `QR_SVG_JS` for a page). Segments mix modes in one
   code, so an address can be followed by digits, which take 10 bits for three. Level L.
 - `readQR(imageData)` → the text, or `null`. The caller owns the camera, the photo and the consent; nothing is sent.
 - `zlibSync(bytes, {dictionary})` / `unzlibSync(bytes, {dictionary})`: the same stream as Python's `zlib.compressobj(zdict=…)`.
