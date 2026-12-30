@@ -167,29 +167,22 @@ ADOPTED = {
                       "qr-zlib": "82af0fdb655f00655d2da3354c4533744edcde6e",
                       "qr-zlib-license": "bd36874f34b9ae537f2bbc383fdf6e320dfafe98"},
         "notices": ("qr-reader-license", "qr-zlib-license"),
-        "output": "qr.mjs", "exports": ("writeQR", "readQR", "zlibSync", "unzlibSync"),
+        "output": "qr.mjs", "exports": ("qrMatrix", "readQR", "zlibSync", "unzlibSync"),
         "entry": """
 import {qrcode} from './assets/qr/qrcode.mjs';
 import {decodeQR} from './assets/qr/reader/decode.js';
 export {zlibSync, unzlibSync} from './assets/qr/fflate.mjs';
-/** [[text, "Byte" | "Numeric" | "Alphanumeric"], …] as one QR code (level L, the smallest version that holds it):
- * {version, svg}, the svg with its quiet zone, black on white whatever the page's colors. null: no version holds it. */
-export function writeQR(segments) {
+/** [[text, "Byte" | "Numeric" | "Alphanumeric"], …] as one QR code (level L, the smallest version that holds it): its modules, a string
+ * of 0 and 1 a row, 1 dark. null: no version holds it. Drawing them is DRAgoWing's (qr_svg, and QR_SVG_JS for a page). */
+export function qrMatrix(segments) {
     const code = qrcode(0, 'L');
     for (const [text, mode] of segments) code.addData(text, mode);
     try { code.make(); } catch (error) {
         if (/overflow/.test(String(error?.message ?? error))) return null;
         throw error;
     }
-    const count = code.getModuleCount(), side = count + 8;
-    let path = '';
-    for (let row = 0; row < count; row++) for (let at = 0; at < count; at++) {
-        const from = at;
-        while (at < count && code.isDark(row, at)) at++;
-        if (at > from) path += `M${from + 4} ${row + 4}h${at - from}v1h${from - at}z`;
-    }
-    return {version: (count - 17) / 4, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" ` +
-        `shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${side}v${side}H0z"/><path fill="#000" d="${path}"/></svg>`};
+    const at = [...Array(code.getModuleCount()).keys()];
+    return at.map(row => at.map(column => code.isDark(row, column) ? 1 : 0).join(''));
 }
 /** The text of the QR code in an ImageData (a camera frame, a photo); null when none is read. */
 export function readQR({data, width, height}) {

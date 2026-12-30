@@ -968,7 +968,7 @@ def test_real_browser_modules_qr(tmp_path, locked_browser_modules):
     adopt, out = tmp_path / "adopt", tmp_path / "output"
     module["prepare_adopted"]("qr", adopt, tool)
     receipt = module["build_adopted"]("qr", out, adopt, tool)
-    assert receipt["exports"] == ["writeQR", "readQR", "zlibSync", "unzlibSync"] and receipt["bundle"]["gzip_bytes"] < 32000
+    assert receipt["exports"] == ["qrMatrix", "readQR", "zlibSync", "unzlibSync"] and receipt["bundle"]["gzip_bytes"] < 32000
     notices = (out / "qr.LICENSE.txt").read_text(encoding="utf-8")
     assert all(name in notices for name in ("Kazuhiko Arase", "Paul Miller", "Arjun Barrett"))
     dictionary, raw = "名前と設定の辞書 settings adventure ".encode() * 9, "設定 adventure 🐉 settings".encode()
@@ -977,27 +977,25 @@ def test_real_browser_modules_qr(tmp_path, locked_browser_modules):
     print("seed", seed)
     script = """
 import assert from 'node:assert/strict';
-import {writeQR, readQR, zlibSync, unzlibSync} from './qr.mjs';
+import {qrMatrix, readQR, zlibSync, unzlibSync} from './qr.mjs';
 let seed = %d; const random = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff;
 const digits = n => Array.from({length: n}, () => Math.floor(random() * 10)).join('');
-// the svg's own path, drawn at `scale` pixels a module and turned by quarter turns
-const draw = (svg, scale, turn = 0) => {
-    const side = Number(svg.match(/viewBox="0 0 (\\d+)/)[1]), size = Math.floor(side * scale), dark = new Uint8Array(side * side);
-    for (const [, x, y, n] of svg.matchAll(/M(\\d+) (\\d+)h(\\d+)v1h-/g)) dark.fill(1, y * side + +x, y * side + +x + +n);
-    const data = new Uint8ClampedArray(size * size * 4).fill(255);
+// the modules with 4 light ones around them, drawn at `scale` pixels a module and turned by quarter turns
+const draw = (rows, scale, turn = 0) => {
+    const side = rows.length + 8, size = Math.floor(side * scale), data = new Uint8ClampedArray(size * size * 4).fill(255);
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
         const [u, v] = [[x, y], [y, size - 1 - x], [size - 1 - x, size - 1 - y], [size - 1 - y, x]][turn];
-        if (dark[Math.floor(v / scale) * side + Math.floor(u / scale)]) data.fill(0, (y * size + x) * 4, (y * size + x) * 4 + 3);
+        if (rows[Math.floor(v / scale) - 4]?.[Math.floor(u / scale) - 4] === '1') data.fill(0, (y * size + x) * 4, (y * size + x) * 4 + 3);
     }
     return {data, width: size, height: size};
 };
 const address = 'https://example.org/#spell=';
 for (const length of [1, 17, 400, 1000 + Math.floor(random() * 2000), 5000, 7000]) {
-    const text = digits(length), code = writeQR([[address, 'Byte'], [text, 'Numeric']]);
-    assert.equal(readQR(draw(code.svg, 2 + random() * 4, Math.floor(random() * 4))), address + text, `${length} digits, version ${code.version}`);
+    const text = digits(length), code = qrMatrix([[address, 'Byte'], [text, 'Numeric']]);
+    assert.equal(readQR(draw(code, 2 + random() * 4, Math.floor(random() * 4))), address + text, `${length} digits, ${code.length} modules`);
 }
-assert.equal(writeQR([[address, 'Byte'], [digits(7089), 'Numeric']]), null);
-const picture = draw(writeQR([[address, 'Byte'], [digits(900), 'Numeric']]).svg, 3);
+assert.equal(qrMatrix([[address, 'Byte'], [digits(7089), 'Numeric']]), null);
+const picture = draw(qrMatrix([[address, 'Byte'], [digits(900), 'Numeric']]), 3);
 picture.data.fill(255, 0, picture.data.length / 2);
 assert.equal(readQR(picture), null);
 assert.equal(readQR({data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64}), null);
