@@ -140,6 +140,63 @@ ADOPTED = {
         "output": "kana-power-number.mjs", "exports": ("readLatin",),
         "entry": "export {readLatin} from './assets/kana-power-number/ocr/latin.js';\n",
     },
+    # 🔳 A QR code written and read in the page: qrcode-generator (it mixes digit and byte segments in one code), qr's reader
+    # (a camera frame or a photo; tilt and blur) and fflate's zlib, which takes a preset dictionary (CompressionStream does not).
+    "qr": {
+        "origin": {"source": "npm", "package": "qrcode-generator", "version": "2.0.4", "license": "MIT",
+                   "tarball_integrity": "sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g=="},
+        "origins": {
+            "qr-license": {"source": None, "repository": "kazuhikoarase/qrcode-generator", "license": "MIT",
+                           "ref": "83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8"},
+            **dict.fromkeys(("qr-reader", "qr-reader-core", "qr-reader-license"),
+                            {"source": "npm", "package": "qr", "version": "0.7.3", "license": "(MIT OR Apache-2.0)",
+                             "tarball_integrity": "sha512-+qegIu09374TZnkVJL2ABO2j+vxTVC5Kdf0pb8OP27nAIckRaewMEvNKnMCZJlYmf5Tphs7hEThfwZQ6MMvPmQ=="}),
+            **dict.fromkeys(("qr-zlib", "qr-zlib-license"),
+                            {"source": "npm", "package": "fflate", "version": "0.8.3", "license": "MIT",
+                             "tarball_integrity": "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA=="})},
+        "files": {"qr": ("dist/qrcode.mjs", "assets/qr/qrcode.mjs"), "qr-license": ("LICENSE", "assets/qr/LICENSE"),
+                  "qr-reader": ("decode.js", "assets/qr/reader/decode.js"),
+                  "qr-reader-core": ("index.js", "assets/qr/reader/index.js"),
+                  "qr-reader-license": ("LICENSE-MIT", "assets/qr/reader/LICENSE-MIT"),
+                  "qr-zlib": ("esm/browser.js", "assets/qr/fflate.mjs"),
+                  "qr-zlib-license": ("LICENSE", "assets/qr/fflate.LICENSE.txt")},
+        "git_blobs": {"qr": "444522524987df3a4e37c2a5150dc5c8a052bd44", "qr-license": "150770c0fc2994865ccdbef6662735cc083e780d",
+                      "qr-reader": "ee9ab3a035a485b60fa38010ab6e69c386cf4c05",
+                      "qr-reader-core": "4698963287c51e4b536f3464edb7124032582d18",
+                      "qr-reader-license": "94b40aed3cbc47685e128148b0a173a9147163ee",
+                      "qr-zlib": "82af0fdb655f00655d2da3354c4533744edcde6e",
+                      "qr-zlib-license": "bd36874f34b9ae537f2bbc383fdf6e320dfafe98"},
+        "notices": ("qr-reader-license", "qr-zlib-license"),
+        "output": "qr.mjs", "exports": ("writeQR", "readQR", "zlibSync", "unzlibSync"),
+        "entry": """
+import {qrcode} from './assets/qr/qrcode.mjs';
+import {decodeQR} from './assets/qr/reader/decode.js';
+export {zlibSync, unzlibSync} from './assets/qr/fflate.mjs';
+/** [[text, "Byte" | "Numeric" | "Alphanumeric"], …] as one QR code (level L, the smallest version that holds it):
+ * {version, svg}, the svg with its quiet zone, black on white whatever the page's colors. null: no version holds it. */
+export function writeQR(segments) {
+    const code = qrcode(0, 'L');
+    for (const [text, mode] of segments) code.addData(text, mode);
+    try { code.make(); } catch (error) {
+        if (/overflow/.test(String(error?.message ?? error))) return null;
+        throw error;
+    }
+    const count = code.getModuleCount(), side = count + 8;
+    let path = '';
+    for (let row = 0; row < count; row++) for (let at = 0; at < count; at++) {
+        const from = at;
+        while (at < count && code.isDark(row, at)) at++;
+        if (at > from) path += `M${from + 4} ${row + 4}h${at - from}v1h${from - at}z`;
+    }
+    return {version: (count - 17) / 4, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" ` +
+        `shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${side}v${side}H0z"/><path fill="#000" d="${path}"/></svg>`};
+}
+/** The text of the QR code in an ImageData (a camera frame, a photo); null when none is read. */
+export function readQR({data, width, height}) {
+    try { return decodeQR({data, width, height}); } catch { return null; }
+}
+""",
+    },
     "cinetic": {
         "origin": {"source": None, "repository": "Leonxlnx/cinetic", "license": "MIT",
                    "ref": "ba59853731b5c1a8053fcdc979120f62921ce040"},
@@ -1503,7 +1560,7 @@ def oss(*names):
               "mediabunny": "Vanilagy/mediabunny", "jimp": "jimp-dev/jimp", "@tonejs/midi": "Tonejs/Midi",
               "opensheetmusicdisplay": "opensheetmusicdisplay/opensheetmusicdisplay",
               "exceljs": "exceljs/exceljs", "mermaid": "mermaid-js/mermaid", "3dmol": "3dmol/3Dmol.js",
-              "fflate": "101arrowz/fflate", "wavesurfer.js": "katspaugh/wavesurfer.js", "temml": "ronkok/Temml",
+              "fflate": "101arrowz/fflate", "qrcode-generator": "kazuhikoarase/qrcode-generator", "qr": "paulmillr/qr", "wavesurfer.js": "katspaugh/wavesurfer.js", "temml": "ronkok/Temml",
               "@uwdata/flechette": "uwdata/flechette", "numpy-ts": "dupontcyborg/numpy-ts",
               "@huggingface/transformers": "huggingface/transformers.js", "onnxruntime-web": "microsoft/onnxruntime",
               "@duckdb/duckdb-wasm": "duckdb/duckdb-wasm",

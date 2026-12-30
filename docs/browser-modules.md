@@ -24,6 +24,23 @@ before handing the result to the existing calculator. No handwritten accuracy
 or real-device benchmark is claimed. BTK should compare input against an
 independent expected string, not treat the recognizer response as ground truth.
 
+## QR codes: write, read, and a preset dictionary (`qr`)
+
+`qr` bundles three small libraries into one `qr.mjs` (71 KB, 29 KB gzip):
+[qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) writes,
+[qr 0.7.3](https://github.com/paulmillr/qr) (MIT or Apache-2.0) reads, and
+[fflate 0.8.3](https://github.com/101arrowz/fflate) (MIT) deflates with a preset dictionary, which the browser's
+`CompressionStream` does not take.
+
+- `writeQR([[text, "Byte"], [digits, "Numeric"]])` → `{version, svg}`, or `null` when no version holds it. Segments mix modes in one
+  code, so an address can be followed by digits, which take 10 bits for three. Level L.
+- `readQR(imageData)` → the text, or `null`. The caller owns the camera, the photo and the consent; nothing is sent.
+- `zlibSync(bytes, {dictionary})` / `unzlibSync(bytes, {dictionary})`: the same stream as Python's `zlib.compressobj(zdict=…)`.
+
+Compared on simulated camera frames (1280×960, tilt, blur, noise; 27 random frames a version): the reader read 21 to 26 of 27 up to
+version 30 and 17 of 27 at version 40. In a smaller run of 42 frames it read 38 and jsQR (46 KB gzip) 16; zxing-wasm needs a
+958 KB engine. No real camera was measured.
+
 ## Lossless pixel export: QOI (CPU only)
 
 The optional `qoi` recipe builds `qoi.mjs` from the original [qoijs 1.0.0 encoder](https://github.com/kchapelier/qoijs/blob/1796db56e18bfe6787b92f0b696bc0aa9e9b4566/src/encode.js)
