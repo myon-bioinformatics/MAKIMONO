@@ -1,6 +1,6 @@
 schema: makimono-speech-source/1
-policy: "Native speech, physical airway and silent geometry or telemetry source references only; source identity and licensing are references, not adopted code, models or an executable runtime. No automatic acquisition, model weights, release binaries, inference, audio processing, AI/GPU runtime or server."
-providers[18]:
+policy: "Native speech, physical airway and silent geometry or telemetry source references and non-executable product metadata only; source identity and licensing are references, not adopted code, models or an executable runtime. No automatic acquisition, model weights, release binaries, inference, audio processing, AI/GPU runtime or server."
+providers[25]:
   - key: speech-speech-cpp
     repository: nyosegawa/speech.cpp
     stage: audio
@@ -268,3 +268,143 @@ providers[18]:
       "src/reachy_mini_conversation_app/audio/local_vad.py": 715ef9426869bbecfdbc5143e04dc104438b5be5
     note: "Official conversation app is the relevant candidate for voice; exact truncated URL not recoverable. Local VAD source is model-dependent, so reuse confirmed Silero probability logic instead. No hardware, camera, microphone, model, remote service or physical control."
     verification: metadata-only
+  - key: speech-voicevox
+    reference_kind: product
+    stage: audio
+    reviewed_on: "2027-01-01"
+    scope: metadata-reference
+    selected_logic[0]:
+    selected_files[0]:
+    handoff: user-exported-wav-only
+    project: "https://voicevox.hiroshiba.jp/"
+    publisher: "VOICEVOX / Hiroshiba Kazuyuki"
+    terms_url: "https://voicevox.hiroshiba.jp/term/"
+    official_sources[6]: "https://voicevox.hiroshiba.jp/song/","https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE","https://github.com/VOICEVOX/voicevox_engine/blob/master/README.md","https://github.com/VOICEVOX/voicevox_core/blob/main/LICENSE","https://github.com/VOICEVOX/voicevox_vvm","https://github.com/VOICEVOX/onnxruntime-builder/releases"
+    version_reference: "VOICEVOX Talk and Song official product documentation; no installed release or VVM version verified"
+    code_license: "Product terms; OSS Engine LGPLv3 or separate contract; Core MIT; VVM, runtime and individual voice terms separate"
+    speech: "documented"
+    singing: "documented"
+    runtime: "User-installed GUI or official local engine/core; Talk audio_query/synthesis and Song singers/sing_frame_audio_query/frame_synthesis require separate verified style and service checks. No app API connection."
+    redistribution: "No product, runtime, model, character assets, or generated voice materials adopted. Product redistribution requires permission; model terms and each voice's output rules are separate."
+    note: "Only user-selected lawful WAV output; talk-only voices are not song voices. Record VOICEVOX and required individual voice credits, and check chosen style and work rights. No runtime network request, installation, model, music output, or inference executed."
+    verification: "Official product terms, Song description, Engine/Core and VVM documentation reviewed; no license of a selected individual voice or runtime execution verified."
+  - key: speech-aquestalk
+    reference_kind: product
+    stage: audio
+    reviewed_on: "2027-01-01"
+    scope: metadata-reference
+    selected_logic[0]:
+    selected_files[0]:
+    handoff: user-exported-wav-only
+    project: "https://www.a-quest.com/"
+    publisher: "AQUEST"
+    terms_url: "https://www.a-quest.com/licence.html"
+    official_sources[4]: "https://www.a-quest.com/licence_use.html","https://www.a-quest.com/licence_server.html","https://www.a-quest.com/faq.html","https://touhou-project.news/guideline/"
+    version_reference: "AquesTalk1, AquesTalk2, AquesTalk10 license categories documented; installed product/version not verified"
+    code_license: "Proprietary product and separate usage, development, distribution and server terms"
+    speech: "documented"
+    singing: "unconfirmed"
+    runtime: "User-owned or appropriately licensed local speech tool; no app library, API or shared server connection."
+    redistribution: "No binary, keys, voice bank, character image or song adopted. Use/export rights depend on user category, product and use."
+    note: "Yukkuri speech may be exported by a lawful user-owned tool; individual noncommercial use is distinct from monetized, development, distribution or server use. Touhou Project fanwork/character/music rights and credits are separate; AquesTalk permission is not Touhou permission. No derived voicebank, purchase, download or inference."
+    verification: "Official AQUEST license categories, use/server/FAQ and Touhou Project fanwork guide reviewed; exact product license and audio output unverified."
+  - key: speech-voiceroid
+    reference_kind: product
+    stage: audio
+    reviewed_on: "2027-01-01"
+    scope: metadata-reference
+    selected_logic[0]:
+    selected_files[0]:
+    handoff: user-exported-wav-only
+    project: "https://www.ah-soft.com/voiceroid/"
+    publisher: "AHS (AH-Software)"
+    terms_url: "https://www.ah-soft.com/commercial/voiceroid/index.html"
+    official_sources[0]:
+    version_reference: "VOICEROID product family; exact installed version, character and license unverified"
+    code_license: "Proprietary product; user, purpose, distribution and character rights differ"
+    speech: "documented"
+    singing: "unconfirmed"
+    runtime: "User-owned licensed desktop speech editor; no product or API installed or connected."
+    redistribution: "No product, voice models, character assets, or audio adopted; generated output and character use have distinct terms."
+    note: "Only a user-selected licensed spoken WAV; do not assume singing support, a transferable license, free commercial use, or permission to redistribute voice materials. No purchase, download, generation or external request."
+    verification: "Official AHS usage categories reviewed; individual product, character and output license unverified."
+  - key: speech-ai-voice
+    reference_kind: product
+    stage: audio
+    reviewed_on: "2027-01-01"
+    scope: metadata-reference
+    selected_logic[0]:
+    selected_files[0]:
+    handoff: user-exported-wav-only
+    project: "https://aivoice.jp/"
+    publisher: "AI Inc."
+    terms_url: "https://aivoice.jp/usecase/"
+    official_sources[1]: "https://aivoice.jp/manual/editor/api.html"
+    version_reference: "A.I.VOICE Editor API documentation 1.4.11; installed product and API version unverified"
+    code_license: "Proprietary product EULA and additional Editor API terms; individual voice/character terms separate"
+    speech: "documented"
+    singing: "unconfirmed"
+    runtime: "Licensed desktop editor of its owner; Editor API is a separately conditioned option, not a shared or public server."
+    redistribution: "No product, voice models, character assets or generated audio adopted; separate terms by product, rights holder and usage."
+    note: "Only a user-selected authorized spoken WAV; paid product ownership and API terms must be checked first. No local API connected, public synthesis service, purchase, download, generation or external request."
+    verification: "Official A.I.VOICE EULA/usecase and Editor API terms reviewed; installed license/voice, EULA for specific product and audio unverified."
+  - key: speech-coeiroink
+    reference_kind: product
+    stage: audio
+    reviewed_on: "2027-01-01"
+    scope: metadata-reference
+    selected_logic[0]:
+    selected_files[0]:
+    handoff: user-exported-wav-only
+    project: "https://coeiroink.com/"
+    publisher: "COEIROINK"
+    terms_url: "https://coeiroink.com/terms"
+    official_sources[0]:
+    version_reference: "Official COEIROINK product terms; installed version and individual voice unverified"
+    code_license: "Product and model terms; each individual voice provider and character conditions also apply"
+    speech: "documented"
+    singing: "conditional-editing"
+    runtime: "Official user-installed speech tool or arrangements permitted by individual voice; official local API is separate and not connected."
+    redistribution: "No software, model, derived voicebank, character assets or audio adopted. Product/model redistribution or operation in another engine is not assumed allowed."
+    note: "Song processing or UTAU use requires the applicable individual voice permissions; it does not make this a native singing engine. Preserve required COEIROINK/voice credits. No model metadata network request or behavior claimed entirely offline, no inference."
+    verification: "Official COEIROINK terms reviewed; individual voice, permitted transformation and local runtime unverified."
+  - key: speech-openutau
+    reference_kind: product
+    stage: audio
+    reviewed_on: "2027-01-01"
+    scope: metadata-reference
+    selected_logic[0]:
+    selected_files[0]:
+    handoff: user-exported-wav-only
+    project: "https://github.com/openutau/OpenUtau"
+    publisher: "OpenUtau contributors"
+    terms_url: "https://github.com/openutau/OpenUtau/blob/master/LICENSE.txt"
+    official_sources[1]: "https://github.com/openutau/OpenUtau/wiki/Getting-Started"
+    version_reference: "Official editor project and Getting Started guide; installed release and voicebank/resampler versions unverified"
+    code_license: "MIT editor code; each voicebank, resampler and associated material has separate license"
+    speech: "unconfirmed"
+    singing: "documented"
+    runtime: "User-installed local editor and authorized voicebank/resampler; no renderer or import adapter installed."
+    redistribution: "No source, voicebank, resampler, score, song, or audio adopted. MIT editor terms do not grant voicebank or output rights."
+    note: "User-selected lawful sung WAV/stem using original or authorized material; editor song support does not verify any particular voice. No automatic downloads, rendering, or execution."
+    verification: "Official repository MIT designation and Getting Started guide reviewed; exact bank, resampler and audio output unverified."
+  - key: speech-synthesizer-v
+    reference_kind: product
+    stage: audio
+    reviewed_on: "2027-01-01"
+    scope: metadata-reference
+    selected_logic[0]:
+    selected_files[0]:
+    handoff: user-exported-wav-only
+    project: "https://dreamtonics.com/synthesizerv/"
+    publisher: "Dreamtonics"
+    terms_url: "https://dreamtonics.com/terms/"
+    official_sources[0]:
+    version_reference: "Synthesizer V Studio 2 Pro product documentation; purchased editor, database and runtime versions unverified"
+    code_license: "Proprietary editor and voice database EULA; licensed partner voice terms differ"
+    speech: "unconfirmed"
+    singing: "documented"
+    runtime: "User-owned licensed local vocal editor/plugin; trial or activation communication may differ. No app connection."
+    redistribution: "No editor, database, sample packs, training inputs, score, song or audio adopted; work distribution depends on actual database rights."
+    note: "User-selected lawful original/authorized sung result or stem; no purchase, trial adoption, model, sample pack, network, rendering or inference. Preserve required character/voice naming/credits; do not assume partner bank terms."
+    verification: "Official product/voice-database terms and Studio 2 Pro page reviewed; exact installed licenses, partner voice and audio output unverified."

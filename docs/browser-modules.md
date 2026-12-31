@@ -2370,6 +2370,31 @@ selected source files.
 python -S tools/build/browser-modules/build.py speech-speech-cpp /tmp/assets --plan
 ```
 
+### User-installed speech and singing product references
+
+The same [speech source TOON](../tools/build/browser-modules/speech-sources.toon)
+also records seven reviewed product references (MAKIMONO #506),
+not runnable voices. VOICEVOX documents Talk and Song; AquesTalk, VOICEROID
+and A.I.VOICE document speech (singing is unconfirmed). COEIROINK singing
+through permitted processing is conditional on the individual voice terms;
+OpenUtau and Synthesizer V document singing (speech is unconfirmed).
+The AquesTalk record links Touhou Project fanwork guidance separately:
+speech synthesis does not license a character, illustration, or music.
+
+Every product record identifies the official terms and reviewed date,
+the product/version information actually known, and the individual
+voice/model and redistribution restrictions. No installed release,
+individual license, runtime or audio quality was verified. The only
+consumer handoff here is a user-selected, lawful exported WAV; the
+existing local narration catalogue and existing media importer remain
+separate. The read-only plan has no artifact or selected files, does not
+contact the products, and cannot execute them. No acquisition, purchase,
+model, audio, or protected score is part of the registry.
+
+```sh
+python -S tools/build/browser-modules/build.py speech-voicevox /tmp/assets --plan
+```
+
 ### CHIMERA and Glassvoice: physical airway and silent telemetry
 
 The same speech source TOON now includes [CHIMERA](https://www.chimera.audio/)

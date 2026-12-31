@@ -251,6 +251,7 @@ def test_speech_cpp_source_plan_pins_v0203_reference_without_models(tmp_path):
     out = tmp_path / "not-built"
     rows = json_structure().parse_toon((BUILDER / "speech-sources.toon").read_bytes())["providers"]
     assert [row["key"] for row in rows[:3]] == ["speech-speech-cpp", "speech-chimera", "speech-glassvoice"]
+    rows = [row for row in rows if row.get("reference_kind") != "product"]
     assert len(rows) == 18 and len({row["repository"].casefold() for row in rows}) == 18
     result = plan("speech-speech-cpp", out)
     native = result["native_provider"]
@@ -275,6 +276,77 @@ def test_speech_cpp_source_plan_pins_v0203_reference_without_models(tmp_path):
     assert "native_provider" not in plan("speech-unknown", out)
     assert not out.exists()
 
+
+
+def test_speech_product_references_stay_out_of_runnable_voice_catalogue(tmp_path):
+    from makimono import speech_voice_catalogue
+    from makimonolib.vendor_support import json_structure
+
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    rows = json_structure().parse_toon((BUILDER / "speech-sources.toon").read_bytes())["providers"]
+    products = [row for row in rows if row.get("reference_kind") == "product"]
+    capabilities = {
+        "speech-voicevox": ("documented", "documented"),
+        "speech-aquestalk": ("documented", "unconfirmed"),
+        "speech-voiceroid": ("documented", "unconfirmed"),
+        "speech-ai-voice": ("documented", "unconfirmed"),
+        "speech-coeiroink": ("documented", "conditional-editing"),
+        "speech-openutau": ("unconfirmed", "documented"),
+        "speech-synthesizer-v": ("unconfirmed", "documented"),
+    }
+    assert len(rows) == 25 and len(products) == len(capabilities)
+    assert {row["key"] for row in products} == capabilities.keys()
+    before = speech_voice_catalogue()
+    out = tmp_path / "not-built"
+    for row in products:
+        key = row["key"]
+        result = module["summoning_plan"](key, out)
+        native = result["native_provider"]
+        assert result["route"] == "no-esm-recipe" and result["artifact"] is None
+        assert native["automatic_acquisition"] is native["execution_verified"] is False
+        assert native["scope"] == "metadata-reference"
+        assert native["selected_logic"] == native["selected_files"] == []
+        assert native["handoff"] == "user-exported-wav-only"
+        assert (native["speech"], native["singing"]) == capabilities[key]
+        assert not {"repository", "commit", "files"} & native.keys()
+        assert native["reviewed_on"] == "2027-01-01"
+        assert all(native[field] == row[field] for field in row if field != "key")
+        assert key not in module["ADOPTED"]
+        with pytest.raises(SystemExit) as error:
+            module["main"]([key, str(out)])
+        assert error.value.code == 2
+    yukkuri = module["summoning_plan"]("speech-aquestalk", out)["native_provider"]
+    assert "https://touhou-project.news/guideline/" in yukkuri["official_sources"]
+    assert "Touhou permission" in yukkuri["note"]
+    assert speech_voice_catalogue() == before and not out.exists()
+
+
+def test_speech_product_reference_rejects_source_and_execution_claims(tmp_path, monkeypatch):
+    from makimonolib.vendor_support import json_structure
+
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    codec = json_structure()
+    catalog = codec.parse_toon((BUILDER / "speech-sources.toon").read_bytes())
+    row = next(row for row in catalog["providers"] if row["key"] == "speech-voicevox")
+    reference = module["_source_provider"]
+    monkeypatch.setitem(reference.__globals__, "HERE", tmp_path)
+    path = tmp_path / "speech-sources.toon"
+    out = tmp_path / "not-built"
+    for extra in (
+        {"repository": "owner/repo", "commit": "0" * 40},
+        {"reference_kind": "invented", "repository": "owner/repo", "commit": "0" * 40, "files": {}},
+        {"files": {"voice.wav": "0" * 40}}, {"selected_files": ["voice.wav"]},
+        {"automatic_acquisition": True}, {"execution_verified": True},
+        {"scope": "cpu-logic-candidate"}, {"selected_logic": ["render a song"]},
+        {"project": "file:///private"}, {"terms_url": "http://example.com/terms"},
+        {"reviewed_on": "2027-13-99"}, {"speech": True}, {"singing": "installed"},
+        {"handoff": "remote-service"}, {"official_sources": "https://example.com"},
+    ):
+        invalid = {**catalog, "providers": [{**row, **extra}]}
+        path.write_text(codec.dump_toon(invalid), encoding="utf-8")
+        with pytest.raises(ValueError):
+            module["summoning_plan"](row["key"], out)
+    assert not out.exists()
 
 
 def test_physical_voice_source_plans_keep_geometry_and_localized_provenance_separate(tmp_path):
