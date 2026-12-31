@@ -2244,7 +2244,32 @@ def _source_provider(name):
     row = by_key.get(name)
     if row is None:
         return None
-    if (not re.fullmatch(r"[0-9a-f]{40}", row["commit"])
+    if row.get("reference_kind") == "product":
+        # A documented product is not a Git source snapshot. Do not fabricate a
+        # commit or let product references bypass the pinned-source identity checks.
+        text_fields = ("publisher", "version_reference", "code_license", "runtime",
+                       "redistribution", "note", "verification")
+        fields = {"key", "reference_kind", "stage", "project", "terms_url", "official_sources",
+                  "reviewed_on", "scope", "selected_files", "selected_logic", "speech",
+                  "singing", "handoff", *text_fields}
+        if (catalog != "speech-sources.toon" or set(row) != fields
+                or row["stage"] != "audio" or row["scope"] != "metadata-reference"
+                or row["selected_files"] != [] or row["selected_logic"] != []
+                or row["handoff"] != "user-exported-wav-only"
+                or row["speech"] not in ("documented", "unconfirmed")
+                or row["singing"] not in ("documented", "conditional-editing", "unconfirmed")
+                or not all(isinstance(row[field], str) and row[field].strip() for field in text_fields)
+                or not isinstance(row["reviewed_on"], str)
+                or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["reviewed_on"])
+                or not isinstance(row["official_sources"], list)
+                or not all(isinstance(url, str) and re.fullmatch(r"https://[^/\s@]+(?:/[^\s]*)?", url)
+                           for url in (row["project"], row["terms_url"], *row["official_sources"]))):
+            raise ValueError("invalid speech product reference")
+        from datetime import date
+        date.fromisoformat(row["reviewed_on"])
+    elif "reference_kind" in row:
+        raise ValueError("invalid source reference kind")
+    elif (not re.fullmatch(r"[0-9a-f]{40}", row["commit"])
             or not all(re.fullmatch(r"[0-9a-f]{40}", blob) for blob in row["files"].values())
             or not set(row["selected_files"]) <= row["files"].keys()):
         raise ValueError("invalid source identity")
