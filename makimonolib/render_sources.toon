@@ -22,9 +22,9 @@ providers:
     placement: source
     module: ascii_artist
     exports[8]: AXIS_SCHEMA,FIGURE_KINDS,FIGURE_SCHEMA,figure_fence_html,figure_markdown,flow_fragment_css,figure_fence_renderer,figure_render
-    commit: 894784de18904e8256f913b6d0d29ce7b77143ad
+    commit: be88b976bf9f2fab3dd26a04ac85795b67f700f3
     files[1]{path,blob_sha}:
-      ascii_artist.py,13969e6967d5323a0cce3f22f82cc5706bcb03e5
+      ascii_artist.py,5c29ee0acf410ebafeeace41ad10f5bb8691a90c
   DRAgoWing:
     repository: myon-bioinformatics/DRAgoWing
     placement: source
