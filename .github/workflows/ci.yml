@@ -55,7 +55,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
-          python-version: "3.12.15"
+          python-version: "3.12.16"
           activate-environment: true
           enable-cache: false
       - name: Fetch pinned shared vendor tool
@@ -79,21 +79,21 @@ jobs:
       fail-fast: false
       matrix:
         # The Node floor is 26, so the minimum and latest Node lanes are the same version.
-        # Python 3.12.15 and 3.15 each split the independent portable-summary module
+        # Python 3.12.16 and 3.15 each split the independent portable-summary module
         # from the remaining suite. All selections retain their original Python version.
         # 🧵 Four more rows run the real npm/WASM builds of tests/test_browser_modules.py on their own runners,
-        # beside the rest of the 3.15 suite (which skips them, as the 3.12.15 row always has):
+        # beside the rest of the 3.15 suite (which skips them, as the 3.12.16 row always has):
         # `real` builds the bundled modules, `native` verifies the independent native ESM cases,
         # `engines` runs the browser engine case (DuckDB, ONNX Runtime and the pretrained model observations),
         # and `rest` is the exact complement. All retain independent browser and artifact scopes.
         include:
-          - python-version: "3.12.15"
+          - python-version: "3.12.16"
             node-version: "26.15.1"
             select: "--ignore=tests/test_portable_summary.py"
           - python-version: "3.15"
             node-version: "26.15.1"
             select: "--ignore=tests/test_portable_summary.py"
-          - python-version: "3.12.15"
+          - python-version: "3.12.16"
             node-version: "26.15.1"
             lane: portable_summary
           - python-version: "3.15"
@@ -143,10 +143,10 @@ jobs:
           deno-version: v2.9.8
       # Deno unit/type checks need only one Python lane; both lanes retain Deno for Python integration tests.
       - name: Deno check
-        if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.15' && matrix.lane == '' }}
+        if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.16' && matrix.lane == '' }}
         run: deno check deploy/wikipedia-mcp/main.ts
       - name: Deno test
-        if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.15' && matrix.lane == '' }}
+        if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.16' && matrix.lane == '' }}
         run: deno test --allow-env --allow-read deploy/wikipedia-mcp
       - name: Verify standalone public resolver without site packages
         if: matrix.lane != 'portable_summary'
@@ -254,7 +254,7 @@ jobs:
       commit-sha: ${{ github.event.pull_request.head.sha || github.sha }}
       artifact-pattern: junit-python-*-node-*
       log-only: ${{ github.event_name == 'schedule' }}
-      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.15-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1/pytest.xml", "junit-python-3.12.15-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-real/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-rest/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-native/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-engines/pytest.xml"]' }}
+      expected-reports: ${{ github.event_name == 'schedule' && '[]' || '["junit-python-3.12.16-node-26.15.1/pytest.xml", "junit-python-3.15-node-26.15.1/pytest.xml", "junit-python-3.12.16-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-portable_summary/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-real/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-rest/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-native/pytest.xml", "junit-python-3.15-node-26.15.1-browser_modules-engines/pytest.xml"]' }}
       output-artifact: python-failure-identity
 
   follow-main:
