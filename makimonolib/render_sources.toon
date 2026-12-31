@@ -14,9 +14,9 @@ providers:
     placement: source
     module: markdown
     exports[9]: markdown_to_html,markdown_to_terminal,code_block,section,table,details,split_sections,extract_section,toon_fence_renderer
-    commit: e8ec4384687036c74411ffe8ed06e9976661e844
+    commit: ff333de7f874ea71e70185e05e511fdff388da6f
     files[1]{path,blob_sha}:
-      markdown.py,c2bd43a4f17185fc865720400183397adf3e505a
+      markdown.py,8b07286027f3d5830b24d18097360277749810a3
   ascii_artist:
     repository: myon-bioinformatics/ascii_artist
     placement: source
@@ -30,18 +30,18 @@ providers:
     placement: source
     module: dragowing
     exports[5]: FIGURE_KINDS,figure_fence_html,figure_fence_spec,figure_fence_text,figure_markdown
-    commit: 010033fcab38f89cfb25741e2ce0161564eea037
+    commit: 65a7a5b70135dcf9cca7912bbaa860ec562bdbe9
     files[10]{path,blob_sha}:
-      dragowing.py,3df8874d7bac2e1facfa4e7ee37d12dd1b2ff0d7
-      dragolib/static_svg.py,f266000582253dcb251b82f20039e98ccfe699b0
+      dragowing.py,bc127db577ee7c532800be8dc4339629fd681fd0
+      dragolib/static_svg.py,f2a3a9c1b83b5a66d576bc54d1f58b0813673e4c
       dragolib/__init__.py,bf0bd2772f158160f4014b3d71923ef09285e9f2
-      dragolib/gif.py,0522e93c0d29fd5f5cbdf36baadfb53096078aa7
-      vendor/cli_args/cli_args.py,d479b5619e153cacf389407c0834ed4b9f524620
+      dragolib/gif.py,ef02b946f3185b66624d6e23098904cb4cefbb1c
+      vendor/cli_args/cli_args.py,83d02330d452ac32b24ea079f69d6eb7dff3fa80
       vendor/sakanalytics/metrics.py,07b32893ed7af1405b0cc889c72c96b91c1c0033
-      vendor/ironmate/ironlib/json_structure.py,4182ae8f18056d0fa2d4f3a898065d3ceb9d9ed5
+      vendor/ironmate/ironlib/json_structure.py,b20c414967e304fd6004c2a9a27b3a70524c4194
       vendor/pythdragoras/pythlib/finite_partition.py,540d845af8eeae66ab6c4fb5c0efaa5d6b6d9b5a
       vendor/ssislib/spatial_paths.py,b137e8f9e9e53e45082c941de7da12ae49c877e9
-      vendor/markdown/markdown.py,5bebf0777c9aae348838ceaa964db44b48773bc7
+      vendor/markdown/markdown.py,1e0d823245ed718958e39be15e27f7cc1792bd1d
   toon:
     repository: toon-format/toon-python
     placement: source
