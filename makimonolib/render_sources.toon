@@ -30,10 +30,10 @@ providers:
     placement: source
     module: dragowing
     exports[5]: FIGURE_KINDS,figure_fence_html,figure_fence_spec,figure_fence_text,figure_markdown
-    commit: 65a7a5b70135dcf9cca7912bbaa860ec562bdbe9
+    commit: 4c66ffa92395ebd0929686265038b7251f3ab52c
     files[10]{path,blob_sha}:
-      dragowing.py,bc127db577ee7c532800be8dc4339629fd681fd0
-      dragolib/static_svg.py,f2a3a9c1b83b5a66d576bc54d1f58b0813673e4c
+      dragowing.py,b0da1f347e7f78bcf9cc7cbae5ce930dec2a9163
+      dragolib/static_svg.py,4c4304ce3a3190470d964cd05321e24bbfe6061f
       dragolib/__init__.py,bf0bd2772f158160f4014b3d71923ef09285e9f2
       dragolib/gif.py,ef02b946f3185b66624d6e23098904cb4cefbb1c
       vendor/cli_args/cli_args.py,83d02330d452ac32b24ea079f69d6eb7dff3fa80
@@ -41,7 +41,7 @@ providers:
       vendor/ironmate/ironlib/json_structure.py,b20c414967e304fd6004c2a9a27b3a70524c4194
       vendor/pythdragoras/pythlib/finite_partition.py,540d845af8eeae66ab6c4fb5c0efaa5d6b6d9b5a
       vendor/ssislib/spatial_paths.py,b137e8f9e9e53e45082c941de7da12ae49c877e9
-      vendor/markdown/markdown.py,1e0d823245ed718958e39be15e27f7cc1792bd1d
+      vendor/markdown/markdown.py,492d30521214d45f73c7d123cc23b47054a32e40
   toon:
     repository: toon-format/toon-python
     placement: source
