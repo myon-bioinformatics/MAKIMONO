@@ -19,17 +19,19 @@ blocks[3]:
               output,"git clone https://github.com/myon-bioinformatics/MAKIMONO.git\ncd MAKIMONO"
           - type: section
             title: ▶️ 実行
-            blocks[2]:
-              - type: card
-                title: Open WebUI・LibreChat 共通
-                text: 起動後、クライアントから接続してツール一覧を確認します。
-                blocks[1]{type,text}:
-                  output,"$ uv run --locked python -m makimono\n# 🔌 http://127.0.0.1:8000/mcp（Streamable HTTP）"
-              - type: card
-                title: 🌐 別のコンテナ・VM から
-                text: 外から繋ぐときは待ち受けを広げます。
-                blocks[1]{type,text}:
-                  output,$ MCP_HOST=0.0.0.0 uv run --locked python -m makimono
+            blocks[1]:
+              - type: gallery
+                label: 実行の例
+                look: wide
+                items[2]:
+                  - title: Open WebUI・LibreChat 共通
+                    note: 起動後、クライアントから接続してツール一覧を確認します。
+                    blocks[1]{type,text}:
+                      output,"$ uv run --locked python -m makimono\n# 🔌 http://127.0.0.1:8000/mcp（Streamable HTTP）"
+                  - title: 🌐 別のコンテナ・VM から
+                    note: 外から繋ぐときは待ち受けを広げます。
+                    blocks[1]{type,text}:
+                      output,$ MCP_HOST=0.0.0.0 uv run --locked python -m makimono
           - type: section
             title: 🧭 ブラウザで開く
             blocks[2]:
