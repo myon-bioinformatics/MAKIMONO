@@ -4,11 +4,11 @@
     {
       "repository": "myon-bioinformatics/ascii_artist",
       "ref": "main",
-      "commit": "894784de18904e8256f913b6d0d29ce7b77143ad",
+      "commit": "be88b976bf9f2fab3dd26a04ac85795b67f700f3",
       "source": "ascii_artist.py",
       "destination": "vendor/ascii_artist.py",
-      "blob_sha": "13969e6967d5323a0cce3f22f82cc5706bcb03e5",
-      "sha256": "5aa7a43797643b9116e9e6dc52675291f98a4623fce5287fed1f035e860fdc4e"
+      "blob_sha": "5c29ee0acf410ebafeeace41ad10f5bb8691a90c",
+      "sha256": "e2d66776160babbd7e7a2969bdd642658a87d5e1e6eedb9a2f7e59e08e3b2b59"
     },
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
