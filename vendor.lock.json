@@ -13,11 +13,11 @@
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
       "ref": "main",
-      "commit": "9fc5ac936de35effc3c9946ed063f86e08c8a12c",
+      "commit": "2af73a6b97409cf2050c2eac131cd9b8cecb0556",
       "source": "tools/gh_ops.py",
       "destination": "vendor/gh_ops.py",
-      "blob_sha": "15713a231c8045759b7871f96e47b3153153fe25",
-      "sha256": "4f37391a488a8a3da44fa094984d3a7f698050ceac84eb3aaa6d7633c2161144"
+      "blob_sha": "f625a768cbc5221773153a223c472b0d6a07c54c",
+      "sha256": "10f3b0f0a2e9c53219d1231942af752762d9ef7bb520307518d0f6638a8dd05b"
     },
     {
       "repository": "myon-bioinformatics/myon-bioinformatics",
