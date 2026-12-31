@@ -19,16 +19,65 @@
 数字経路と独立）が `docs/browser-modules.md` に登録済み（#500）。
 本書の対象は追跡提供元のみ。
 
+## 固定版アーティファクト候補（2026-12-31 外部確認、未取得・未登録）
+
+`latest` ではなく版固定 URL が存在し、複数の再配布記録が同一 SHA-256 を
+示している。ただし下記 SHA は**自前取得での実測ではなく再配布者の記録**であり、
+登録ゲートの「実物確認」はまだ満たしていない。
+
+| 候補 | 固定版 URL | 記録上の SHA-256 / サイズ |
+|---|---|---|
+| Hand Landmarker float16 v1 | `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task` | `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` / 7,819,105 bytes |
+| Pose Landmarker Lite float16 v1 | `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task` | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` / サイズ未実測 |
+
+- Pose 側は公式モデルカード（BlazePose GHUM 3D、
+  `https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf`）
+  が Lite/Full/Heavy を Apache License 2.0 と明記すると複数記録が引用している。
+  Hand 側は再配布表記が Apache-2.0（Copyright Google LLC）で一致するが、
+  公式モデルカード実物の確認は未了。どちらも NOTICE 実物は未確認。
+- Web ランタイム `@mediapipe/tasks-vision`（Apache-2.0）の WASM fileset も
+  モデルと同じく固定版を自前配布しなければ、CDN 取得が残って無通信にならない。
+  必要時読込は明示 ON の後だけにし、初期表示では取得しない。
+- 取得形を自前配布へ寄せても、推論中の外部通信（テレメトリ含む）は
+  実ブラウザ観測で示すまで「無通信」と書かない。
+
+## PSWB へ提示する座標 API（提案、接続は PSWB #885 側）
+
+追跡器の生出力をそのまま渡さず、アダプタが次の1サンプルへ正規化する。
+手21点も身体33点も同じ形にし、手を必須条件にしない（親 #907）。
+
+```text
+{
+  t_ms:       単調時計のサンプル時刻（鮮度判定は受け手のガード）
+  source:     "hand" | "pose" | "synthetic" | その他アダプタ名
+  points:     [{x, y, z?, visibility?}]  画像正規化座標 0..1、原点は左上
+  handedness: "left" | "right" | null   （手アダプタのみ）
+  confidence: 0..1 | null               （無い追跡器は null、推測で埋めない）
+  mirrored:   bool                      （鏡像表示前提の入力かどうか）
+}
+```
+
+- 鏡像の反転はアダプタ側で一度だけ行い、`mirrored` で明示する。
+  受け手（PSWB #886 の追跡点入力ガード）が信頼度不足・鮮度切れ・
+  飛び・喪失を判定し、未確定操作は取消して最後の確定状態を保つ。
+- 生映像・画像・ランドマーク列の保存/送信はこの API に含めない。
+  渡すのは上記サンプルだけで、履歴は受け手の既存操作履歴に寄せる。
+- 既存コード・依存・サンプル資産は二重登録しない。モデル/ランタイムの
+  固定資産登録は本書のゲートを満たした後に MAKIMONO 側で行い、
+  PSWB はアダプタとガードだけを持つ。
+
 ## 登録ゲート（すべて満たすまで登録しない）
 
 - [ ] 固定版アーティファクトを取得し、SHA・モデル単体ライセンス・NOTICE を実物で確認
+      （候補 URL と記録上の SHA は上表。実測と公式 NOTICE が残り）
 - [ ] 固定SHAで自前配布（必要時読込）し、取得後の推論で外部通信が無いことを実ブラウザで観測
 - [ ] CPU/メモリ・ブラウザ制約を実機/実ブラウザで計測（合成と実機を区別して記録）
-- [ ] PSWB へ渡す API/座標形式（正規化座標・信頼度・鮮度・鏡像の扱い）を提示し、
-      既存コード・依存・サンプル資産を二重登録しない
+- [x] PSWB へ渡す API/座標形式（正規化座標・信頼度・鮮度・鏡像の扱い）を提示し、
+      既存コード・依存・サンプル資産を二重登録しない（上記提案。接続・実測は PSWB #885）
 - [ ] カメラ明示ON/OFF・権限拒否・遅延許可・route/hidden/pagehide で全track停止を
       BrowserTestKit #519 の観測契約で確認
 
 ## 未検証
 
-実機・実ブラウザでの追跡精度/負荷、テレメトリ有無の実観測、モデル NOTICE 実物。
+実機・実ブラウザでの追跡精度/負荷、テレメトリ有無の実観測、モデル NOTICE 実物、
+上表 SHA の自前実測。
