@@ -51,8 +51,14 @@ blocks[3]:
                   steps[1]{id,title,command,run}:
                     budget,🧮 予算つき圧縮の比較,PYTHONPATH=. python3 -S -m makimonolib.budget_compression --help,true
       - label: 🎞 GIF デモ
-        blocks[1]{type,text,muted}:
-          text,🎞 動く様子はポートフォリオの実験室にあります。,true
+        blocks[2]:
+          - type: text
+            text: 🎞 動く様子は、ポートフォリオのこの画面で見られます。
+            muted: true
+          - type: links
+            items[2]{label,href}:
+              💬 横断チャット（/mcp でツールを呼ぶ）,"https://myon-bioinformatics.github.io/tools/#chat"
+              ⚛️ 分子ビューア（分子の立体を回す）,"https://myon-bioinformatics.github.io/tools/#molecule"
   - type: section
     title: 🔗 リンク
     blocks[1]:
