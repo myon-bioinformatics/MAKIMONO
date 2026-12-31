@@ -452,7 +452,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "qr", "kana-power-number", "crunch-glass", "kome-tts", "mame-tts",
+                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "qr", "kana-power-number", "kana-power-single", "crunch-glass", "kome-tts", "mame-tts",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -482,6 +482,28 @@ def test_adopted_receipt_contract(name, tmp_path):
             module["verify_original_blobs"](name, tmp_path, sources)
 
 
+def test_kana_single_preserves_only_the_independent_image_sdk(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    single = module["ADOPTED"]["kana-power-single"]
+    number = module["ADOPTED"]["kana-power-number"]
+    assert single["folder"] and single["output"] == "kana-power-single"
+    assert set(single["files"]) == set(single["git_blobs"])
+    assert len(single["files"]) == 15
+    paths = {path for path, _ in single["files"].values()}
+    assert {path for path in paths if path.endswith(".kpc")} == {
+        "models/packed/single/power_ascii.kpc",
+        "models/packed/single/fold5.kpc",
+        "models/packed/single/hi_5.kpc",
+    }
+    assert {"LICENSE.txt", "NOTICE.txt", "web/conv.wasm", "web/single.json",
+            "web/worker.js", "sdk/single.js"} <= paths
+    assert all(not path.startswith(("data/", "tests/", "benchmarks/")) for path in paths)
+    assert single["files"]["kana-power-single"][1] == "assets/kana-power-single/single.js"
+    assert single["notices"] == ("kana-power-single-notice",)
+    assert number["output"] == "kana-power-number.mjs" and number["exports"] == ("readLatin",)
+    assert set(number["files"]).isdisjoint(single["files"])
+
+
 @pytest.mark.parametrize("name,command,license_id", [
     ("mediabunny", "add-npm", "MPL-2.0"),
     ("jimp", "add-npm", "MIT"),
@@ -490,6 +512,7 @@ def test_adopted_receipt_contract(name, tmp_path):
     ("gifenc", "add", "MIT"),
     ("qoi", "add", "MIT"),
     ("kana-power-number", "add", "Apache-2.0"),
+    ("kana-power-single", "add", "Apache-2.0"),
     ("crunch-glass", "add", "MIT"),
     ("kome-tts", "add", "Apache-2.0"),
     ("mame-tts", "add", "Apache-2.0"),
