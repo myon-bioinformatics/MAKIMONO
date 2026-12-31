@@ -15,3 +15,10 @@ fixtures/pokeapi/pokeapi.spec.toon -text
 AGENTS.md -text
 vendor/Ironmate-LICENSE -text
 vendor/ironmate/** -text
+# Digest-pinned destinations outside the individually listed vendor files:
+vendor/** -text
+makimonolib/_llama_tokenizer.py -text
+makimonolib/_llama_tokenizer-LICENSE -text
+makimonolib/_cacherecycle.py -text
+makimonolib/_cacherecycle-LICENSE -text
+tests/fixtures/team_season.sql -text
