@@ -991,7 +991,7 @@ def test_real_browser_modules_qr(tmp_path, locked_browser_modules):
     adopt, out = tmp_path / "adopt", tmp_path / "output"
     module["prepare_adopted"]("qr", adopt, tool)
     receipt = module["build_adopted"]("qr", out, adopt, tool)
-    assert receipt["exports"] == ["qrMatrix", "readQR", "zlibSync", "unzlibSync"] and receipt["bundle"]["gzip_bytes"] < 32000
+    assert receipt["exports"] == ["qrMatrix", "readQR", "locateQR", "zlibSync", "unzlibSync"] and receipt["bundle"]["gzip_bytes"] < 32000
     notices = (out / "qr.LICENSE.txt").read_text(encoding="utf-8")
     assert all(name in notices for name in ("Kazuhiko Arase", "Paul Miller", "Arjun Barrett"))
     dictionary, raw = "名前と設定の辞書 settings adventure ".encode() * 9, "設定 adventure 🐉 settings".encode()
@@ -1000,7 +1000,7 @@ def test_real_browser_modules_qr(tmp_path, locked_browser_modules):
     print("seed", seed)
     script = """
 import assert from 'node:assert/strict';
-import {qrMatrix, readQR, zlibSync, unzlibSync} from './qr.mjs';
+import {qrMatrix, readQR, locateQR, zlibSync, unzlibSync} from './qr.mjs';
 let seed = %d; const random = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff;
 const digits = n => Array.from({length: n}, () => Math.floor(random() * 10)).join('');
 // the modules with 4 light ones around them, drawn at `scale` pixels a module and turned by quarter turns
@@ -1022,6 +1022,27 @@ const picture = draw(qrMatrix([[address, 'Byte'], [digits(900), 'Numeric']]), 3)
 picture.data.fill(255, 0, picture.data.length / 2);
 assert.equal(readQR(picture), null);
 assert.equal(readQR({data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64}), null);
+// A camera marker uses one ephemeral paired token; a saved draft or different marker must be refused.
+const marker = 'local-marker:0123456789abcdef0123456789abcdef';
+const other = 'local-marker:fedcba9876543210fedcba9876543210';
+for (const [w, h] of [[320, 240], [640, 480]]) {
+    for (const [fx, fy, turn] of [[.05, .05, 0], [.35, .05, 1], [.5, .45, 2]]) {
+        const image = draw(qrMatrix([[marker, 'Byte']]), w / 160, turn);
+        const x = Math.round(fx * w), y = Math.round(fy * h);
+        const data = new Uint8ClampedArray(w * h * 4).fill(255);
+        for (let i = 0; i < image.height; i++)
+            data.set(image.data.subarray(i * image.width * 4, (i + 1) * image.width * 4),
+                ((y + i) * w + x) * 4);
+        const frame = {data, width: w, height: h}, p = locateQR(frame, marker);
+        assert(p && Math.abs(p.x - (x + image.width / 2) / w) < .02 &&
+            Math.abs(p.y - (y + image.height / 2) / h) < .02);
+        assert.equal(locateQR(frame, other), null);
+        assert.equal(locateQR(frame, address), null);
+        assert.equal(readQR(frame), marker);
+    }
+}
+assert.equal(locateQR(picture, marker), null);
+assert.equal(locateQR({data: new Uint8ClampedArray(64 * 64 * 4).fill(255), width: 64, height: 64}, marker), null);
 const hex = text => Uint8Array.from(Buffer.from(text, 'hex')), dictionary = hex('%s'), raw = hex('%s');
 assert.deepEqual(unzlibSync(hex('%s'), {dictionary}), raw);
 process.stdout.write(Buffer.from(zlibSync(raw, {level: 9, dictionary})).toString('hex'));
