@@ -24,6 +24,22 @@ before handing the result to the existing calculator. No handwritten accuracy
 or real-device benchmark is claimed. BTK should compare input against an
 independent expected string, not treat the recognizer response as ground truth.
 
+## Japanese single-glyph reading (optional CPU/WASM)
+
+The separate `kana-power-single` folder adopts only the 15 inference-and-notice
+files from the same pinned [Kana Power Context single-character SDK](https://github.com/tsuyoshi-otake/kana-power-context/tree/68e701e70dee8042fdd3ac5bb34bc07bdd3331f5).
+The original image-only model is 886,795 bytes; the selected assets total
+955,092 bytes including LICENSE and NOTICE. The common asset-folder recipe
+keeps the upstream relative Worker, WebAssembly and model paths; the
+published `kana-power-single.LICENSE.txt` contains both notices. No fonts,
+reference images, datasets, context/A4 models or camera code are adopted.
+It uses local CPU/WebAssembly SIMD and receives one cropped Canvas/ImageData.
+Import `./kana-power-single/single.js` only on explicit Japanese recognition,
+then call `recognize(canvas, {mode: "single"})`. The existing numeric module
+remains independent. No automatic confirmation: candidate lists can include
+visually similar characters; a five-glyph synthetic local smoke test is not
+an accuracy benchmark or camera/air-writing validation.
+
 ## QR codes: make, read, and a preset dictionary (`qr`)
 
 `qr` bundles three small libraries into one `qr.mjs` (71 KB, 29 KB gzip):
