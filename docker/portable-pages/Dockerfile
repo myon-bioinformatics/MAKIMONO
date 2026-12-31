@@ -1,7 +1,7 @@
 # Build-time runtimes only. The final target contains static files, not a service.
 FROM ghcr.io/ggml-org/llama.cpp:server-b11669@sha256:8ffe0d28ff5261cc2f78ca1f67db1515bc2529b904a3c25f5b24f4cedfc3411d AS llama
 FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS node
-FROM python:3.15.1-slim-trixie@sha256:08275f764e022331c6d3e3ca55d8cce01fa4684b02111adf0445d71806fe7941 AS build
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS build
 # Ordinary signed Debian security update; no custom CA trust overrides.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates=20250419+deb13u1 libstdc++6=14.2.0-19 libatomic1=14.2.0-19 libgomp1=14.2.0-19 \
     && rm -rf /var/lib/apt/lists/*

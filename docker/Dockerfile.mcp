@@ -1,5 +1,5 @@
 # Shared Streamable HTTP MCP server. Compose service name: mcp-mock.
-FROM python:3.15.1-slim-trixie@sha256:08275f764e022331c6d3e3ca55d8cce01fa4684b02111adf0445d71806fe7941
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 # Ordinary signed Debian security update; no custom CA trust overrides.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates=20250419+deb13u1 \
     && rm -rf /var/lib/apt/lists/*

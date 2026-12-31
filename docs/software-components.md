@@ -17,7 +17,7 @@ portable runtime with Node **26+**.
   JSONL archive checks retain **3.12.16 / 3.13.18 / 3.14.11** on all three OSes.
   The standalone public resolver is checked with `python -S` in both supported Python test lanes; the former 3.9/3.10 jobs are retired.
 - This floating CI selection is distinct from the immutable image and dependency
-  inventory below. All six Python Dockerfiles retain **3.15.1 + digest**.
+  inventory below. All three Python Dockerfiles retain **3.15.3 + digest**.
   Upgrade those pins and run their corresponding checks together.
 - Re-running the same commit can now select a newer uv or Python 3.15 patch.
   Use each run's setup logs for the resolved versions. The
@@ -28,7 +28,7 @@ portable runtime with Node **26+**.
 
 ## Project-owned components
 
-- All six Python Dockerfiles: Python **3.15.1**, Debian trixie, immutable
+- All three Python Dockerfiles: Python **3.15.3**, Debian trixie, immutable
   multi-architecture digest. Portable builds copy Node **26.15.1** from a
   matching trixie image. Node 26 is stable Current; Node 24 is the LTS baseline.
 - Debian **ca-certificates 20250419+deb13u1**, plus portable Node libraries
@@ -113,7 +113,7 @@ edit or persistent data migration is part of this CI selection policy.
 
 ## Primary sources
 
-- [Python image tags/digest](https://hub.docker.com/v2/repositories/library/python/tags/3.15.1-slim-trixie)
+- [Python image tags/digest](https://hub.docker.com/v2/repositories/library/python/tags/3.15.3-slim-trixie)
 - [Node image tags/digest](https://hub.docker.com/v2/repositories/library/node/tags/26.15.1-trixie-slim)
 - [MongoDB image tags/digest](https://hub.docker.com/v2/repositories/library/mongo/tags/9.0.4)
 - [Open WebUI v0.12.3](https://github.com/open-webui/open-webui/releases/tag/v0.12.3)
