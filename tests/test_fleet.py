@@ -260,7 +260,7 @@ def test_main_ci_runs_the_wikipedia_mcp_deno_checks_once() -> None:
     for command in ("deno check deploy/wikipedia-mcp/main.ts",
                     "deno test --allow-env --allow-read deploy/wikipedia-mcp"):
         assert test.count(
-            "if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.15' && matrix.lane == '' }}\n"
+            "if: ${{ !cancelled() && steps.deno.outcome == 'success' && matrix.python-version == '3.12.16' && matrix.lane == '' }}\n"
             f"        run: {command}\n"
         ) == 1
     assert "chat-stub" not in workflow                                  # 🧹 the Deno chat stub retired with the stubs layer
