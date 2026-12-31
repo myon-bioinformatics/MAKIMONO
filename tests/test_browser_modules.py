@@ -1601,6 +1601,22 @@ def voice(tmp_path):
     return lambda name, *args: call_node(module, name, args)
 
 
+def test_speech_voice_catalogue_is_local_and_rejects_unknown_choices(voice):
+    from makimono import speech_voice_catalogue
+    rows = speech_voice_catalogue()
+    assert rows == voice("voiceCatalogue")
+    assert [row["id"] for row in rows] == ["mame:mio", "mame:yamato", "mame:heart", "mame:michael"]
+    assert [row["languages"] for row in rows] == [["ja", "en"], ["ja", "en"], ["en"], ["en"]]
+    assert all(row["speech"] and row["wav"] and not row["singing"] and not row["pitch"] for row in rows)
+    assert all(row["license_file"] == "mame-tts.LICENSE.txt" for row in rows)
+    rows[0]["languages"].clear()
+    assert speech_voice_catalogue()[0]["languages"] == ["ja", "en"]
+    for options in ({"engine": "remote"}, {"engine": "mame", "voice": "full"},
+                    {"engine": "kome", "voice": "yamato"}, {"speed": 0.1}, {"speed": True}):
+        # These choices refuse before even attempting to load the absent local engines.
+        assert "refused" in voice("speak", [[["あ", None]]], options)
+
+
 def test_a_pronunciation_as_english_sounds_and_as_katakana(voice):
     for ipa, sounds, kana in (
             ("ˈpaɪθən", "P AY1 TH AX0 N", "パイサン"), ("rɛd", "R EH1 D", "レッド"), ("riːd", "R IY1 D", "リード"), ("ðə", "DH AX0", "ザ"),
@@ -1658,16 +1674,31 @@ def test_speech_with_pronunciations(tmp_path, observe_module):
     # 🔊 The module a page imports: nothing is fetched until it speaks, and then a pronunciation opens mame-tts, not kome-tts.
     (output / "voice.mjs").write_text(voice_module(), encoding="utf-8")
     sentence = "今日は、{Python|/ˈpaɪθən/}を学ぶ。"
-    cases = observe_module(output, ("voice.mjs", *("mame-tts/" + name for name in receipt["files"])), entry_module({"./voice.mjs": ("speak",)}, """
+    from makimono import speech_voice_catalogue
+    voice_text = "The sample is ready."
+    catalogue = speech_voice_catalogue()
+    expected = {row["id"]: hashlib.sha256(speak(voice_text, voice=row["voice"])[0]).hexdigest() for row in catalogue}
+    assert len(set(expected.values())) == 4
+    cases = observe_module(output, ("voice.mjs", *("mame-tts/" + name for name in receipt["files"])), entry_module({"./voice.mjs": ("speak", "voiceCatalogue")}, """
 const fetched = () => performance.getEntriesByType('resource').filter(entry => entry.name.includes('-tts/')).length;
+const catalogue = voiceCatalogue(), copy = voiceCatalogue(); copy[0].languages.length = 0;
+const unknown = await speak(input.voiceRuns, {engine:'mame',voice:'invented'});
 const before = fetched(), spoken = await speak(input.runs), random = Math.random();
+const hashes = {};
+for (const row of catalogue) {
+  const result = await speak(input.voiceRuns, {engine:row.engine,voice:row.voice});
+  hashes[row.id] = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',result.wav)), b=>b.toString(16).padStart(2,'0')).join('');
+}
+const fresh = voiceCatalogue();
 let missing;
 try { await speak([[['あ', null]]]); } catch (error) { missing = true; }
-window.receipt = {before, bytes: spoken.wav.length, noise: Math.random() !== random, missing, refused: (await speak([[['a', '/ʘ/']]])).refused};
-""", data={"runs": _runs(sentence)}), "<main>voice</main>", secure=True, absent="kome-tts")
+window.receipt = {before, bytes: spoken.wav.length, noise: Math.random() !== random, missing, refused: (await speak([[['a', '/ʘ/']]])).refused,
+  hashes, fresh, unknown:unknown.refused};
+""", data={"runs": _runs(sentence), "voiceRuns": _runs(voice_text)}), "<main>voice</main>", secure=True, absent="kome-tts")
     assert len(cases) == 4
     for case in cases:
         assert case["before"] == 0 and case["bytes"] == len(speak(sentence)[0]) and case["noise"] and case["missing"] and "ʘ" in case["refused"]
+        assert case["fresh"] == catalogue and case["hashes"] == expected and "unknown voice" in case["unknown"]
 
 
 def test_japanese_speech(tmp_path, observe_module):

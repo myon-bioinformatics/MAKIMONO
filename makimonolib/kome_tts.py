@@ -13,7 +13,23 @@ import base64, json, math, tempfile
 from pathlib import Path
 
 VOICES = {"min": "voice-16kb.lzma", "30k": "voice-30kb.lzma", "full": "voice.lzma"}    # kome-min.tts, kome-30k.tts, kome.tts
-MAME_VOICES = ("mio", "yamato", "heart", "michael")
+# The existing model ABI uses these ids. Kome's three files are size choices for Mio, not three speakers.
+_MAME_VOICE_LANGUAGES = {"mio": ("ja", "en"), "yamato": ("ja", "en"), "heart": ("en",), "michael": ("en",)}
+MAME_VOICES = tuple(_MAME_VOICE_LANGUAGES)
+
+
+def speech_voice_catalogue() -> list[dict]:
+    """Metadata of the adopted WAV-producing voices, without loading models.
+
+    Languages describe the voices' training scope, not a promise of pronunciation quality.
+    Read-aloud synthesis is not phoneme/score-driven singing or a transposition control.
+    See the existing recipe notices and docs/browser-modules.md for usage conditions.
+    """
+    return [dict(id=f"mame:{voice}", engine="mame", voice=voice, label=voice.title(),
+                 languages=list(languages), speech=True, wav=True, singing=False, pitch=False,
+                 license_file="mame-tts.LICENSE.txt")
+            for voice, languages in _MAME_VOICE_LANGUAGES.items()]
+
 
 _VOICE = r"""
 // 🔤 International Phonetic Alphabet → the English sounds mame-tts has (CMUdict's names; a sound of another language becomes a near one).
@@ -185,6 +201,10 @@ async function mame(paragraphs, {voice: name, speed}) {
  *  with a pronunciation is mame-tts's, any other kome-tts's (the same voice). skip: leave out a sentence that cannot be read. */
 export async function speak(paragraphs, {engine, voice, speed = 1, reading = null, skip = false} = {}) {
     engine ??= paragraphs.flat().some(([, reading]) => pronounced(reading)) ? 'mame' : 'kome';
+    if (!['kome', 'mame'].includes(engine)) return {refused: 'unknown speech engine'};
+    const choices = engine === 'mame' ? CATALOGUE.map(row => row.voice) : Object.keys(VOICES);
+    if (voice != null && !choices.includes(voice)) return {refused: 'unknown voice for speech engine'};
+    if (!Number.isFinite(speed) || speed < .25 || speed > 4) return {refused: 'speed must be from 0.25 to 4'};
     let made;
     try { made = paragraphs.map(runs => pieces(runs, engine === 'mame')).filter(paragraph => paragraph.length); }
     catch (error) { return {refused: error.message}; }
@@ -207,7 +227,9 @@ def voice_module(kome="./kome-tts/", mame="./mame-tts/") -> str:
     mame-tts, any other kome-tts."""
     if any(not isinstance(folder, str) or not folder.endswith("/") for folder in (kome, mame)):
         raise ValueError("kome and mame are the addresses of the delivered folders, ending in /")
-    return "".join(f"const {name} = {json.dumps(value)};\n" for name, value in (("KOME", kome), ("MAME", mame), ("VOICES", VOICES))) + _VOICE.lstrip()
+    return "".join(f"const {name} = {json.dumps(value)};\n" for name, value in (
+        ("KOME", kome), ("MAME", mame), ("VOICES", VOICES), ("CATALOGUE", speech_voice_catalogue()),
+    )) + "export const voiceCatalogue = () => CATALOGUE.map(row => ({...row, languages: [...row.languages]}));\n" + _VOICE.lstrip()
 
 
 def _runs(text):
