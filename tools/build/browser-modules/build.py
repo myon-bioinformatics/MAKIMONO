@@ -208,7 +208,7 @@ ADOPTED = {
                       "qr-zlib": "82af0fdb655f00655d2da3354c4533744edcde6e",
                       "qr-zlib-license": "bd36874f34b9ae537f2bbc383fdf6e320dfafe98"},
         "notices": ("qr-reader-license", "qr-zlib-license"),
-        "output": "qr.mjs", "exports": ("qrMatrix", "readQR", "zlibSync", "unzlibSync"),
+        "output": "qr.mjs", "exports": ("qrMatrix", "readQR", "locateQR", "zlibSync", "unzlibSync"),
         "entry": """
 import {qrcode} from './assets/qr/qrcode.mjs';
 import {decodeQR} from './assets/qr/reader/decode.js';
@@ -228,6 +228,21 @@ export function qrMatrix(segments) {
 /** The text of the QR code in an ImageData (a camera frame, a photo); null when none is read. */
 export function readQR({data, width, height}) {
     try { return decodeQR({data, width, height}); } catch { return null; }
+}
+/** One explicitly paired local marker, not an arbitrary data QR. Only its normalized center leaves this reader. */
+export function locateQR({data, width, height}, expected) {
+    if (typeof expected !== 'string' || !/^local-marker:[0-9a-f]{32}$/.test(expected)) return null;
+    try {
+        let points;
+        const decoded = decodeQR({data, width, height}, {
+            pointsOnDetect: (p, value) => { if (value === expected) points = p.bounds; },
+        });
+        if (decoded !== expected || !Array.isArray(points) || points.length !== 4 ||
+            !points.every(p => Number.isFinite(p.x) && Number.isFinite(p.y) &&
+                p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height)) return null;
+        return {x: points.reduce((n, p) => n + p.x, 0) / (4 * width),
+                y: points.reduce((n, p) => n + p.y, 0) / (4 * height)};
+    } catch { return null; }
 }
 """,
     },

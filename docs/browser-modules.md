@@ -52,6 +52,10 @@ an accuracy benchmark or camera/air-writing validation.
   them is DRAgoWing's (`qr_svg`, and `QR_SVG_JS` for a page). Segments mix modes in one
   code, so an address can be followed by digits, which take 10 bits for three. Level L.
 - `readQR(imageData)` → the text, or `null`. The caller owns the camera, the photo and the consent; nothing is sent.
+- `locateQR(imageData, expected)` → normalized center `{x,y}` or `null`, only for a successfully decoded exact paired
+  token `local-marker:<32 lowercase hex digits>`. A caller generates the token anew for its explicitly enabled
+  local tracking session; no decoded text, image or arbitrary QR is returned as tracking data. This is a marker
+  position, not hand/face recognition; the caller owns camera lifetimes and loss/cancel handling.
 - `zlibSync(bytes, {dictionary})` / `unzlibSync(bytes, {dictionary})`: the same stream as Python's `zlib.compressobj(zdict=…)`.
 
 Compared on simulated camera frames (1280×960, tilt, blur, noise; 27 random frames a version): the reader read 21 to 26 of 27 up to
