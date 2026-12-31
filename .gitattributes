@@ -15,7 +15,8 @@ fixtures/pokeapi/pokeapi.spec.toon -text
 AGENTS.md -text
 vendor/Ironmate-LICENSE -text
 vendor/ironmate/** -text
-# Digest-pinned destinations outside the individually listed vendor files:
+# Digest-pinned destinations outside the individually listed vendor files.
+# vendor/** also covers future vendored files before they are listed singly:
 vendor/** -text
 makimonolib/_llama_tokenizer.py -text
 makimonolib/_llama_tokenizer-LICENSE -text
