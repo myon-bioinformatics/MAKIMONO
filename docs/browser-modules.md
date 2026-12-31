@@ -1350,6 +1350,12 @@ from makimono import voice_module
 Path("site/voice.mjs").write_text(voice_module(kome="./kome-tts/", mame="./mame-tts/"), encoding="utf-8")
 ```
 
+For a selector, `makimono.speech_voice_catalogue()` and the generated module's `voiceCatalogue()` expose the same four stable
+`mame:<voice>` ids, engine options, language scope, WAV capability and notice filename without loading an engine. Mio is listed
+once: Kome's compressed `min`/`30k`/`full` variants are the same speaker, not other voices. Heart and Michael are trained in English only;
+a selector should not promise their Japanese reading quality. These voices are speech/WAV, not score-driven singing or pitch control.
+`voiceCatalogue()` returns an independent copy. Unknown engine, voice, or out-of-range speed is refused before fetching any model.
+
 A page can also import `./kome-tts/index.js` itself (`load`, `wav`); the lane requires Chromium's WAV to equal Node's byte for byte.
 One call starts one Node process: on a 4-core 2.6 GHz x86-64 Linux container with Node 26.15.1, 2.7 s of speech took 0.27 s and
 127 s took 2.9 s (median of 7 calls). Emoji are skipped, `①②③` is read as 123, and names and homographs can be misread; upstream
