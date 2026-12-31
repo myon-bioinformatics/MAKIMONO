@@ -13,8 +13,8 @@ portable runtime with Node **26+**.
   **Python 3.15** through `UV_PYTHON`, paired with Node **26.15.1**. The actual
   patch follows uv's interpreter selection, including available interpreters and
   its download catalog; this is not a guarantee of the newest upstream patch.
-- Exact compatibility lanes are **Python 3.12.15 / Node 26.15.1** (minimum) and **Python 3.15 / Node 26.15.1** (latest);
-  JSONL archive checks retain **3.12.15 / 3.13.17 / 3.14.9** on all three OSes.
+- Exact compatibility lanes are **Python 3.12.16 / Node 26.15.1** (minimum) and **Python 3.15 / Node 26.15.1** (latest);
+  JSONL archive checks retain **3.12.16 / 3.13.18 / 3.14.11** on all three OSes.
   The standalone public resolver is checked with `python -S` in both supported Python test lanes; the former 3.9/3.10 jobs are retired.
 - This floating CI selection is distinct from the immutable image and dependency
   inventory below. All six Python Dockerfiles retain **3.15.1 + digest**.
