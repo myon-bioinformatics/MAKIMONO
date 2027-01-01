@@ -4,13 +4,13 @@
 端末内で得た座標・信頼度・鮮度だけを PSWB の共通操作へ渡すこと。
 本書は調査記録であり、**どの提供元もまだ登録・採用していない**。
 
-## 候補の現状（2026-12-31 調査時点）
+## 候補の現状（2027-01-01 調査時点）
 
 | 候補 | 座標形式 | ライセンス | 通信 | 状態 |
 |---|---|---|---|---|
-| MediaPipe Hand Landmarker | 手21点ランドマーク、端末内推論（公式ドキュメント確認） | コード/モデルとも Apache-2.0 とされるが、モデルファイル単体のライセンス文・NOTICE の所在は公式ページで未確認 | CDN/Google Storage 取得形は取得先へ IP 等が見えるため無通信とは言えない | 未登録。固定版アーティファクト（`.task`）と NOTICE の実物確認が先 |
+| MediaPipe Hand Landmarker | 手21点ランドマーク、端末内推論（公式ドキュメント確認） | 公式ガイド案内のモデルカードに Apache-2.0 表記。ただし `.task` バンドル内に LICENSE/NOTICE は無く（2027-01-01 実測）、公式 NOTICE の所在は未確定 | 入力は端末内処理でも、既定 CDN 取得と計測情報送信が別条件のため無通信とは言えない | 未登録。公式固定版の SHA は実測済み。NOTICE 所在・無通信観測・実機計測が先 |
 | MediaPipe Pose Landmarker | 身体ランドマーク、端末内推論 | 同上 | 同上 | 未登録。同上 |
-| 合成座標アダプタ（既存） | 正規化座標・信頼度・鮮度を直接注入 | 自前 | なし | PSWB #886 の追跡点入力ガードで接続済み。実追跡の代替ではない |
+| 合成座標アダプタ（既存） | 正規化座標・信頼度・鮮度を直接注入 | 自前 | なし | マージ済み PSWB #886 の追跡点入力ガードで接続済み。実追跡の代替ではない |
 
 既存 `tools/build/browser-modules/vtuber-sources.toon` はカメラ/顔追跡を
 明示的に除外している。追跡登録はその方針と分けて判断し、無条件採用しない。
@@ -41,8 +41,10 @@
 - Pose 側は公式モデルカード（BlazePose GHUM 3D、
   `https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf`）
   が Lite/Full/Heavy を Apache License 2.0 と明記すると複数記録が引用している。
-  Hand 側は再配布表記が Apache-2.0（Copyright Google LLC）で一致するが、
-  公式モデルカード実物の確認は未了。どちらも NOTICE 実物は未確認。
+  Hand 側も公式ガイド案内のモデルカードに Apache-2.0 表記がある（下記）。
+  ただしカード確認はアーティファクト実物の照合ではなく、両 `.task` とも
+  バンドル内に LICENSE/NOTICE が無いことを実測済みで、公式 NOTICE の
+  所在確定はどちらも未了。
 - Web ランタイム `@mediapipe/tasks-vision`（Apache-2.0）の WASM fileset も
   モデルと同じく固定版を自前配布しなければ、CDN 取得が残って無通信にならない。
   必要時読込は明示 ON の後だけにし、初期表示では取得しない。
@@ -59,14 +61,24 @@
   特定の Web 固定版が無通信で動作できるかは未検証であり、通常の API 利用を
   そのまま無通信要件に適合すると扱わない。
 - [Web 公式セットアップ](https://developers.google.com/edge/mediapipe/solutions/setup_web)
-  （2026-12-18 更新）では、明示的な `WasmFileset` を渡さない場合、
-  モデルがローカルにあっても既定で Google の CDN（`www.gstatic.com`）
-  から対応版 WASM を取得し、オリジン間共有ストレージも有効になる。
-  検討時は JS/WASM の版を一致させ、モデルを含む各資産の正規固定版を照合し、ローカルの
-  `FilesetResolver.forVisionTasks(basePath)` と共有ストレージ無効を前提とする。
-  `modelAssetSha256` は共有ストレージ対応時だけ検証されるため、独立した
-  原本 SHA 照合を省略しない。登録前に初期・明示 ON・推論・停止・再開を通して
-  外部要求の有無を確認し、テレメトリが残る構成は採用しない。
+  （2026-12-18 更新）のオリジン間共有ストレージ（Cross-Origin Storage）は
+  WASM 側とモデル側で既定が異なる。自動で `"*"` になるのは WASM 側だけ:
+  明示的な `WasmFileset` を渡さない場合（`FilesetResolver.forVisionTasks()`
+  の `basePath` 省略を含む）、モデルがローカルにあっても既定で Google の
+  CDN（`www.gstatic.com`）から対応版 WASM を取得し、WASM の
+  `crossOriginStorage` が自動で `"*"` になる。明示 `basePath` の
+  `FilesetResolver.forVisionTasks(basePath)` や手組み `WasmFileset` は
+  既定オフ。モデル側は自動有効化されず、
+  `baseOptions.crossOriginStorage` を明示した場合だけ有効になる
+  （未設定・`false` は無効、`modelAssetPath` と `modelAssetSha256` が必須、
+  `modelAssetBuffer` とは併用不可）。`modelAssetSha256` の検証範囲も
+  そのモデル側共有ストレージ使用時だけであり、共有ストレージを使わない
+  構成では照合されないため、独立した原本 SHA 照合を省略しない。
+  検討時は JS/WASM の版を一致させ、モデルを含む各資産の正規固定版を照合し、
+  ローカルの `FilesetResolver.forVisionTasks(basePath)` と、WASM・モデル
+  双方の共有ストレージ無効（明示しない）を前提とする。登録前に初期・
+  明示 ON・推論・停止・再開を通して外部要求の有無を確認し、
+  テレメトリが残る構成は採用しない。
 - 同セットアップの Web 対象は WebAssembly 対応の Chrome、Edge、Safari、Firefox。
   CPU delegate も記載されているが、これだけでは各端末の実動作を証明しない。
   [Hand の公式比較値](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web)
@@ -80,7 +92,7 @@
   個々のモデル・WASM の NOTICE と利用条件の確定は引き続き必要。
   ランタイムは取得/実行しておらず、モデルも実行していない（照合のみ）。
 
-## PSWB へ提示する座標 API（提案、接続は PSWB #885 側）
+## PSWB へ提示する座標 API（合成接続は PSWB #886 でマージ済み、実追跡アダプタは PSWB #885）
 
 追跡器の生出力をそのまま渡さず、アダプタが次の1サンプルへ正規化する。
 手21点も身体33点も同じ形にし、手を必須条件にしない（親 #907）。
@@ -97,8 +109,10 @@
 ```
 
 - 鏡像の反転はアダプタ側で一度だけ行い、`mirrored` で明示する。
-  受け手（PSWB #886 の追跡点入力ガード）が信頼度不足・鮮度切れ・
+  受け手は PSWB 正本 `camera-session.js`（`cameraSession`）と
+  `hand.js` の `trackedHand`（#886 マージ済み）で、信頼度不足・鮮度切れ・
   飛び・喪失を判定し、未確定操作は取消して最後の確定状態を保つ。
+  実追跡アダプタ接続と実測は PSWB #885（open）に残る。
 - 生映像・画像・ランドマーク列の保存/送信はこの API に含めない。
   渡すのは上記サンプルだけで、履歴は受け手の既存操作履歴に寄せる。
 - 既存コード・依存・サンプル資産は二重登録しない。モデル/ランタイムの
@@ -110,12 +124,18 @@
 - [ ] 固定版アーティファクトを取得し、SHA・モデル単体ライセンス・NOTICE を実物で確認
       （2027-01-01 公式実物で SHA・サイズ一致を実測。バンドル内に LICENSE/NOTICE
       無しを確認。公式 NOTICE の所在確定が残るため未達のまま）
-- [ ] 固定SHAで自前配布（必要時読込）し、取得後の推論で外部通信が無いことを実ブラウザで観測
+- [ ] 固定SHAで自前配布（必要時読込）し、取得後の推論で外部通信が無いことを実ブラウザで観測。
+      計測情報送信を止められない構成は、必要な同意と利用条件を満たす場合でも
+      「無通信」として登録しない
 - [ ] CPU/メモリ・ブラウザ制約を実機/実ブラウザで計測（合成と実機を区別して記録）
 - [x] PSWB へ渡す API/座標形式（正規化座標・信頼度・鮮度・鏡像の扱い）を提示し、
-      既存コード・依存・サンプル資産を二重登録しない（上記提案。接続・実測は PSWB #885）
+      既存コード・依存・サンプル資産を二重登録しない
+      （合成接続は #886 マージ済み。実追跡アダプタ接続・実測は PSWB #885）
 - [ ] カメラ明示ON/OFF・権限拒否・遅延許可・route/hidden/pagehide で全track停止を
-      BrowserTestKit #519 の観測契約で確認
+      BrowserTestKit の正規観測契約 `btklib/media_lifecycle.py`
+      （`check_media_lifecycle`、#519 で整備・完了）で確認。
+      合成トレースの合格は実カメラ・実機・無通信の証拠ではないため、
+      実ブラウザ／実機での採取と外部要求観測が別途必要
 
 ## 未検証
 
