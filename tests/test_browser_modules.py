@@ -1,5 +1,5 @@
 """Test the actual optional ESM build in one existing CI lane, not the default runtime."""
-import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile, wave, zipfile, zlib
+import base64, hashlib, io, json, math, os, random, re, runpy, shutil, sys, tempfile, wave, zipfile, zlib
 from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path
@@ -524,7 +524,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "qr", "kana-power-number", "kana-power-single", "crunch-glass", "kome-tts", "mame-tts",
+                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "qr", "kana-power-number", "kana-power-single", "crunch-glass", "kome-tts", "mame-tts", "hand-landmarker",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -552,6 +552,85 @@ def test_adopted_receipt_contract(name, tmp_path):
             path.write_bytes(b"changed")
         with pytest.raises(ValueError, match="original Git blob mismatch"):
             module["verify_original_blobs"](name, tmp_path, sources)
+
+
+def test_hand_landmarker_pins_its_weights_and_sends_no_metrics(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    provider = module["ADOPTED"]["hand-landmarker"]
+    assert set(provider["files"]) == set(provider["git_blobs"]) and provider["origin"]["version"] == "0.10.35"
+    (url, size, sha256), = provider["models"].values()
+    assert url.startswith("https://storage.googleapis.com/mediapipe-models/") and "/latest/" not in url and len(sha256) == 64
+    # a changed weight file never reaches the folder
+    root = tmp_path / "adopt"
+    rows = []
+    for key, (path, destination) in provider["files"].items():
+        file = root / destination
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(key.encode())
+        rows.append({"name": key, **module["file_origin"](provider, key), "path": path, "destination": destination})
+    (root / "js.lock.json").write_text(json.dumps({"schema": "js-adopt/1", "files": rows}), encoding="utf-8")
+    (root / "assets/hand-landmarker/hand_landmarker.task").write_bytes(b"other weights")
+    from unittest.mock import patch
+    build = module["build_adopted"]
+    with patch.object(build.__globals__["_cli"], "run_command"), patch.dict(build.__globals__, verify_original_blobs=lambda *_: None):
+        with pytest.raises(ValueError, match="model differs from its pin"):
+            build("hand-landmarker", tmp_path / "out", root, tmp_path / "adopt.py")
+    assert not (tmp_path / "out/hand-landmarker/hand_landmarker.task").exists()
+
+
+# ✋ The provider's own test pictures (one raised thumb, one raised index finger), pinned by the hashes its repository declares. Test input only.
+HANDS = {"thumb_up.jpg": "5d673c081ab13b8a1812269ff57047066f9c33c07db5f4178089e8cb3fdc0291",
+         "pointing_up.jpg": "ecf8ca2611d08fa25948a4fc10710af9120e88243a54da6356bacea17ff3e36e"}
+
+
+def test_hand_landmarker_browser(tmp_path, observe_module, locked_browser_modules):
+    """✋ The detector runs in Chromium from the delivered folder alone: every other address is refused and would fail the test. It finds the raised finger of each
+    picture, and no hand where there is none."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real npm asset lane not requested")
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    output, adopt = tmp_path / "site", tmp_path / "adopt"
+    builder["prepare_adopted"]("hand-landmarker", adopt, tool)
+    built = builder["build_adopted"]("hand-landmarker", output, adopt, tool)
+    bundle = (output / "hand-landmarker/vision_bundle.mjs").read_text(encoding="utf-8")
+    assert not re.search(r"https?://|sendBeacon|setInterval", bundle)   # no address of its own, and nothing on a timer
+    for name, sha256 in HANDS.items():
+        prepare_model_file(f"https://storage.googleapis.com/mediapipe-assets/{name}", output / name, sha256=sha256)
+    source = entry_module({"./hand-landmarker/vision_bundle.mjs": ("HandLandmarker",)}, """
+const at = name => new URL("./hand-landmarker/" + name, location.href).href;
+const picture = async name => createImageBitmap(await (await fetch("./" + name)).blob());
+try {
+    const begun = performance.now();
+    const found = await HandLandmarker.createFromOptions({wasmLoaderPath: at("vision_wasm_internal.js"), wasmBinaryPath: at("vision_wasm_internal.wasm")},
+        {baseOptions: {modelAssetPath: at("hand_landmarker.task"), delegate: "CPU"}, runningMode: "VIDEO", numHands: 2});
+    const ready = performance.now() - begun, hands = {}, took = [];
+    let time = 0;
+    for (const name of input.pictures) {
+        const image = await picture(name);
+        for (let n = 0; n < 5; n++) { const from = performance.now(); hands[name] = found.detectForVideo(image, time += 33); took.push(performance.now() - from); }
+        for (let n = 0; n < 5; n++) found.detectForVideo(new ImageData(320, 320), time += 33);
+    }
+    const nothing = found.detectForVideo(new ImageData(320, 320), time += 33).landmarks.length;
+    found.close();
+    window.receipt = {nothing, ready_ms: Math.round(ready), detect_ms: Math.round(took.sort((a, b) => a - b)[took.length >> 1]), isolated: crossOriginIsolated,
+        hands: Object.fromEntries(Object.entries(hands).map(([name, {landmarks, handedness}]) => [name, {count: landmarks.length, sure: handedness[0]?.[0].score, points: landmarks[0]?.map(({x, y}) => [x, y])}]))};
+} catch (error) { window.receipt = {error: String(error?.message ?? error)}; }
+""", data={"pictures": list(HANDS)})
+    cases = observe_module(output, (*HANDS, *("hand-landmarker/" + name for name in built["files"])), source, "<main>hand</main>", software_gl=True)
+    for row in cases:
+        assert "error" not in row, row
+        assert row["nothing"] == 0
+        for name, tip in (("thumb_up.jpg", 4), ("pointing_up.jpg", 8)):
+            hand = row["hands"][name]
+            assert hand["count"] == 1 and len(hand["points"]) == 21 and hand["sure"] > .7
+            assert min(range(21), key=lambda n: hand["points"][n][1]) == tip   # the finger that is up is the highest point
+            assert all(0 <= value <= 1 for point in hand["points"] for value in point)
+    evidence = ROOT / "test-results/browser-modules/hand-landmarker"
+    evidence.mkdir(parents=True, exist_ok=True)
+    (evidence / "browser.json").write_text(json.dumps({
+        "schema": "makimono-hand-landmarker-browser/1", "external_requests": 0, "files": built["files"],
+        "cases": [{key: row[key] for key in ("theme", "width", "ready_ms", "detect_ms")} for row in cases]}, indent=2) + "\n", encoding="utf-8")
 
 
 def test_kana_single_preserves_only_the_independent_image_sdk(tmp_path):
@@ -588,6 +667,7 @@ def test_kana_single_preserves_only_the_independent_image_sdk(tmp_path):
     ("crunch-glass", "add", "MIT"),
     ("kome-tts", "add", "Apache-2.0"),
     ("mame-tts", "add", "Apache-2.0"),
+    ("hand-landmarker", "add-npm", "Apache-2.0"),
     ("threadfit-patterns", "add", "MIT"),
     ("threadfit-cut", "add", "MIT"),
     ("humanoit-mesh", "add", "MIT"),
@@ -626,8 +706,12 @@ def test_prepare_adopted_uses_declared_paths_and_canonical_provider(name, comman
     provider = module["ADOPTED"][name]
     root = tmp_path / "moved 日本語"
     tool = tmp_path / "adopt.py"
-    with patch.object(prepare.__globals__["_cli"], "run_command") as run:
+    weights = []
+    with patch.object(prepare.__globals__["_cli"], "run_command") as run, \
+         patch.dict(prepare.__globals__, _prepare_model=lambda: lambda url, dest, **pin: weights.append((url, dest, pin))):
         prepare(name, root, tool)
+    assert weights == [(url, root.resolve() / "assets" / name / kept, {"sha256": sha256, "size": size})
+                       for kept, (url, size, sha256) in provider.get("models", {}).items()]
     assert run.call_count == len(provider["files"])
     for call, (key, (source, destination)) in zip(run.call_args_list, provider["files"].items(), strict=True):
         target = Path(destination)

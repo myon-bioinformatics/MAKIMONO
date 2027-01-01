@@ -181,6 +181,26 @@ ADOPTED = {
         "notices": ("kana-power-single-notice",),
         "output": "kana-power-single", "folder": True,
     },
+    # ✋ 21 points of a hand, found on the device. This release on purpose: from some later one on (1.5.0 is the first read that does) the bundle posts usage
+    # metrics to Google every minute, and nothing in its options turns that off. 0.10.35 asks only for the paths it is given (docs/ar-tracking-providers.md).
+    "hand-landmarker": {
+        "origin": {"source": "npm", "package": "@mediapipe/tasks-vision", "version": "0.10.35", "license": "Apache-2.0",
+                   "tarball_integrity": "sha512-HOvadwVRE6JC+45nyYhmnywnr5h/J8KZvOeUNVOG9q/0875pZgItznFB9bRTvLc264YSJqiZ1NsIpCStJw/egg=="},
+        "origins": {"hand-landmarker-license": {"source": None, "repository": "google-ai-edge/mediapipe", "license": "Apache-2.0",
+                                                "ref": "f8ef212d5c962c0e853db7e59d217056b187084b"}},
+        "files": {"hand-landmarker": ("vision_bundle.mjs", "assets/hand-landmarker/vision_bundle.mjs"),
+                  "hand-landmarker-loader": ("wasm/vision_wasm_internal.js", "assets/hand-landmarker/vision_wasm_internal.js"),
+                  "hand-landmarker-wasm": ("wasm/vision_wasm_internal.wasm", "assets/hand-landmarker/vision_wasm_internal.wasm"),
+                  "hand-landmarker-license": ("LICENSE", "assets/hand-landmarker/LICENSE")},
+        "git_blobs": {"hand-landmarker": "f2aa30d27d064478102154e46cbf7f31ebfc8859",
+                      "hand-landmarker-loader": "164a2410225ffc8479fe3d57bf8ab04ff5af4827",
+                      "hand-landmarker-wasm": "7ca3e0582b3bf153fbdbb46ea63d683a1537814a",
+                      "hand-landmarker-license": "0e03e3911e0ac02c72ed527b34efe250f0fb9bef"},
+        # The weights have no npm or Git home: Google's own versioned address (not "latest"), by size and SHA-256. Apache-2.0 by its model card.
+        "models": {"hand_landmarker.task": ("https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                                            7819105, "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1")},
+        "output": "hand-landmarker", "folder": True,
+    },
     # 🔳 A QR code written and read in the page: qrcode-generator (it mixes digit and byte segments in one code), qr's reader
     # (a camera frame or a photo; tilt and blur) and fflate's zlib, which takes a preset dictionary (CompressionStream does not).
     "qr": {
@@ -1611,7 +1631,7 @@ def oss(*names):
               "exceljs": "exceljs/exceljs", "mermaid": "mermaid-js/mermaid", "3dmol": "3dmol/3Dmol.js",
               "fflate": "101arrowz/fflate", "qrcode-generator": "kazuhikoarase/qrcode-generator", "qr": "paulmillr/qr", "wavesurfer.js": "katspaugh/wavesurfer.js", "temml": "ronkok/Temml",
               "@uwdata/flechette": "uwdata/flechette", "numpy-ts": "dupontcyborg/numpy-ts",
-              "@huggingface/transformers": "huggingface/transformers.js", "onnxruntime-web": "microsoft/onnxruntime",
+              "@mediapipe/tasks-vision": "google-ai-edge/mediapipe", "@huggingface/transformers": "huggingface/transformers.js", "onnxruntime-web": "microsoft/onnxruntime",
               "@duckdb/duckdb-wasm": "duckdb/duckdb-wasm",
               "@dimforge/rapier3d-compat": "dimforge/rapier", **dict.fromkeys(
                   ("@recast-navigation/core", "@recast-navigation/generators", "@recast-navigation/wasm"),
@@ -1708,6 +1728,17 @@ def prepare_adopted(name, root, adopt_tool):
             else:
                 print("error: JS adoption subprocess failed without a recognized download diagnostic", file=sys.stderr)
             raise
+    for kept, (url, size, sha256) in provider.get("models", {}).items():    # 🧠 weights a folder serves beside its engine
+        _prepare_model()(url, root / "assets" / name / kept, sha256=sha256, size=size)
+
+
+def _prepare_model():
+    sys.path.insert(0, str(ROOT))
+    try:
+        from makimonolib.model_prepare import prepare_model_file
+    finally:
+        sys.path.remove(str(ROOT))
+    return prepare_model_file
 
 
 def adopted_sources(name, lock):
@@ -1954,6 +1985,12 @@ def build_adopted(name, out, adopt_root, adopt_tool):
                 (folder / kept).parent.mkdir(parents=True, exist_ok=True)
                 (folder / kept).write_bytes(data)
                 files[kept.as_posix()] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        for kept, (url, size, sha256) in provider.get("models", {}).items():
+            data = (adopt_root / "assets" / name / kept).read_bytes()
+            if (len(data), hashlib.sha256(data).hexdigest()) != (size, sha256):
+                raise ValueError(f"{name} model differs from its pin: {kept}")
+            (folder / kept).write_bytes(data)
+            files[kept] = {"bytes": size, "sha256": sha256, "url": url}
         return _write_report(out / f"{name}.build.json", {
             "schema": f"makimono-{name}-build/1", "folder": provider["output"], "files": files,
             "sources": sources, "git_blobs": provider["git_blobs"]})

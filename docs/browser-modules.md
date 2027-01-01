@@ -40,6 +40,17 @@ remains independent. No automatic confirmation: candidate lists can include
 visually similar characters; a five-glyph synthetic local smoke test is not
 an accuracy benchmark or camera/air-writing validation.
 
+## Hand points on the device (`hand-landmarker`)
+
+The `hand-landmarker` folder (19 MB) is [MediaPipe Tasks Vision 0.10.35](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.35)
+(Apache-2.0) with its WebAssembly and Google's versioned Hand Landmarker weights, each pinned by hash. It turns one picture
+into 21 points per hand and a confidence. Load it only after an explicit press, hand it the two WebAssembly addresses and the
+weights from this folder, and pass the points on through PySaiyanWeBoo's `trackedHand`; keep no frame.
+
+The release is held back on purpose. 1.5.0 posts usage metrics to `odml.pa.googleapis.com` every minute and its options cannot
+turn that off; the 0.10.35 bundle holds no address of its own. `test_hand_landmarker_browser` runs it with every other address
+refused. Moving the pin means reading the new bundle for such a request first.
+
 ## QR codes: make, read, and a preset dictionary (`qr`)
 
 `qr` bundles three small libraries into one `qr.mjs` (71 KB, 29 KB gzip):
