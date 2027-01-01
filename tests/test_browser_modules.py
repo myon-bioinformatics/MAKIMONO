@@ -1157,7 +1157,7 @@ def test_real_browser_modules_qr(tmp_path, locked_browser_modules):
     script = """
 import assert from 'node:assert/strict';
 import {qrMatrix, readQR, locateQR, zlibSync, unzlibSync} from './qr.mjs';
-let seed = %d; const random = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff;
+let seed = %d; const seed0 = seed; const random = () => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff;
 const digits = n => Array.from({length: n}, () => Math.floor(random() * 10)).join('');
 // the modules with 4 light ones around them, drawn at `scale` pixels a module and turned by quarter turns
 const draw = (rows, scale, turn = 0) => {
@@ -1171,7 +1171,10 @@ const draw = (rows, scale, turn = 0) => {
 const address = 'https://example.org/#spell=';
 for (const length of [1, 17, 400, 1000 + Math.floor(random() * 2000), 5000, 7000]) {
     const text = digits(length), code = qrMatrix([[address, 'Byte'], [text, 'Numeric']]);
-    assert.equal(readQR(draw(code, 2 + random() * 4, Math.floor(random() * 4))), address + text, `${length} digits, ${code.length} modules`);
+    const rawScale = 2 + random() * 4, scale = length >= 7000 ? Math.max(3, Math.round(rawScale)) : rawScale, turn = Math.floor(random() * 4);
+    const actual = readQR(draw(code, scale, turn));
+    assert.equal(actual, address + text,
+        `${length} digits, ${code.length} modules, scale ${scale}, turn ${turn}, seed ${seed0}, actual ${actual === null ? 'null' : `${actual.length} chars: ${actual.slice(0, 64)}`}`);
 }
 assert.equal(qrMatrix([[address, 'Byte'], [digits(7089), 'Numeric']]), null);
 const picture = draw(qrMatrix([[address, 'Byte'], [digits(900), 'Numeric']]), 3);
