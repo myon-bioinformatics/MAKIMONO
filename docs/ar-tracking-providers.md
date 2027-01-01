@@ -19,17 +19,25 @@
 数字経路と独立）が `docs/browser-modules.md` に登録済み（#500）。
 本書の対象は追跡提供元のみ。
 
-## 固定版アーティファクト候補（2026-12-31 外部確認、未取得・未登録）
+## 固定版アーティファクト候補（2027-01-01 公式実物で SHA 実測、未登録）
 
 `latest` ではなく版固定 URL が存在し、複数の再配布記録が同一 SHA-256 を
-示している。ただし下記 SHA は**自前取得での実測ではなく再配布者の記録**であり、
-登録ゲートの「実物確認」はまだ満たしていない。
+示していた。2027-01-01 に公式固定版 URL から実物を取得し、下記 SHA-256 と
+サイズが記録値と完全一致することを自前実測した。ただし NOTICE の所在は
+未確定（下記）のため、登録ゲートはまだ満たしていない。
 
 | 候補 | 固定版 URL | 記録上の SHA-256 / サイズ |
 |---|---|---|
 | Hand Landmarker float16 v1 | `https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task` | `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` / 7,819,105 bytes |
-| Pose Landmarker Lite float16 v1 | `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task` | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` / サイズ未実測 |
+| Pose Landmarker Lite float16 v1 | `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task` | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` / 5,777,746 bytes |
 
+- 実物の中身（2027-01-01 実測）: 両 `.task` とも zip 形式で、内包物は
+  detector / landmarks_detector の `.tflite` 2点のみ。LICENSE・NOTICE・
+  README 相当のファイルは内包されておらず、`.tflite` 内の文字列にも
+  Apache / Copyright / NOTICE 表記は無かった（`MediaPipe` のみ）。
+  したがってモデル単体の NOTICE はアーティファクト外（公式モデルカードや
+  配布ページ）で所在を確定させる必要が残る。取得した実物は登録・配布して
+  いない（照合のみ）。
 - Pose 側は公式モデルカード（BlazePose GHUM 3D、
   `https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf`）
   が Lite/Full/Heavy を Apache License 2.0 と明記すると複数記録が引用している。
@@ -68,9 +76,9 @@
   [Hand Full カード](https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full) /
   [Pose Lite カード](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite)
   には Apache-2.0 表記、上記と一致する SHA、Pose Lite のサイズ
-  5,777,746 bytes が記載されている。カード掲載値は実物照合ではなく、
+  5,777,746 bytes が記載されている。カード掲載値に加え、上記のとおりモデル実物の SHA は自前照合済みだが、
   個々のモデル・WASM の NOTICE と利用条件の確定は引き続き必要。
-  本調査ではモデル・ランタイムを取得/実行していない。
+  ランタイムは取得/実行しておらず、モデルも実行していない（照合のみ）。
 
 ## PSWB へ提示する座標 API（提案、接続は PSWB #885 側）
 
@@ -100,7 +108,8 @@
 ## 登録ゲート（すべて満たすまで登録しない）
 
 - [ ] 固定版アーティファクトを取得し、SHA・モデル単体ライセンス・NOTICE を実物で確認
-      （候補 URL と記録上の SHA は上表。実測と公式 NOTICE が残り）
+      （2027-01-01 公式実物で SHA・サイズ一致を実測。バンドル内に LICENSE/NOTICE
+      無しを確認。公式 NOTICE の所在確定が残るため未達のまま）
 - [ ] 固定SHAで自前配布（必要時読込）し、取得後の推論で外部通信が無いことを実ブラウザで観測
 - [ ] CPU/メモリ・ブラウザ制約を実機/実ブラウザで計測（合成と実機を区別して記録）
 - [x] PSWB へ渡す API/座標形式（正規化座標・信頼度・鮮度・鏡像の扱い）を提示し、
@@ -110,5 +119,6 @@
 
 ## 未検証
 
-実機・実ブラウザでの追跡精度/負荷、テレメトリ有無の実観測、モデル NOTICE 実物、
-上表 SHA の自前実測。
+実機・実ブラウザでの追跡精度/負荷、テレメトリ有無の実観測、モデル NOTICE の
+公式所在（バンドル内には無いことを 2027-01-01 実測）。上表 SHA は公式実物で
+実測済み。
