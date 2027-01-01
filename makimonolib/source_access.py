@@ -140,6 +140,10 @@ def default_registry(*, niconico_adapter=None):
     diagrams = lambda name: lambda **arguments: mermaid.read(name, arguments)
     for name in mermaid.READERS:
         registry.register('mermaid', name, diagrams(name))
+    from . import qpdf                          # 📄 qpdf 12.4.4 (Apache-2.0): structural PDF check/repair manifest, offline
+    pdf = lambda name: lambda **arguments: qpdf.read(name, arguments)
+    for name in qpdf.READERS:
+        registry.register('qpdf', name, pdf(name))
     from . import wolfram                       # 🐺 Wolfram|Alpha: copy-and-open handoff and authored links offline; one GET with the caller's own AppID
     ask = lambda url: (lambda raw, charset: raw.decode(charset or 'utf-8'))(*fetch_bytes(
         url, accept='text/plain', content_types={'text/plain'}, label='text'))

@@ -23,6 +23,7 @@ Niconico ownership transfer stays in PR #108; this slice does not depend on it.
 | `omakase-icons / icon` | `name`, optional `variant`, `corner` | One GET of one plain SVG; the SVG text with license and source page; needs `allow_network=True` |
 | `mermaid / full` | none | Offline pinned manifest of Mermaid 13.0.0 (all 34 diagram types, SVG + ASCII/text); nothing is downloaded or run |
 | `mermaid / portfolio-esm` | none | Offline pinned manifest of the Portfolio-limited ESM set (`mermaid/slim` + 8 diagram packages); nothing is downloaded or run |
+| `qpdf / manifest` | none | Offline pinned manifest of qpdf 12.4.4 (structural PDF check/repair, Apache-2.0); nothing is downloaded or run |
 | `wolfram / handoff` | `query` | Offline: the text to copy and the Wolfram\|Alpha address to open, for a public page; no key, no request |
 | `wolfram / link` | `query` | Offline: a deep link to one result, for a query the page's author wrote |
 | `wolfram / answer` | `query`, optional `units` (`metric`, `imperial`) | One GET of the Short Answers API with the caller's own AppID (`WOLFRAM_APP_ID`); needs `allow_network=True` |
@@ -156,6 +157,25 @@ license and source URLs, and `installed_bytes` measured on the exact 13.0.0 npm 
 dependencies) against about 5.0 MB for the limited set. Those are installed bytes, not
 bundled output sizes; acquiring and bundling is the consumer's build step (github.io
 Portfolio for the limited set). Tests (`tests/test_mermaid.py`) are offline manifest checks.
+
+## qpdf: structural PDF check/repair, registered as a manifest
+
+qpdf transforms PDF structure without rendering pages, so it is not vendored or run
+here; the registry holds the connection contract a consumer builds from.
+`qpdf / manifest` pins qpdf 12.4.4 (Apache-2.0, released 2026-12-20), whose fixes
+cover crafted-file crashes and resource exhaustion: a use-after-free with recovery
+disabled, stack overflow through chained streams, an empty-RC4-key crash, and
+CPU/memory bounds for linearization hint tables and form-field hierarchies. That is
+why a consumer must verify the version actually bundled (native CLI/library, or its
+own pinned WebAssembly build — upstream ships none) instead of assuming an update
+propagates. The record (`qpdf-manifest/1`) lists the capabilities (check, xref
+repair, linearize, encrypt/decrypt, split/merge, rotate, JSON inspection, QDF), the
+exclusions (rendering, text extraction, OCR — PDF.js and friends keep those), and
+the untrusted-input contract: preserve the original, verify the bundled version is
+at least 12.4.4, surface warnings, and compare output pages/forms/links, because a
+recovered file may still be incomplete. Official releases are cosign/GPG signed with
+a sha256 file. Tests (`tests/test_qpdf.py`) are offline manifest checks; the first
+consumer is the github.io PDF studio's intake check, once its PR slot is free.
 
 ## Wolfram|Alpha: how to call it, without anything of it
 
