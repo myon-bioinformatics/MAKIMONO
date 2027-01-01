@@ -1351,7 +1351,9 @@ Path("site/voice.mjs").write_text(voice_module(kome="./kome-tts/", mame="./mame-
 ```
 
 For a selector, `makimono.speech_voice_catalogue()` and the generated module's `voiceCatalogue()` expose the same four stable
-`mame:<voice>` ids, engine options, language scope, WAV capability and notice filename without loading an engine. Mio is listed
+`mame:<voice>` ids, engine options, language scope, WAV capability, notice filename, a `credit` line and the pinned
+`source_url` without loading an engine, so a consumer can carry attribution into finished-work metadata or a manuscript
+from the catalogue instead of restating provider terms. Mio is listed
 once: Kome's compressed `min`/`30k`/`full` variants are the same speaker, not other voices. Heart and Michael are trained in English only;
 a selector should not promise their Japanese reading quality. These voices are speech/WAV, not score-driven singing or pitch control.
 `voiceCatalogue()` returns an independent copy. Unknown engine, voice, or out-of-range speed is refused before fetching any model.

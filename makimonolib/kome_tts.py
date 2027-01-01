@@ -24,10 +24,16 @@ def speech_voice_catalogue() -> list[dict]:
     Languages describe the voices' training scope, not a promise of pronunciation quality.
     Read-aloud synthesis is not phoneme/score-driven singing or a transposition control.
     See the existing recipe notices and docs/browser-modules.md for usage conditions.
+    ``credit`` and ``source_url`` let a consumer carry the attribution and the
+    pinned upstream terms into finished-work metadata or a manuscript without
+    inventing its own catalogue; they are not a promise that no other credit
+    applies to a particular work.
     """
     return [dict(id=f"mame:{voice}", engine="mame", voice=voice, label=voice.title(),
                  languages=list(languages), speech=True, wav=True, singing=False, pitch=False,
-                 license_file="mame-tts.LICENSE.txt")
+                 license_file="mame-tts.LICENSE.txt",
+                 credit="mame-tts (Apache-2.0); keep mame-tts.LICENSE.txt with the delivered folder",
+                 source_url="https://github.com/shunmoridev/mame-tts/tree/f44c29d238e4d8ee122990a276c34e3d9fbbbfb8")
             for voice, languages in _MAME_VOICE_LANGUAGES.items()]
 
 

@@ -1681,6 +1681,11 @@ def test_speech_voice_catalogue_is_local_and_rejects_unknown_choices(voice):
     assert [row["languages"] for row in rows] == [["ja", "en"], ["ja", "en"], ["en"], ["en"]]
     assert all(row["speech"] and row["wav"] and not row["singing"] and not row["pitch"] for row in rows)
     assert all(row["license_file"] == "mame-tts.LICENSE.txt" for row in rows)
+    # Consumers pass attribution into finished work from the catalogue itself,
+    # instead of restating provider terms in each workshop.
+    assert all(row["credit"].startswith("mame-tts (Apache-2.0)") for row in rows)
+    assert all("mame-tts.LICENSE.txt" in row["credit"] for row in rows)
+    assert all(row["source_url"].startswith("https://github.com/shunmoridev/mame-tts/tree/") for row in rows)
     rows[0]["languages"].clear()
     assert speech_voice_catalogue()[0]["languages"] == ["ja", "en"]
     for options in ({"engine": "remote"}, {"engine": "mame", "voice": "full"},
