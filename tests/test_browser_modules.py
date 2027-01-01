@@ -1,5 +1,5 @@
 """Test the actual optional ESM build in one existing CI lane, not the default runtime."""
-import base64, hashlib, io, json, math, os, random, runpy, shutil, sys, tempfile, wave, zipfile, zlib
+import base64, hashlib, io, json, math, os, random, re, runpy, shutil, sys, tempfile, wave, zipfile, zlib
 from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path
