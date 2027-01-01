@@ -41,6 +41,37 @@
 - 取得形を自前配布へ寄せても、推論中の外部通信（テレメトリ含む）は
   実ブラウザ観測で示すまで「無通信」と書かない。
 
+### 公式資料で確認できた通信・実行条件（2027-01-01、実測ではない）
+
+- [MediaPipe APIs 利用規約](https://developers.google.com/edge/mediapipe/legal/tos)
+  （2026-04-07 改定）は入力の画像・動画などを端末内で処理する一方、
+  更新・互換性情報の取得や、利用状況・性能・アプリ/媒体の一般属性・
+  実行環境に関する計測情報を Google に送ることを明記し、必要な同意の
+  取得を利用側に求めている。生映像の非送信と外部通信ゼロは別条件である。
+  特定の Web 固定版が無通信で動作できるかは未検証であり、通常の API 利用を
+  そのまま無通信要件に適合すると扱わない。
+- [Web 公式セットアップ](https://developers.google.com/edge/mediapipe/solutions/setup_web)
+  （2026-12-18 更新）では、明示的な `WasmFileset` を渡さない場合、
+  モデルがローカルにあっても既定で Google の CDN（`www.gstatic.com`）
+  から対応版 WASM を取得し、オリジン間共有ストレージも有効になる。
+  検討時は JS/WASM の版を一致させ、モデルを含む各資産の正規固定版を照合し、ローカルの
+  `FilesetResolver.forVisionTasks(basePath)` と共有ストレージ無効を前提とする。
+  `modelAssetSha256` は共有ストレージ対応時だけ検証されるため、独立した
+  原本 SHA 照合を省略しない。登録前に初期・明示 ON・推論・停止・再開を通して
+  外部要求の有無を確認し、テレメトリが残る構成は採用しない。
+- 同セットアップの Web 対象は WebAssembly 対応の Chrome、Edge、Safari、Firefox。
+  CPU delegate も記載されているが、これだけでは各端末の実動作を証明しない。
+  [Hand の公式比較値](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web)
+  は Pixel 6 / Full FP16 の平均パイプラインが CPU 17.12 ms、GPU 12.27 ms。
+  本工房での時間・ピーク RAM、Pose、実ブラウザ/スマホの値は未計測である。
+- 公式 Hand/Pose ガイドが現在案内する
+  [Hand Full カード](https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full) /
+  [Pose Lite カード](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite)
+  には Apache-2.0 表記、上記と一致する SHA、Pose Lite のサイズ
+  5,777,746 bytes が記載されている。カード掲載値は実物照合ではなく、
+  個々のモデル・WASM の NOTICE と利用条件の確定は引き続き必要。
+  本調査ではモデル・ランタイムを取得/実行していない。
+
 ## PSWB へ提示する座標 API（提案、接続は PSWB #885 側）
 
 追跡器の生出力をそのまま渡さず、アダプタが次の1サンプルへ正規化する。
