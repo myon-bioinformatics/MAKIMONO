@@ -1181,8 +1181,8 @@ requests. The actual browser/build results are required before publication.
 
 | Name | Upstream | Scope |
 | --- | --- | --- |
-| three | [Three.js r187](https://github.com/mrdoob/three.js/tree/7e89746a687bb88271253698fa108b1dd59825d0) | Full WebGL module plus its core, one closed ESM; not add-ons |
-| three-webgpu | Same Three.js r187 pin | `three-webgpu.mjs` from `three.webgpu.js`, `three.core.js` and `three.tsl.js`; `WebGPURenderer` uses a software adapter when present and falls back to WebGL2 when none is |
+| three | [Three.js r188](https://github.com/mrdoob/three.js/tree/ef8cc6431ec0caea30aa9326dcf5d55d83f77391) | Full WebGL module plus its core, one closed ESM; not add-ons |
+| three-webgpu | Same Three.js r188 pin | `three-webgpu.mjs` from `three.webgpu.js`, `three.core.js`, `three.tsl.js` and `three.nodes.js`; `WebGPURenderer` uses a software adapter when present and falls back to WebGL2 when none is |
 | cvat-canvas | [CVAT v2.87.0](https://github.com/cvat-ai/cvat/tree/10e1daac168dc7afe073000a743c4de7ce596e62/cvat-canvas) `cvat-canvas` | One closed ESM of the 2D annotation canvas. The host supplies the frame bitmap and object states. CVAT UI, `cvat-core` server client, and `cvat-canvas3d` are not included |
 | anime | [Anime.js v5.0.0](https://github.com/juliangarnier/anime/tree/7335a6585502055b8ee85272822d9dafac0f4310) | Native ESM, no React |
 | lottie | [Lottie-web](https://github.com/airbnb/lottie-web/tree/bede03d25d232826e0c9dca1733d542d8a7754fb) | Native SVG light player, not the expression-enabled/full player; trusted local animation data only |

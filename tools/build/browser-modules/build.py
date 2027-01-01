@@ -637,12 +637,12 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
     # Three.js and Motion bundles reuse the existing esbuild, not a new resolver.
     "three": {
         "origin": {"source": None, "repository": "mrdoob/three.js", "license": "MIT",
-                   "ref": "7e89746a687bb88271253698fa108b1dd59825d0"},
+                   "ref": "ef8cc6431ec0caea30aa9326dcf5d55d83f77391"},
         "files": {"three": ("build/three.module.js", "assets/three/three.module.js"),
                   "three-core": ("build/three.core.js", "assets/three/three.core.js"),
                   "three-license": ("LICENSE", "assets/three/LICENSE")},
-        "git_blobs": {"three": "4dc5bcedc5dc72dabb37a3da0a98bbaa05321a8a",
-                      "three-core": "0ee9b6d588348c3177b91d6093cfe8b167778db8",
+        "git_blobs": {"three": "7d4937d72b2db021752f11579e904d98704e1fc4",
+                      "three-core": "0fe012844df2f5f3a93dd95fbf7be9f8b550a991",
                       "three-license": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"},
         "output": "three.mjs",
         "exports": tuple((
@@ -728,14 +728,16 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
     # Same Three.js pin as the WebGL module. WebGPURenderer falls back to WebGL2 when no adapter is present.
     "three-webgpu": {
         "origin": {"source": None, "repository": "mrdoob/three.js", "license": "MIT",
-                   "ref": "7e89746a687bb88271253698fa108b1dd59825d0"},
+                   "ref": "ef8cc6431ec0caea30aa9326dcf5d55d83f77391"},
         "files": {"three-webgpu": ("build/three.webgpu.js", "assets/three-webgpu/three.webgpu.js"),
                   "three-webgpu-core": ("build/three.core.js", "assets/three-webgpu/three.core.js"),
                   "three-webgpu-tsl": ("build/three.tsl.js", "assets/three-webgpu/three.tsl.js"),
+                  "three-webgpu-nodes": ("build/three.nodes.js", "assets/three-webgpu/three.nodes.js"),
                   "three-webgpu-license": ("LICENSE", "assets/three-webgpu/LICENSE")},
-        "git_blobs": {"three-webgpu": "f8fc49fe7df98cbac4609603a1f2a2c6aea79675",
-                      "three-webgpu-core": "0ee9b6d588348c3177b91d6093cfe8b167778db8",
-                      "three-webgpu-tsl": "7c8d2322834904c1247c79cda31beff8e2bfc497",
+        "git_blobs": {"three-webgpu": "56cd17d29de6ab47a00c89b4fbdbfd5ff40dc561",
+                      "three-webgpu-core": "0fe012844df2f5f3a93dd95fbf7be9f8b550a991",
+                      "three-webgpu-tsl": "4d29928ee09492911a1baf4ad438a7d58f87c227",
+                      "three-webgpu-nodes": "bcedf5d02069be1169fd6f9a6fbf01f845954ce3",
                       "three-webgpu-license": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7"},
         "output": "three-webgpu.mjs",
         "exports": tuple((
@@ -778,16 +780,16 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
             "AssignNode AtomicFunctionNode AttributeNode BarrierNode BitcastNode BitcountNode BlendMode "
             "BufferAttributeNode BufferNode BuiltinNode BumpMapNode BypassNode ClippingNode ColorSpaceNode "
             "ComputeBuiltinNode ComputeNode ConditionalNode ConstNode ContextNode ConvertNode CubeTextureNode "
-            "DebugNode EventNode FlipNode FrontFacingNode FunctionCallNode FunctionOverloadingNode IndexNode "
+            "DebugNode DeferredNode EventNode FlipNode FrontFacingNode FunctionCallNode FunctionOverloadingNode IndexNode "
             "InputNode InspectorNode IrradianceNode IsolateNode JoinNode LightingContextNode LoopNode MRTNode "
             "MaterialNode MaterialReferenceNode MathNode MaxMipLevelNode MemberNode ModelNode NodeError "
             "NodeMaterialObserver NodeShaderStage NodeType NodeUtils NormalMapNode Object3DNode OperatorNode "
             "OutputStructNode OverrideContextNode PMREMGenerator PMREMNode PackFloatNode Packed4x8IntegerNode "
             "PassNode PointShadowNode PointUVNode PropertyNode RTTNode RangeNode ReferenceAttributeNode "
-            "ReferenceBaseNode ReferenceElementNode ReferenceNode ReflectorNode RenderOutputNode "
-            "RendererReferenceNode RendererUtils RotateNode SampleNode ScreenNode SetNode ShadowBaseNode "
-            "ShadowNode SplitNode StackNode StorageArrayElementNode StorageBufferNode "
-            "StorageInstancedBufferAttribute StorageTexture3DNode StorageTextureNode StructNode StructTypeNode "
+            "ReferenceBaseNode ReferenceNode ReflectorNode RenderOutputNode "
+            "RendererReferenceNode RendererUtils RotateNode SampleNode SetNode ShadowBaseNode "
+            "ShadowNode SplitNode StackNode StorageBufferNode "
+            "StorageInstancedBufferAttribute StorageStructNode StorageTexture3DNode StorageTextureNode StructNode StructTypeNode "
             "SubBuildNode SubgroupFunctionNode TSL Texture3DNode TextureSizeNode ToneMappingNode "
             "ToonOutlinePassNode UniformArrayNode UniformGroupNode UniformNode UnpackFloatNode UserDataNode "
             "VaryingNode VelocityNode VertexColorNode ViewportDepthNode ViewportDepthTextureNode "
@@ -803,7 +805,7 @@ export {generateSoloNavMesh, generateTiledNavMesh, generateTileCache} from './as
             "DirectionalLight DirectionalLightNode DoubleSide DstAlphaFactor DstColorFactor DynamicDrawUsage "
             "EnvironmentNode EqualCompare EqualDepth EqualStencilFunc EquirectangularReflectionMapping "
             "EquirectangularRefractionMapping EventDispatcher ExpressionNode FileLoader Float16BufferAttribute "
-            "FloatType FramebufferTexture FrontSide Frustum FrustumArray FunctionNode GLSLNodeBuilder "
+            "FloatType FramebufferTexture FrontSide Frustum FrustumArray FunctionNode GLSLNodeBuilder GPUTimer "
             "GLSLNodeParser GreaterCompare GreaterDepth GreaterEqualCompare GreaterEqualDepth "
             "GreaterEqualStencilFunc GreaterStencilFunc Group HalfFloatType HemisphereLight "
             "HemisphereLightNode IESSpotLight IESSpotLightNode IncrementStencilOp IncrementWrapStencilOp "
