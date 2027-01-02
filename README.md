@@ -263,12 +263,14 @@ scripts/mcp_curl_smoke.sh
 scripts/mcp_fastmcp_cli_smoke.sh
 ```
 
-The current shared catalog has seven tools:
+The current shared catalog has eight tools:
 
 - Offline mocks: `find_municipalities`, `find_transaction_prices`, `find_stations`.
 - Real Wikipedia HTTP: `fetch_wikipedia_section`, `fetch_wikipedia_article`.
 - Real public pixiv Encyclopedia HTTP: `fetch_pixiv_dictionary_section`,
   `fetch_pixiv_dictionary_article`.
+- Offline AI-video shot planning (no provider call): `plan_ai_video`
+  ([docs/ai-video-plan.md](docs/ai-video-plan.md)).
 
 The three mock tools run offline. The Wikipedia and pixiv Encyclopedia tools
 access their respective public sources when called. See

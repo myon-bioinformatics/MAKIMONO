@@ -93,6 +93,22 @@ EXPECTED_TOOL_SPECS = [
             "type": "object",
         },
     },
+    {
+        "name": "plan_ai_video",
+        "description": TOOL_DESCRIPTIONS["plan_ai_video"],
+        "inputSchema": {
+            "additionalProperties": False,
+            "properties": {
+                "prompt": {"type": "string"},
+                "scenes": {"type": "string", "default": ""},
+                "duration_s": {"type": "integer", "default": 30},
+                "aspect_ratio": {"type": "string", "default": "9:16"},
+                "style": {"type": "string", "default": ""},
+            },
+            "required": ["prompt"],
+            "type": "object",
+        },
+    },
 ]
 
 

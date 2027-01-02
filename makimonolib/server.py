@@ -277,6 +277,25 @@ def create_mcp() -> FastMCP:
     def fetch_pixiv_dictionary_article(title: str) -> dict[str, Any]:
         return dispatch_tool("fetch_pixiv_dictionary_article", {"title": title})
 
+    @mcp.tool(description=TOOL_DESCRIPTIONS["plan_ai_video"])
+    def plan_ai_video(
+        prompt: str,
+        scenes: str = "",
+        duration_s: int = 30,
+        aspect_ratio: str = "9:16",
+        style: str = "",
+    ) -> dict[str, Any]:
+        return dispatch_tool(
+            "plan_ai_video",
+            {
+                "prompt": prompt,
+                "scenes": scenes,
+                "duration_s": duration_s,
+                "aspect_ratio": aspect_ratio,
+                "style": style,
+            },
+        )
+
     return mcp
 
 

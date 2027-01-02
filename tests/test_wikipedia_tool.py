@@ -782,6 +782,7 @@ class MockCatalogTest(unittest.TestCase):
                 "fetch_wikipedia_article",
                 "fetch_pixiv_dictionary_section",
                 "fetch_pixiv_dictionary_article",
+                "plan_ai_video",
             ),
         )
 

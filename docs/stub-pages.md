@@ -76,7 +76,7 @@ server answers `GET /terminal.css` directly from
 same terminal palette (`gradio_galleria.TERMINAL_CSS` reads it).
 
 The supporting catalog is generated directly from Python's `AVAILABLE_TOOLS`
-and `TOOL_DESCRIPTIONS`, so Pages exposes the current seven tools, including
+and `TOOL_DESCRIPTIONS`, so Pages exposes the current eight tools, including
 `fetch_pixiv_dictionary_section` and `fetch_pixiv_dictionary_article`,
 without maintaining a second hand-written list. MCP protocol behavior,
 fixtures, trace/log semantics, and execution remain owned by this repository.
