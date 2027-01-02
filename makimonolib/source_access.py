@@ -108,15 +108,37 @@ def extract_snapshot(snapshot, profile='generic', selector=None, include_css=Fal
                                   include_css, stylesheets)}
 
 
+def _wikipedia_article(title, lang='en'):
+    """Validate the registered public Wikipedia request before using the existing lazy cache."""
+    import re
+    if not isinstance(title, str) or not title.strip() or not isinstance(lang, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,30}', lang):
+        raise ValueError('invalid Wikipedia title or language')
+    from .wikipedia_tool import fetch_wikipedia_article
+    return fetch_wikipedia_article(title, lang=lang)
+
+
+def _register_niconico(registry, adapter):
+    """Attach only the caller-held trusted adapter; request JSON cannot provide one."""
+    def search(*, q, sort, context, user_agent, targets=None, limit=100,
+               offset=0, filters=None, max_pages=None):
+        return adapter.paged_search(
+            q=q, sort=sort, context=context, user_agent=user_agent,
+            targets=targets, limit=limit, offset=offset, filters=filters,
+            max_pages=max_pages,
+        )
+
+    registry.register('niconico', 'search', search, network=True)
+    return registry
+
+
 def default_registry(*, niconico_adapter=None):
-    from .wikipedia import article
     registry = Registry()
     registry.register('html', 'extract', extract_snapshot)
     from .media_reading import read_media
     registry.register('media', 'read', read_media)
     from .css_inspect import inspect_css
     registry.register('css', 'inspect', inspect_css)
-    registry.register('wikipedia', 'article', article, network=True)
+    registry.register('wikipedia', 'article', _wikipedia_article, network=True)
     from .pokeapi import pokemon, pokemon_source
     registry.register('pokeapi', 'pokemon', pokemon, network=True)
     registry.register('pokeapi', 'source', pokemon_source)
@@ -155,8 +177,7 @@ def default_registry(*, niconico_adapter=None):
     registry.register('railway-lod', 'query', railway_lod.query)
     registry.register('railway-lod', 'graph', railway_lod.graph)
     if niconico_adapter is not None:
-        from .niconico_source import register_niconico
-        register_niconico(registry, niconico_adapter)
+        _register_niconico(registry, niconico_adapter)
     return registry
 
 
