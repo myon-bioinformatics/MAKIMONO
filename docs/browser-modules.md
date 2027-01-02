@@ -1558,6 +1558,38 @@ keys `robotics-dex5s-pen-spin` and `robotics-vision-dex5s-teleop`.
 Future virtual geometry or timeline use belongs with the existing geometry
 and animation providers rather than a new MAKIMONO runtime.
 
+### Topological geometry and arbitrary skeleton motion (research references)
+
+The same TOON catalog now has 47 records. Two additional opt-in, plan-only
+entries retain the complete official research references without acquiring any
+asset or runtime:
+
+- `robotics-topological-space`: [official interactive exhibits](https://samwhittington.github.io/topological-space/),
+  [pinned source](https://github.com/SamWhittington/topological-space/tree/91110c96cd70b8b4d888e909c55cd71addb7f466),
+  [AGPL-3.0](https://github.com/SamWhittington/topological-space/blob/91110c96cd70b8b4d888e909c55cd71addb7f466/LICENSE).
+  Curved spaces, surfaces, knots, spacetime, matter, strings and nine arithmetic
+  tensor lessons are research references. Conventional independent mathematical
+  implementations may use primary mathematical sources; no upstream code,
+  shaders, text, media or application is incorporated. Copyleft obligations
+  would need separate review before any distribution of an adapted work.
+  Newly claimed breakthroughs in the referenced preprints are not verified here.
+- `robotics-mocapanything-v2`: [official project](https://animotionlab.github.io/MoCapAnythingV2/),
+  [paper](https://arxiv.org/abs/2604.28130v4),
+  [pinned MIT code](https://github.com/phongdaot/MocapAnything/tree/c99fb22c2f6001958c73c197065322b98ca0b93b).
+  Arbitrary skeleton topology, rest offsets, rotation and forward kinematics,
+  BVH and motion retargeting are independent geometry candidates. No video,
+  motion data, model, inference or dependencies acquired. The MIT root is not
+  a blanket grant over BRIA, other dependencies or gated Truebones Zoo data.
+
+```sh
+python -S tools/build/browser-modules/build.py robotics-topological-space /tmp/assets --plan
+python -S tools/build/browser-modules/build.py robotics-mocapanything-v2 /tmp/assets --plan
+```
+
+Both plans deliberately return no ESM recipe and no artifact. Source identity
+and license metadata are verified; upstream execution, visual demonstrations,
+model performance and research proof claims are not.
+
 ## Quadruped video-to-motion (research reference)
 
 [PhysFauna](https://github.com/yoharol/PhysFauna) is registered as an
