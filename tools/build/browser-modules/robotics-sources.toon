@@ -1,6 +1,6 @@
 schema: makimono-robotics-source/1
 policy: "Selected CPU or standard-library logic only; source identity and licensing are references, not adopted code or an executable model. No automatic acquisition, inference, training, physical control or GPU runtime."
-providers[45]:
+providers[47]:
   - key: robotics-kicad
     repository: KiCad/kicad-source-mirror
     stage: build
@@ -660,3 +660,44 @@ providers[45]:
       "assets/robots/unitree_dex5s/dex5s_right_urdf.urdf": "0c9f3a12d25ea937872a1798bf35903d37aa219c"
     note: "Only synthetic virtual hand geometry and URDF structure; the upstream wrist_coordinates function uses NumPy SVD. No camera, tracking/inference, hardware bridge, calibration, live control, assets or models acquired/adopted. The hardware bridge is separately closed source; models and dependencies require separate review."
     verification: "source-read and isolated wrist_coordinates with synthetic CPU NumPy; standard-library URDF structure checks; no tracking or simulation"
+  - key: "robotics-topological-space"
+    repository: "SamWhittington/topological-space"
+    stage: "geometry"
+    commit: "91110c96cd70b8b4d888e909c55cd71addb7f466"
+    code_license: "AGPL-3.0-only (package and root license); separate third-party assets and dependencies not reviewed"
+    scope: "license-review-reference"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "README.md": "e94013216cab187f82bca2729b373d3ae4a9098f"
+      "LICENSE": "0ad25db4bd1d86c452db3f9602ccdbe172438f52"
+      "package.json": "f3c8e237374f0d8cd248c795654440988904c1f4"
+      "PLAN.md": "99514fc1f0f232db660f8f6d8576035c8c8155fe"
+      "src/exhibits/index.ts": "695e52ce4dda6f341c510ef03a5b02c11c328d31"
+      "src/exhibits/stencils/claims.ts": "5a101eea4171b83aa5104ac9a183912fc653046a"
+      "src/exhibits/price/claims.ts": "19eba82b50934ca2d6c7e276ab838e3839dc7cc2"
+      "src/exhibits/rules/claims.ts": "e3a57a50c4ccb79ce4c6a4a520d1f27b1bcda0f8"
+      "src/exhibits/tables/claims.ts": "9a61da72bd5a794eb1ec6d477bc8293412ea7e1e"
+      "src/exhibits/matrices/claims.ts": "62ee82dde1b21ee9859075ab74f1dd939d243066"
+      "src/exhibits/small/claims.ts": "3b57b578c5d04f5246d7742bde459e65b520341d"
+      "src/exhibits/places/claims.ts": "3f6e2341067206b8ca0f8934381c3393e3567f28"
+      "src/exhibits/roots/claims.ts": "410f4b47c5762cc25992537814e6e42ca7bfdea3"
+      "src/exhibits/abc/claims.ts": "16510c98e8a8bffb42ad9f5e770c032ab70cdc9b"
+    note: "Complete official exhibit and arithmetic course reference: https://samwhittington.github.io/topological-space/. Topics include curved spaces, surfaces, knot and four-dimensional topology, spacetime, matter and string geometry; nine arithmetic lessons cover induced matchings, information costs, tensor operations, flattening ranks, matrix multiplication, real/p-adic rounding, rational place valuations, polynomial ABC and integer ABC. Mathematical facts can inform independent stdlib implementations; AGPL code, shader, course prose, images, audio, site runtime and assets are not imported. Novel cited matrix exponent, ABC, ERH and Schanuel assertions are preprints, not independently established here. Primary course references https://arxiv.org/abs/2612.21913 and https://github.com/openai/math; conventional valuation reference https://math.mit.edu/classes/18.785/2015fa/LectureNotes1.pdf. No automatic download or redistribution."
+    verification: "Pinned README, LICENSE, package, plan, exhibit index, nine claim-source identities reviewed; no upstream runtime execution, visual proof, theorem or asset validation."
+  - key: "robotics-mocapanything-v2"
+    repository: "phongdaot/MocapAnything"
+    stage: "animation"
+    commit: "c99fb22c2f6001958c73c197065322b98ca0b93b"
+    code_license: "MIT root clean reimplementation; BRIA RMBG-1.4 and other dependencies separate; Truebones Zoo dataset separate and restricted"
+    scope: "reference-only"
+    selected_logic[0]:
+    selected_files[0]:
+    files:
+      "README.md": "1b47fa7e352079ecb8d7428f363d4e29127e54e0"
+      "LICENSE": "2125fc94a1a5817277490cc29fa6007543fdac26"
+      "utils/rotation.py": "31ea712a748ae78cd4e1b4e0277153a56ab90037"
+      "utils/bvh_tools.py": "6e9e5cc938bb187a418f3e423dc72e32ed6d2ea9"
+      "utils/bvh.py": "36a0db292fbe77a2de23e251c8c70ec57418bec4"
+    note: "Official project https://animotionlab.github.io/MoCapAnythingV2/ and paper https://arxiv.org/abs/2604.28130v4. Full research reference and candidate independent synthetic geometry: arbitrary reference skeleton topology, rest-pose offsets and axes, local/global rotations, hierarchical forward kinematics, BVH motion and retargeting; upstream trajectory prediction, pose anchors and graph attention remain research only. Weight card https://huggingface.co/kehong/MoCapAnythingV2-weights declares MIT, not acquired or cleared as a combined runtime. Dataset https://huggingface.co/datasets/kehong/MoCapAnythingV2-data is gated; Truebones Zoo motion not redistributable. No external video, model, checkpoint, motion data, BRIA, DINOv2/SAM2, GPU, dependencies, inference or code copied."
+    verification: "Pinned source license, README and three utility identities reviewed for concepts; no upstream execution or model/asset verification."

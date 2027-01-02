@@ -47,14 +47,14 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
                 "ros2-control", "librealsense", "opencv", "ultralytics", "open3d",
                 "ros2", "nav2", "moveit2", "px4", "mujoco", "isaaclab", "genesis", "lerobot"}
     animation = {"open-duck", "ozz-animation", "biped-walking", "mink", "menagerie",
-                 "stanford-keyframe", "kimodo", "anime-body", "dex5s-pen-spin"}
+                 "stanford-keyframe", "kimodo", "anime-body", "dex5s-pen-spin", "mocapanything-v2"}
     vision = {"sam3", "grounded-sam2", "groundingdino", "depth-anything-v2", "depth-pro",
               "foundation-stereo", "vggt", "mast3r", "foundation-pose", "cotracker", "dinov3",
               "orb-slam3", "rtabmap", "nvblox", "dex5s-teleop"}
-    assert {r["key"] for r in rows} == ({"robotics-" + name for name in expected | animation | {"warp"}}
+    assert {r["key"] for r in rows} == ({"robotics-" + name for name in expected | animation | {"warp", "topological-space"}}
                                          | {"robotics-vision-" + name for name in vision})
-    assert len(rows) == len(expected) + len(animation) + len(vision) + 1
-    assert sum(r["stage"] == "geometry" for r in rows) == len(vision)
+    assert len(rows) == len(expected) + len(animation) + len(vision) + 2
+    assert sum(r["stage"] == "geometry" for r in rows) == len(vision) + 1
     assert sum(r["stage"] == "animation" for r in rows) == len(animation)
     assert {s: sum(r["stage"] == s for r in rows) for s in ("build", "boot", "see", "move", "learn")} == {
         "build": 4, "boot": 4, "see": 4, "move": 4, "learn": 5}
@@ -89,6 +89,20 @@ def test_robotics_selected_cpu_logic_plans_are_source_only(tmp_path):
         assert native["scope"] == "cpu-logic-candidate"
         assert len(native["selected_files"]) == selected
         assert not any(name.endswith((".npz", ".pt", ".pth", ".mp4")) for name in native["files"])
+        assert native["automatic_acquisition"] is native["execution_verified"] is False
+    for key, repository, license_prefix, reference_scope, commit in (
+        ("robotics-topological-space", "SamWhittington/topological-space", "AGPL-3.0-only",
+         "license-review-reference", "91110c96cd70b8b4d888e909c55cd71addb7f466"),
+        ("robotics-mocapanything-v2", "phongdaot/MocapAnything", "MIT root",
+         "reference-only", "c99fb22c2f6001958c73c197065322b98ca0b93b"),
+    ):
+        native = plan(key, out)["native_provider"]
+        assert native["repository"] == repository and native["commit"] == commit
+        assert native["code_license"].startswith(license_prefix)
+        assert native["scope"] == reference_scope
+        assert native["selected_files"] == native["selected_logic"] == []
+        assert not any(name.endswith((".pt", ".pth", ".onnx", ".safetensors", ".mp4", ".bvh"))
+                       for name in native["files"])
         assert native["automatic_acquisition"] is native["execution_verified"] is False
     assert "native_provider" not in plan("robotics-vision-unknown", out)
     assert "native_provider" not in plan("robotics-unknown", out)
