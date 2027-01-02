@@ -1683,30 +1683,8 @@ def oss(*names):
 
 
 def _archify_module(name, exports, stage):
-    read = runpy.run_path(str(ROOT / "makimonolib/vendor_support.py"))["json_structure"]()
-    catalog = read.parse_toon((HERE / "archify-pins.toon").read_bytes())
-    if not isinstance(catalog, dict) or set(catalog) != {"schema", "core", "viewer"} or catalog["schema"] != "makimono-archify-pins/1":
-        raise ValueError("invalid archify pin catalog")
-    groups = {}
-    seen = set()
-    for group in ("core", "viewer"):
-        rows = catalog[group]
-        if not isinstance(rows, list) or not rows:
-            raise ValueError("invalid archify pin rows")
-        pins = {}
-        for row in rows:
-            if not isinstance(row, dict) or set(row) != {"path", "blob"} or not isinstance(row["path"], str) or not isinstance(row["blob"], str) or not re.fullmatch(r"[0-9a-f]{40}", row["blob"]) or row["path"] in seen:
-                raise ValueError("invalid or duplicate archify pin")
-            path = row["path"]
-            if not path or path.startswith("/") or "\\" in path or ":" in path or any(ord(c) < 32 for c in path) or any(part in ("", ".", "..") for part in path.split("/")):
-                raise ValueError("invalid archify source path")
-            seen.add(path)
-            pins[path] = row["blob"]
-        groups[group] = pins
+    groups = _archify["source_pins"]()
     pins = groups["core"]
-    required = {"archify/renderers/architecture/architecture-compiler.mjs", "LICENSE", "NOTICE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md"}
-    if not required <= pins.keys():
-        raise ValueError("missing required archify source pins")
     if name == "archify-viewer":
         pins.update(groups["viewer"])
     keys = {"archify/renderers/architecture/architecture-compiler.mjs": name,
