@@ -3523,6 +3523,96 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
         oss("nothing-here")
 
 
+def test_archify_native_pin_catalog_strict_and_ordered(tmp_path, monkeypatch):
+    from copy import deepcopy
+    from makimonolib.vendor_support import json_structure
+
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    codec = json_structure()
+    catalog = codec.parse_toon((BUILDER / "archify-pins.toon").read_bytes())
+    assert not (BUILDER / "archify.json").exists()
+    assert not (BUILDER / "archify-viewer.json").exists()
+    assert catalog["schema"] == "makimono-archify-pins/1"
+    assert [len(catalog[group]) for group in ("core", "viewer")] == [98, 13]
+    for name, groups in (("archify-svg", ("core",)), ("archify-viewer", ("core", "viewer"))):
+        provider = module["ADOPTED"][name]
+        actual = [(source, provider["git_blobs"][key]) for key, (source, _) in provider["files"].items()]
+        assert actual == [(row["path"], row["blob"]) for group in groups for row in catalog[group]]
+        assert provider["notices"] == tuple(name + suffix for suffix in ("-notice", "-mit", "-third-party"))
+
+    loader = module["_archify_module"]
+    archify = module["_archify"]
+    read_pins = archify["source_pins"]
+    monkeypatch.setitem(archify, "source_pins", lambda: read_pins(tmp_path / "archify-pins.toon"))
+    bad = []
+    for group, field, value in (
+        ("core", "path", "../outside"), ("viewer", "path", "C:/outside"),
+        ("core", "blob", "not-a-sha"), ("viewer", "path", catalog["core"][0]["path"]),
+        ("core", "path", "archify/foo/bar"),
+    ):
+        changed = deepcopy(catalog)
+        changed[group][0][field] = value
+        if value == "archify/foo/bar":
+            changed["viewer"][0]["path"] = "archify/foo-bar"
+        bad.append(changed)
+    changed = deepcopy(catalog)
+    changed["core"] = [row for row in changed["core"] if row["path"] != "LICENSE"]
+    bad.append(changed)
+    bad.extend([{**catalog, "schema": "unsupported"}, {**catalog, "viewer": []}])
+    for changed in bad:
+        (tmp_path / "archify-pins.toon").write_text(codec.dump_toon(changed), encoding="utf-8")
+        with pytest.raises(ValueError, match="archify"):
+            loader("archify-viewer", (), None)
+
+
+def test_archify_native_stage_uses_the_same_core_pins(tmp_path):
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    archify = module["_archify"]
+    pins = archify["source_pins"]()["core"]
+    root, work = tmp_path / "sources", tmp_path / "staged"
+    css = []
+    for name in pins:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if name.endswith(".json"):
+            source = json.dumps({"source": name})
+        elif name.endswith(".css"):
+            source = "/* " + name + " */"
+            css.append(source)
+        elif path.name == "brand-marks.mjs":
+            source = "const MAX_HTML_BYTES = 0;\nexport function brandMarkFor() { return null; }"
+        elif path.name == "diagnostics.mjs":
+            source = "const readerSignal = null;\nconst cardAdvice = null;"
+        else:
+            source = "// " + name
+        path.write_text(source, encoding="utf-8")
+    entry = archify["stage"](root, work)
+    assert entry == "const css = " + json.dumps("\n".join(css)) + ";\n" + (BUILDER / "archify.mjs").read_text(encoding="utf-8")
+    expected = {name for name in pins if name.endswith(".mjs")}
+    assert {p.relative_to(work).as_posix() for p in work.rglob("*.mjs")} == expected
+    assert all((work / name).read_text(encoding="utf-8").startswith("// Modified by makimono") for name in expected)
+
+    viewer = archify["source_pins"]()["viewer"]
+    for name in viewer:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("// " + name, encoding="utf-8")
+    (root / "archify/assets/template.html").write_text("<html><head></head><body></body></html>", encoding="utf-8")
+    (root / "archify/renderers/shared/cli.mjs").write_text("export function renderDiagramHtml(){}\nexport function writeDiagram(){}", encoding="utf-8")
+    (root / "archify/story/brand.svg").write_text("<svg/>", encoding="utf-8")
+    (root / "archify/story/tool.mjs").write_text(
+        "const attr=0;\nfunction read(file, parseOptions){\n  const html='';\n  const diagrams=[];\nreturn diagrams;}\n"
+        "function excerpt(){}\n  if(!input||false)return;\n  const briefPath=0;\n  const brandRef=0;\n  const html=attach?0:1;",
+        encoding="utf-8",
+    )
+    viewer_work = tmp_path / "viewer"
+    viewer_entry = archify["stage_viewer"](root, viewer_work)
+    assert viewer_entry == (BUILDER / "archify-viewer.mjs").read_text(encoding="utf-8")
+    generated = {p.relative_to(viewer_work).as_posix() for p in viewer_work.rglob("*.mjs")}
+    assert generated == expected | {"svg.mjs", "native.mjs", "story.mjs", "story-plan.mjs", "vendor/html-parser.mjs"}
+    assert (viewer_work / "svg.mjs").read_text(encoding="utf-8") == entry + "\nexport {compile};"
+
+
 def test_archify_exports_only_declared_schemas(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     provider = module["ADOPTED"]["archify"]

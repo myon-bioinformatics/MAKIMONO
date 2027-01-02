@@ -1683,15 +1683,18 @@ def oss(*names):
 
 
 def _archify_module(name, exports, stage):
-    pins = json.loads((HERE / "archify.json").read_bytes())
+    groups = _archify["source_pins"]()
+    pins = groups["core"]
     if name == "archify-viewer":
-        pins.update(json.loads((HERE / "archify-viewer.json").read_bytes()))
+        pins.update(groups["viewer"])
     keys = {"archify/renderers/architecture/architecture-compiler.mjs": name,
             "LICENSE": name + "-license", "NOTICE": name + "-notice",
             "LICENSE-MIT": name + "-mit", "THIRD_PARTY_NOTICES.md": name + "-third-party"}
     files, blobs = {}, {}
     for path, sha in pins.items():
         key = keys.get(path, name + "-" + path.lower().replace("/", "-"))
+        if key in files:
+            raise ValueError("colliding archify source key")
         files[key] = (path, f"assets/{name}/" + path)
         blobs[key] = sha
     return {"origin": ADOPTED["archify"]["origin"], "files": files, "git_blobs": blobs,

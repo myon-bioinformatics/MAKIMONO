@@ -1,11 +1,42 @@
 """Adapt verified Archify sources in a disposable directory for the shared esbuild step."""
 import json
 import re
+import runpy
 from pathlib import Path
 
 
+def source_pins(catalog_path=None):
+    """Read the one verified native pin catalog for preparation and the actual render stage."""
+    catalog_path = Path(catalog_path) if catalog_path is not None else Path(__file__).with_name("archify-pins.toon")
+    read = runpy.run_path(str(Path(__file__).resolve().parents[3] / "makimonolib/vendor_support.py"))["json_structure"]()
+    catalog = read.parse_toon(catalog_path.read_bytes())
+    if not isinstance(catalog, dict) or set(catalog) != {"schema", "core", "viewer"} or catalog["schema"] != "makimono-archify-pins/1":
+        raise ValueError("invalid archify pin catalog")
+    groups = {}
+    seen = set()
+    for group in ("core", "viewer"):
+        rows = catalog[group]
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("invalid archify pin rows")
+        pins = {}
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != {"path", "blob"} or not isinstance(row["path"], str) or not isinstance(row["blob"], str) or not re.fullmatch(r"[0-9a-f]{40}", row["blob"]) or row["path"] in seen:
+                raise ValueError("invalid or duplicate archify pin")
+            path = row["path"]
+            if not path or path.startswith("/") or "\\" in path or ":" in path or any(ord(c) < 32 for c in path) or any(part in ("", ".", "..") for part in path.split("/")):
+                raise ValueError("invalid archify source path")
+            seen.add(path)
+            pins[path] = row["blob"]
+        groups[group] = pins
+    pins = groups["core"]
+    required = {"archify/renderers/architecture/architecture-compiler.mjs", "LICENSE", "NOTICE", "LICENSE-MIT", "THIRD_PARTY_NOTICES.md"}
+    if not required <= pins.keys():
+        raise ValueError("missing required archify source pins")
+    return groups
+
+
 def stage(root, work):
-    files = json.loads(Path(__file__).with_suffix(".json").read_text(encoding="utf-8"))
+    files = source_pins()["core"]
     catalogs = {}
     styles = []
     for name in files:
