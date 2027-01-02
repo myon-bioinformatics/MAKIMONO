@@ -286,13 +286,13 @@ def test_write_pages_is_static(tmp_path: Path) -> None:
     assert html.index('class="ui-panel term-result"') < html.index('<aside aria-label="Supporting information">')
     pixiv_tools = {tool for tool in AVAILABLE_TOOLS if tool.startswith("fetch_pixiv_dictionary_")}
     other_tools = set(AVAILABLE_TOOLS) - pixiv_tools
-    assert len(AVAILABLE_TOOLS) == 7
+    assert len(AVAILABLE_TOOLS) == 8
     assert f"<span class=\"ui-tag\">{len(AVAILABLE_TOOLS)} tools</span>" in html
     assert pixiv_tools == {
         "fetch_pixiv_dictionary_section",
         "fetch_pixiv_dictionary_article",
     }
-    assert len(other_tools) == 5
+    assert len(other_tools) == 6
     for tool in AVAILABLE_TOOLS:
         assert f"<code>{tool}</code>" in html
     assert not (tmp_path / "site" / "last-run.json").exists()

@@ -19,6 +19,7 @@ from typing import Any
 
 from .wikipedia_tool import DEFAULT_LANG, fetch_wikipedia_article, fetch_wikipedia_section
 from .pixiv_dictionary_tool import fetch_pixiv_dictionary_article, fetch_pixiv_dictionary_section
+from .ai_video_plan import plan_ai_video
 
 AVAILABLE_TOOLS = (
     "find_municipalities",
@@ -28,6 +29,7 @@ AVAILABLE_TOOLS = (
     "fetch_wikipedia_article",
     "fetch_pixiv_dictionary_section",
     "fetch_pixiv_dictionary_article",
+    "plan_ai_video",
 )
 
 TOOL_DESCRIPTIONS = {
@@ -53,6 +55,12 @@ TOOL_DESCRIPTIONS = {
     "fetch_pixiv_dictionary_article": (
         "Fetch one public pixiv Encyclopedia article HTML page and normalize it through vendored "
         "markdown.py. Returns canonical_title, Markdown, hierarchical headings and source_url."
+    ),
+    "plan_ai_video": (
+        "Plan an AI video without calling any provider: normalize a prompt and optional scene "
+        "lines (one per line) into shots whose durations sum to duration_s, each with a "
+        "provider payload template. Returns provider=None until a concrete provider is "
+        "registered; no video is generated."
     ),
 }
 
@@ -133,4 +141,12 @@ def dispatch_tool(name: str, arguments: dict[str, Any]) -> Any:
         )
     if name == "fetch_pixiv_dictionary_article":
         return fetch_pixiv_dictionary_article(str(arguments.get("title", "")))
+    if name == "plan_ai_video":
+        return plan_ai_video(
+            str(arguments.get("prompt", "")),
+            scenes=str(arguments.get("scenes", "")),
+            duration_s=int(arguments.get("duration_s", 30)),
+            aspect_ratio=str(arguments.get("aspect_ratio", "9:16")),
+            style=str(arguments.get("style", "")),
+        )
     raise KeyError(name)

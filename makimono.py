@@ -55,6 +55,7 @@ _EXPORTS = {
     "fetch_wikipedia_section": "wikipedia_tool",
     "fetch_pixiv_dictionary_article": "pixiv_dictionary_tool",
     "fetch_pixiv_dictionary_section": "pixiv_dictionary_tool",
+    "plan_ai_video": "ai_video_plan",
     "create_mcp": "server",
     "run_server": "server",
     "RustAdapterError": "rust_adapter",
