@@ -3523,6 +3523,46 @@ def test_oss_lists_each_upstream_of_the_named_modules_once():
         oss("nothing-here")
 
 
+def test_archify_native_pin_catalog_strict_and_ordered(tmp_path, monkeypatch):
+    from copy import deepcopy
+    from makimonolib.vendor_support import json_structure
+
+    module = runpy.run_path(str(BUILDER / "build.py"))
+    codec = json_structure()
+    catalog = codec.parse_toon((BUILDER / "archify-pins.toon").read_bytes())
+    assert not (BUILDER / "archify.json").exists()
+    assert not (BUILDER / "archify-viewer.json").exists()
+    assert catalog["schema"] == "makimono-archify-pins/1"
+    assert [len(catalog[group]) for group in ("core", "viewer")] == [98, 13]
+    for name, groups in (("archify-svg", ("core",)), ("archify-viewer", ("core", "viewer"))):
+        provider = module["ADOPTED"][name]
+        actual = [(source, provider["git_blobs"][key]) for key, (source, _) in provider["files"].items()]
+        assert actual == [(row["path"], row["blob"]) for group in groups for row in catalog[group]]
+        assert provider["notices"] == tuple(name + suffix for suffix in ("-notice", "-mit", "-third-party"))
+
+    loader = module["_archify_module"]
+    monkeypatch.setitem(loader.__globals__, "HERE", tmp_path)
+    bad = []
+    for group, field, value in (
+        ("core", "path", "../outside"), ("viewer", "path", "C:/outside"),
+        ("core", "blob", "not-a-sha"), ("viewer", "path", catalog["core"][0]["path"]),
+        ("core", "path", "archify/foo/bar"),
+    ):
+        changed = deepcopy(catalog)
+        changed[group][0][field] = value
+        if value == "archify/foo/bar":
+            changed["viewer"][0]["path"] = "archify/foo-bar"
+        bad.append(changed)
+    changed = deepcopy(catalog)
+    changed["core"] = [row for row in changed["core"] if row["path"] != "LICENSE"]
+    bad.append(changed)
+    bad.extend([{**catalog, "schema": "unsupported"}, {**catalog, "viewer": []}])
+    for changed in bad:
+        (tmp_path / "archify-pins.toon").write_text(codec.dump_toon(changed), encoding="utf-8")
+        with pytest.raises(ValueError, match="archify"):
+            loader("archify-viewer", (), None)
+
+
 def test_archify_exports_only_declared_schemas(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     provider = module["ADOPTED"]["archify"]
