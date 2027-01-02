@@ -147,6 +147,25 @@ def test_registry_selection_argument_validation_and_permission():
 
 
 @pytest.mark.usefixtures("forbid_network")
+def test_source_registry_owns_the_two_dispatch_handlers():
+    import inspect
+
+    adapter = Mock()
+    registry = source.default_registry(niconico_adapter=adapter)
+    wiki, network = registry._operations[("wikipedia", "article")]
+    search, search_network = registry._operations[("niconico", "search")]
+    assert network and search_network
+    assert wiki.__module__ == search.__module__ == source.__name__
+    assert str(inspect.signature(wiki)) == "(title, lang='en')"
+    assert str(inspect.signature(search)) == "(*, q, sort, context, user_agent, targets=None, limit=100, offset=0, filters=None, max_pages=None)"
+    with pytest.raises(ValueError, match="unknown source operation"):
+        source.default_registry().invoke("niconico", "search", {}, allow_network=True)
+    with pytest.raises(ValueError, match="invalid operation arguments"):
+        registry.invoke("wikipedia", "article", {"title": "X", "adapter": "arbitrary"}, allow_network=True)
+    adapter.paged_search.assert_not_called()
+
+
+@pytest.mark.usefixtures("forbid_network")
 def test_wikipedia_wrapper_reuses_existing_cache(monkeypatch):
     from makimonolib import wikipedia_tool as wiki
     payload = {'query': {'pages': {'1': {'pageid': 1, 'title': 'Example', 'extract': 'Public text'}}}}
