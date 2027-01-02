@@ -155,7 +155,7 @@ one success despite fixed seed; exact deterministic replay is not assumed.
 ## Typed-catalogue v2 measurement (2026-10-30)
 
 The [typed receipt](experiments/budget-quality/v2-typed.json) and
-[provenance](experiments/budget-quality/v2-typed-provenance.json) use the same
+[provenance](experiments/budget-quality/v2-provenance.json) use the same
 pinned model/runtime and CPU configuration as v1, with the independent typed
 catalogue at commit `62bd6cef3e03133528e3cf23dfaafd2458d575c7`.
 Corpus SHA-256: `3a34dd449a11099365dded08c9bfb2da4c7c1cc2a913ee2275546999fbb7c22e`.
@@ -177,7 +177,7 @@ a preferred argument. The small authored corpus and one model do not establish
 performance on unrestricted real MCP traffic or translation accuracy.
 
 The [pressure receipt](experiments/budget-quality/v2-pressure.json) and
-[provenance](experiments/budget-quality/v2-pressure-provenance.json) add a separate
+[provenance](experiments/budget-quality/v2-provenance.json) add a separate
 800-character/512-token condition on the same typed corpus:
 
 | Character cap | Token cap | Success / all planned | Infeasible | Selected tiers | Preferred quality* |

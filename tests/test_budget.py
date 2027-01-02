@@ -880,3 +880,15 @@ def test_paired_comparison_main_reads_the_baseline_and_writes_a_report(tmp_path,
     assert [row['case_id'] for row in report['cases']] == [case['id'] for case in cases]
     assert set(report['overhead']) == {'before', 'after'}
     assert capsys.readouterr().out.count('\n') == len(cases)
+
+
+def test_v2_budget_conditions_share_one_frozen_provenance():
+    directory = ROOT / "docs/experiments/budget-quality"
+    provenance = directory / "v2-provenance.json"
+    assert hashlib.sha256(provenance.read_bytes()).hexdigest() == "9a69e6bbbbc939980a5228bb83be4dd877a36aa3bb28f6f72cacd4c6d4137e8a"
+    assert not (directory / "v2-pressure-provenance.json").exists()
+    assert not (directory / "v2-typed-provenance.json").exists()
+    doc = (ROOT / "docs/budget-quality-experiment.md").read_text(encoding="utf-8")
+    assert doc.count("[provenance](experiments/budget-quality/v2-provenance.json)") == 2
+    for condition in ("v2-typed.json", "v2-pressure.json"):
+        assert f"(experiments/budget-quality/{condition})" in doc
