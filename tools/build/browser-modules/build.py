@@ -201,6 +201,25 @@ ADOPTED = {
                                             7819105, "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1")},
         "output": "hand-landmarker", "folder": True,
     },
+    # 🧍 33 points of a body, found on the device: the same held-back release and the same reason as hand-landmarker above.
+    "pose-landmarker": {
+        "origin": {"source": "npm", "package": "@mediapipe/tasks-vision", "version": "0.10.35", "license": "Apache-2.0",
+                   "tarball_integrity": "sha512-HOvadwVRE6JC+45nyYhmnywnr5h/J8KZvOeUNVOG9q/0875pZgItznFB9bRTvLc264YSJqiZ1NsIpCStJw/egg=="},
+        "origins": {"pose-landmarker-license": {"source": None, "repository": "google-ai-edge/mediapipe", "license": "Apache-2.0",
+                                                "ref": "f8ef212d5c962c0e853db7e59d217056b187084b"}},
+        "files": {"pose-landmarker": ("vision_bundle.mjs", "assets/pose-landmarker/vision_bundle.mjs"),
+                  "pose-landmarker-loader": ("wasm/vision_wasm_internal.js", "assets/pose-landmarker/vision_wasm_internal.js"),
+                  "pose-landmarker-wasm": ("wasm/vision_wasm_internal.wasm", "assets/pose-landmarker/vision_wasm_internal.wasm"),
+                  "pose-landmarker-license": ("LICENSE", "assets/pose-landmarker/LICENSE")},
+        "git_blobs": {"pose-landmarker": "f2aa30d27d064478102154e46cbf7f31ebfc8859",
+                      "pose-landmarker-loader": "164a2410225ffc8479fe3d57bf8ab04ff5af4827",
+                      "pose-landmarker-wasm": "7ca3e0582b3bf153fbdbb46ea63d683a1537814a",
+                      "pose-landmarker-license": "0e03e3911e0ac02c72ed527b34efe250f0fb9bef"},
+        # The Lite weights, likewise: Google's own versioned address (not "latest"), by size and SHA-256. Apache-2.0 by its model card.
+        "models": {"pose_landmarker_lite.task": ("https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+                                                 5777746, "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a")},
+        "output": "pose-landmarker", "folder": True,
+    },
     # 🔳 A QR code written and read in the page: qrcode-generator (it mixes digit and byte segments in one code), qr's reader
     # (a camera frame or a photo; tilt and blur) and fflate's zlib, which takes a preset dictionary (CompressionStream does not).
     "qr": {

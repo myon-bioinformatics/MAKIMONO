@@ -524,7 +524,7 @@ def test_summoning_plan_cli_does_not_build(tmp_path, capsys):
 
 @pytest.mark.parametrize("name", ["exceljs", "plotly", "mermaid", "3dmol", "fflate", "wavesurfer", "temml", "flechette", "numpy-ts",
                                   "pixelsprite", "aseprite", "formframe", "archify", "archify-svg", "archify-viewer",
-                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "qr", "kana-power-number", "kana-power-single", "crunch-glass", "kome-tts", "mame-tts", "hand-landmarker",
+                                  "mediabunny", "jimp", "tone-midi", "osmd", "gifenc", "qoi", "qr", "kana-power-number", "kana-power-single", "crunch-glass", "kome-tts", "mame-tts", "hand-landmarker", "pose-landmarker",
                                   "threadfit-patterns", "threadfit-cut", "humanoit-mesh", "press-codecs",
                                   "gnm-sec5", "gnm-sec3",
                                   "transformers", "onnxruntime-web", "duckdb", "duckdb-eh",
@@ -554,9 +554,11 @@ def test_adopted_receipt_contract(name, tmp_path):
             module["verify_original_blobs"](name, tmp_path, sources)
 
 
-def test_hand_landmarker_pins_its_weights_and_sends_no_metrics(tmp_path):
+@pytest.mark.parametrize("name,weights", [("hand-landmarker", "hand_landmarker.task"),
+                                           ("pose-landmarker", "pose_landmarker_lite.task")])
+def test_landmarker_pins_its_weights_and_sends_no_metrics(name, weights, tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
-    provider = module["ADOPTED"]["hand-landmarker"]
+    provider = module["ADOPTED"][name]
     assert set(provider["files"]) == set(provider["git_blobs"]) and provider["origin"]["version"] == "0.10.35"
     (url, size, sha256), = provider["models"].values()
     assert url.startswith("https://storage.googleapis.com/mediapipe-models/") and "/latest/" not in url and len(sha256) == 64
@@ -569,13 +571,13 @@ def test_hand_landmarker_pins_its_weights_and_sends_no_metrics(tmp_path):
         file.write_bytes(key.encode())
         rows.append({"name": key, **module["file_origin"](provider, key), "path": path, "destination": destination})
     (root / "js.lock.json").write_text(json.dumps({"schema": "js-adopt/1", "files": rows}), encoding="utf-8")
-    (root / "assets/hand-landmarker/hand_landmarker.task").write_bytes(b"other weights")
+    (root / f"assets/{name}" / weights).write_bytes(b"other weights")
     from unittest.mock import patch
     build = module["build_adopted"]
     with patch.object(build.__globals__["_cli"], "run_command"), patch.dict(build.__globals__, verify_original_blobs=lambda *_: None):
         with pytest.raises(ValueError, match="model differs from its pin"):
-            build("hand-landmarker", tmp_path / "out", root, tmp_path / "adopt.py")
-    assert not (tmp_path / "out/hand-landmarker/hand_landmarker.task").exists()
+            build(name, tmp_path / "out", root, tmp_path / "adopt.py")
+    assert not (tmp_path / "out" / name / weights).exists()
 
 
 # ✋ The provider's own test pictures (one raised thumb, one raised index finger), pinned by the hashes its repository declares. Test input only.
@@ -633,6 +635,56 @@ try {
         "cases": [{key: row[key] for key in ("theme", "width", "ready_ms", "detect_ms")} for row in cases]}, indent=2) + "\n", encoding="utf-8")
 
 
+# 🧍 The provider's own test picture of a person, pinned by the hash measured from its bucket object. Test input only.
+POSE_PICTURE = ("pose.jpg", "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b")
+
+
+def test_pose_landmarker_browser(tmp_path, observe_module, locked_browser_modules):
+    """🧍 The detector runs in Chromium from the delivered folder alone: every other address is refused and would fail the test. It finds the
+    33 body points of the picture, and no body where there is none."""
+    tool = os.environ.get("MAKIMONO_JS_ADOPT")
+    if not tool:
+        pytest.skip("real npm asset lane not requested")
+    builder = runpy.run_path(str(BUILDER / "build.py"))
+    output, adopt = tmp_path / "site", tmp_path / "adopt"
+    builder["prepare_adopted"]("pose-landmarker", adopt, tool)
+    built = builder["build_adopted"]("pose-landmarker", output, adopt, tool)
+    bundle = (output / "pose-landmarker/vision_bundle.mjs").read_text(encoding="utf-8")
+    assert not re.search(r"https?://|sendBeacon|setInterval", bundle)   # no address of its own, and nothing on a timer
+    name, sha256 = POSE_PICTURE
+    prepare_model_file(f"https://storage.googleapis.com/mediapipe-assets/{name}", output / name, sha256=sha256)
+    source = entry_module({"./pose-landmarker/vision_bundle.mjs": ("PoseLandmarker",)}, """
+const at = name => new URL("./pose-landmarker/" + name, location.href).href;
+const picture = async name => createImageBitmap(await (await fetch("./" + name)).blob());
+try {
+    const begun = performance.now();
+    const found = await PoseLandmarker.createFromOptions({wasmLoaderPath: at("vision_wasm_internal.js"), wasmBinaryPath: at("vision_wasm_internal.wasm")},
+        {baseOptions: {modelAssetPath: at("pose_landmarker_lite.task"), delegate: "CPU"}, runningMode: "VIDEO", numPoses: 1});
+    const ready = performance.now() - begun, took = [];
+    let time = 0, body = null;
+    const image = await picture(input.picture);
+    for (let n = 0; n < 5; n++) { const from = performance.now(); body = found.detectForVideo(image, time += 33); took.push(performance.now() - from); }
+    for (let n = 0; n < 5; n++) found.detectForVideo(new ImageData(320, 320), time += 33);
+    const nothing = found.detectForVideo(new ImageData(320, 320), time += 33).landmarks.length;
+    found.close();
+    window.receipt = {nothing, ready_ms: Math.round(ready), detect_ms: Math.round(took.sort((a, b) => a - b)[took.length >> 1]), isolated: crossOriginIsolated,
+        count: body.landmarks.length, world: body.worldLandmarks[0]?.length,
+        points: body.landmarks[0]?.map(({x, y, visibility}) => [x, y, visibility])};
+} catch (error) { window.receipt = {error: String(error?.message ?? error)}; }
+""", data={"picture": name})
+    cases = observe_module(output, (name, *("pose-landmarker/" + file for file in built["files"])), source, "<main>pose</main>", software_gl=True)
+    for row in cases:
+        assert "error" not in row, row
+        assert row["nothing"] == 0 and row["count"] == 1 and row["world"] == 33 and len(row["points"]) == 33
+        assert all(0 <= value <= 1 for point in row["points"] for value in point[:2])
+        assert row["points"][0][1] < row["points"][11][1] < row["points"][23][1]   # nose above shoulder above hip
+    evidence = ROOT / "test-results/browser-modules/pose-landmarker"
+    evidence.mkdir(parents=True, exist_ok=True)
+    (evidence / "browser.json").write_text(json.dumps({
+        "schema": "makimono-pose-landmarker-browser/1", "external_requests": 0, "files": built["files"],
+        "cases": [{key: row[key] for key in ("theme", "width", "ready_ms", "detect_ms")} for row in cases]}, indent=2) + "\n", encoding="utf-8")
+
+
 def test_kana_single_preserves_only_the_independent_image_sdk(tmp_path):
     module = runpy.run_path(str(BUILDER / "build.py"))
     single = module["ADOPTED"]["kana-power-single"]
@@ -668,6 +720,7 @@ def test_kana_single_preserves_only_the_independent_image_sdk(tmp_path):
     ("kome-tts", "add", "Apache-2.0"),
     ("mame-tts", "add", "Apache-2.0"),
     ("hand-landmarker", "add-npm", "Apache-2.0"),
+    ("pose-landmarker", "add-npm", "Apache-2.0"),
     ("threadfit-patterns", "add", "MIT"),
     ("threadfit-cut", "add", "MIT"),
     ("humanoit-mesh", "add", "MIT"),
