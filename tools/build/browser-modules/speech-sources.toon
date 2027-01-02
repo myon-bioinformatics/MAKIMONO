@@ -279,15 +279,15 @@ providers[25]:
     project: "https://voicevox.hiroshiba.jp/"
     publisher: "VOICEVOX / Hiroshiba Kazuyuki"
     terms_url: "https://voicevox.hiroshiba.jp/term/"
-    official_sources[6]: "https://voicevox.hiroshiba.jp/song/","https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE","https://github.com/VOICEVOX/voicevox_engine/blob/master/README.md","https://github.com/VOICEVOX/voicevox_core/blob/main/LICENSE","https://github.com/VOICEVOX/voicevox_vvm","https://github.com/VOICEVOX/onnxruntime-builder/releases"
+    official_sources[7]: "https://voicevox.hiroshiba.jp/song/","https://github.com/VOICEVOX/voicevox_engine/blob/master/LICENSE","https://github.com/VOICEVOX/voicevox_engine/blob/master/README.md","https://github.com/VOICEVOX/voicevox_engine/blob/master/USER_GUIDE.md","https://github.com/VOICEVOX/voicevox_core/blob/main/LICENSE","https://github.com/VOICEVOX/voicevox_vvm","https://github.com/VOICEVOX/onnxruntime-builder/releases"
     version_reference: "VOICEVOX Talk and Song official product documentation; no installed release or VVM version verified"
     code_license: "Product terms; OSS Engine LGPLv3 or separate contract; Core MIT; VVM, runtime and individual voice terms separate"
     speech: "documented"
     singing: "documented"
-    runtime: "User-installed GUI or official local engine/core; Talk audio_query/synthesis and Song singers/sing_frame_audio_query/frame_synthesis require separate verified style and service checks. No app API connection."
+    runtime: "User-installed GUI or official local engine/core; Talk audio_query/synthesis and Song singers/sing_frame_audio_query/frame_synthesis require separate verified style and service checks. Official style types separate talk/streaming_talk from singing_teacher/frame_decode/sing: sing_frame_audio_query accepts a sing or singing_teacher style, frame_synthesis accepts a sing or frame_decode style, and the two may differ, so a talk-only style is never a song style. No app API connection."
     redistribution: "No product, runtime, model, character assets, or generated voice materials adopted. Product redistribution requires permission; model terms and each voice's output rules are separate."
     note: "Only user-selected lawful WAV output; talk-only voices are not song voices. Record VOICEVOX and required individual voice credits, and check chosen style and work rights. No runtime network request, installation, model, music output, or inference executed."
-    verification: "Official product terms, Song description, Engine/Core and VVM documentation reviewed; no license of a selected individual voice or runtime execution verified."
+    verification: "Official product terms, Song description, Engine/Core and VVM documentation reviewed, including the official USER_GUIDE style-type separation for sing_frame_audio_query and frame_synthesis (2027-01-02); no license of a selected individual voice or runtime execution verified."
   - key: speech-aquestalk
     reference_kind: product
     stage: audio
