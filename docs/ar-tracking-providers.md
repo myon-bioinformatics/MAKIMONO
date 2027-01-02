@@ -12,8 +12,8 @@
 
 | 候補 | 座標形式 | ライセンス | 通信 | 状態 |
 |---|---|---|---|---|
-| MediaPipe Hand Landmarker | 手21点ランドマーク、端末内推論（公式ドキュメント確認） | 公式ガイド案内のモデルカードに Apache-2.0 表記。ただし `.task` バンドル内に LICENSE/NOTICE は無く（2027-01-01 実測）、公式 NOTICE の所在は未確定 | 登録版 0.10.35 は自前配布の WASM・モデルのみで実 Chromium 検出を確認（下記ゲート）。一般 API 利用とは区別する | 登録済み（#514）。公式モデル NOTICE の所在・実機計測は未了 |
-| MediaPipe Pose Landmarker | 身体33点ランドマーク、端末内推論（公式ドキュメント確認） | 公式モデルカード（BlazePose GHUM 3D）に Apache-2.0 表記。`.task` 内に LICENSE/NOTICE は無く、公式 NOTICE の所在は未確定 | 登録版 0.10.35 は自前配布の WASM・モデルのみで実 Chromium 検出を確認（下記ゲート）。一般 API 利用とは区別する | 登録済み（2027-01-02）。公式モデル NOTICE の所在・実機計測は未了 |
+| MediaPipe Hand Landmarker | 手21点ランドマーク、端末内推論（公式ドキュメント確認） | 公式ガイド案内のモデルカードに Apache-2.0 表記。ただし `.task` バンドル内に LICENSE/NOTICE は無く（2027-01-01 実測）、公式 NOTICE は下記のとおり所在確定（配布物に無い） | 登録版 0.10.35 は自前配布の WASM・モデルのみで実 Chromium 検出を確認（下記ゲート）。一般 API 利用とは区別する | 登録済み（#514）。実機計測は未了 |
+| MediaPipe Pose Landmarker | 身体33点ランドマーク、端末内推論（公式ドキュメント確認） | 公式モデルカード（BlazePose GHUM 3D）に Apache-2.0 表記。`.task` 内に LICENSE/NOTICE は無く、公式 NOTICE は下記のとおり所在確定（配布物に無い） | 登録版 0.10.35 は自前配布の WASM・モデルのみで実 Chromium 検出を確認（下記ゲート）。一般 API 利用とは区別する | 登録済み（2027-01-02）。実機計測は未了 |
 | 合成座標アダプタ（既存） | 正規化座標・信頼度・鮮度を直接注入 | 自前 | なし | マージ済み PSWB #886 の追跡点入力ガードで接続済み。実追跡の代替ではない |
 
 既存 `tools/build/browser-modules/vtuber-sources.toon` はカメラ/顔追跡を
@@ -29,7 +29,7 @@
 示していた。2027-01-01 に公式固定版 URL から実物を取得し、下記 SHA-256 と
 サイズが記録値と完全一致することを自前実測した。Pose Lite は 2027-01-02 にも
 再取得して同じ SHA-256・サイズを再確認した。Hand は #514、Pose は 2027-01-02 の
-登録で、どちらも公式 NOTICE の所在と実機計測は未了のまま残る。
+登録で、どちらも実機計測は未了のまま残る。公式 NOTICE の所在は下記のとおり確定した。
 
 | 候補 | 固定版 URL | 記録上の SHA-256 / サイズ |
 |---|---|---|
@@ -40,16 +40,15 @@
   detector / landmarks_detector の `.tflite` 2点のみ。LICENSE・NOTICE・
   README 相当のファイルは内包されておらず、`.tflite` 内の文字列にも
   Apache / Copyright / NOTICE 表記は無かった（`MediaPipe` のみ）。
-  したがってモデル単体の NOTICE はアーティファクト外（公式モデルカードや
-  配布ページ）で所在を確定させる必要が残る。初回の照合時点では登録・配布
+  したがってモデル単体の NOTICE はアーティファクト外で所在を確定させる必要があった（下記で確定）。初回の照合時点では登録・配布
   していなかったが、Hand は後続 #514、Pose は 2027-01-02 に登録済み。
 - Pose 側は公式モデルカード（BlazePose GHUM 3D、
   `https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf`）
   が Lite/Full/Heavy を Apache License 2.0 と明記すると複数記録が引用している。
   Hand 側も公式ガイド案内のモデルカードに Apache-2.0 表記がある（下記）。
   ただしカード確認はアーティファクト実物の照合ではなく、両 `.task` とも
-  バンドル内に LICENSE/NOTICE が無いことを実測済みで、公式 NOTICE の
-  所在確定はどちらも未了。
+  バンドル内に LICENSE/NOTICE が無いことを実測済みである。公式 NOTICE の
+  所在は下記のとおり確定した。
 - Web ランタイム `@mediapipe/tasks-vision`（Apache-2.0）の WASM fileset も
   モデルと同じく固定版を自前配布しなければ、CDN 取得が残って無通信にならない。
   必要時読込は明示 ON の後だけにし、初期表示では取得しない。
@@ -95,9 +94,28 @@
   [Pose Lite カード](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite)
   には Apache-2.0 表記、上記と一致する SHA、Pose Lite のサイズ
   5,777,746 bytes が記載されている。カード掲載値に加え、上記のとおりモデル実物の SHA は自前照合済みだが、
-  個々のモデル・WASM の NOTICE と利用条件の確定は引き続き必要。
+  個々のモデル・WASM の NOTICE は下記のとおり確定し、利用条件は公式カードと LICENSE で確定した。
   初回照合ではランタイムとモデルを登録・実行していなかった。後続 #514 の Hand は
   実 Chromium/CPU で実行済み、Pose も登録テストで実行する。
+
+### 公式 NOTICE の所在確定（2027-01-02）
+
+2027-01-02 に公式配布物を再確認し、Hand/Pose モデル単体の公式 NOTICE の
+所在を「配布物に無い」と確定した。根拠は次の3点である。
+
+- 公式リポジトリ `google-ai-edge/mediapipe` のルートには `LICENSE`
+  （Apache License 2.0）があり、`NOTICE` ファイルは無い。
+- 両 `.task` バンドル内にも LICENSE/NOTICE は無い（2027-01-01 実測、上記）。
+- 登録ランタイム 0.10.35 のタグにも NOTICE は無く、LICENSE を同梱する
+  （下記ゲート）。
+
+Apache License 2.0 第4条(d)は、配布物に NOTICE ファイルが含まれる場合に
+その内容の再掲を求める条件であり、含まれる NOTICE が無い本件では再掲すべき
+NOTICE 本文が存在しない。したがって登録側の義務は、LICENSE の同梱と
+本書・レシピでの出典明記（Google / MediaPipe、Apache-2.0、固定版と SHA）で
+果たすものとし、存在しない NOTICE を自作して公式のもののように配らない。
+版を上げる時は、新しい配布物に NOTICE が追加されていないかを再確認し、
+追加されていればその本文を同梱する。
 
 ## PSWB へ提示する座標 API（合成接続 #886、Hand アダプタ #926/#927、実機検証 #885）
 
@@ -131,7 +149,7 @@
 
 - [x] 固定版アーティファクトの SHA・ライセンス: ランタイムは npm integrity と Git blob、モデルはサイズと SHA-256 で固定。
       ランタイムは Apache-2.0（配布元リポジトリの同じタグの LICENSE を同梱、このタグに NOTICE は無い）、
-      モデルは公式カードの Apache-2.0 表記（上記、SHA 一致）。モデル単体の公式 NOTICE の所在は未確定
+      モデルは公式カードの Apache-2.0 表記（上記、SHA 一致）。モデル単体の公式 NOTICE は下記のとおり配布物に無いことを確定
 - [x] 自前配布＋取得後の推論が外部アクセス無しで可能なこと: `test_hand_landmarker_browser` と
       `test_pose_landmarker_browser` が実 Chromium で、
       配布フォルダ以外のアドレスをすべて拒否して検出まで実行する。#514 のマージ後 CI
@@ -149,4 +167,4 @@
 ## 未検証
 
 実機・スマホでの追跡精度、起動・検出時間とピーク RAM、実カメラの映像での検出、
-実機での外部通信観測、Hand/Pose モデル単体の公式 NOTICE の所在。
+実機での外部通信観測。
