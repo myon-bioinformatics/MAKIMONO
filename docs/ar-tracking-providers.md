@@ -2,18 +2,18 @@
 
 親: myon-bioinformatics#907。目的はカメラ生映像を表示・保存・送信せず、
 端末内で得た座標・信頼度・鮮度だけを PSWB の共通操作へ渡すこと。
-**Hand は `hand-landmarker` として登録した**（2027-01-01、`docs/browser-modules.md`）。
+**Hand は `hand-landmarker`（2027-01-01）、Pose は `pose-landmarker`（2027-01-02）として登録した**（`docs/browser-modules.md`）。
 ランタイムは `@mediapipe/tasks-vision` **0.10.35** に固定する。現行の 1.5.0 は
 `odml.pa.googleapis.com/v1/log` へ利用状況を毎分 POST し、オプションで止められない
 （README の Privacy Notice と実物のバンドルで確認）。0.10.35 のバンドルには送信先の
-アドレスが無く、渡した WASM とモデルのパスだけを取得する。Pose は未登録のまま。
+アドレスが無く、渡した WASM とモデルのパスだけを取得する。Pose も同じ固定版で登録した。
 
 ## 候補の現状（2027-01-01 調査時点）
 
 | 候補 | 座標形式 | ライセンス | 通信 | 状態 |
 |---|---|---|---|---|
 | MediaPipe Hand Landmarker | 手21点ランドマーク、端末内推論（公式ドキュメント確認） | 公式ガイド案内のモデルカードに Apache-2.0 表記。ただし `.task` バンドル内に LICENSE/NOTICE は無く（2027-01-01 実測）、公式 NOTICE の所在は未確定 | 登録版 0.10.35 は自前配布の WASM・モデルのみで実 Chromium 検出を確認（下記ゲート）。一般 API 利用とは区別する | 登録済み（#514）。公式モデル NOTICE の所在・実機計測は未了 |
-| MediaPipe Pose Landmarker | 身体ランドマーク、端末内推論 | 公式モデルカードに Apache-2.0 表記。`.task` 内に LICENSE/NOTICE は無く、公式 NOTICE の所在は未確定 | 固定版の推論・外部通信観測は未実施 | 未登録。公式固定版の SHA は実測済み |
+| MediaPipe Pose Landmarker | 身体33点ランドマーク、端末内推論（公式ドキュメント確認） | 公式モデルカード（BlazePose GHUM 3D）に Apache-2.0 表記。`.task` 内に LICENSE/NOTICE は無く、公式 NOTICE の所在は未確定 | 登録版 0.10.35 は自前配布の WASM・モデルのみで実 Chromium 検出を確認（下記ゲート）。一般 API 利用とは区別する | 登録済み（2027-01-02）。公式モデル NOTICE の所在・実機計測は未了 |
 | 合成座標アダプタ（既存） | 正規化座標・信頼度・鮮度を直接注入 | 自前 | なし | マージ済み PSWB #886 の追跡点入力ガードで接続済み。実追跡の代替ではない |
 
 既存 `tools/build/browser-modules/vtuber-sources.toon` はカメラ/顔追跡を
@@ -27,8 +27,9 @@
 
 `latest` ではなく版固定 URL が存在し、複数の再配布記録が同一 SHA-256 を
 示していた。2027-01-01 に公式固定版 URL から実物を取得し、下記 SHA-256 と
-サイズが記録値と完全一致することを自前実測した。Hand は #514 で登録済み、
-Pose は NOTICE の所在・通信・実機計測を含む登録ゲートが未了。
+サイズが記録値と完全一致することを自前実測した。Pose Lite は 2027-01-02 にも
+再取得して同じ SHA-256・サイズを再確認した。Hand は #514、Pose は 2027-01-02 の
+登録で、どちらも公式 NOTICE の所在と実機計測は未了のまま残る。
 
 | 候補 | 固定版 URL | 記録上の SHA-256 / サイズ |
 |---|---|---|
@@ -41,7 +42,7 @@ Pose は NOTICE の所在・通信・実機計測を含む登録ゲートが未�
   Apache / Copyright / NOTICE 表記は無かった（`MediaPipe` のみ）。
   したがってモデル単体の NOTICE はアーティファクト外（公式モデルカードや
   配布ページ）で所在を確定させる必要が残る。初回の照合時点では登録・配布
-  していなかったが、Hand は後続 #514 で登録済み（Pose は照合のみ）。
+  していなかったが、Hand は後続 #514、Pose は 2027-01-02 に登録済み。
 - Pose 側は公式モデルカード（BlazePose GHUM 3D、
   `https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf`）
   が Lite/Full/Heavy を Apache License 2.0 と明記すると複数記録が引用している。
@@ -87,8 +88,8 @@ Pose は NOTICE の所在・通信・実機計測を含む登録ゲートが未�
   CPU delegate も記載されているが、これだけでは各端末の実動作を証明しない。
   [Hand の公式比較値](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Web)
   は Pixel 6 / Full FP16 の平均パイプラインが CPU 17.12 ms、GPU 12.27 ms。
-  Hand の CI Chromium/CPU での起動・検出時間は下記ゲートで記録する。
-  本工房の実機での時間・ピーク RAM、Pose の値は未計測である。
+  Hand/Pose の CI Chromium/CPU での起動・検出時間は下記ゲートで記録する。
+  本工房の実機での時間・ピーク RAM は未計測である。
 - 公式 Hand/Pose ガイドが現在案内する
   [Hand Full カード](https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full) /
   [Pose Lite カード](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite)
@@ -96,7 +97,7 @@ Pose は NOTICE の所在・通信・実機計測を含む登録ゲートが未�
   5,777,746 bytes が記載されている。カード掲載値に加え、上記のとおりモデル実物の SHA は自前照合済みだが、
   個々のモデル・WASM の NOTICE と利用条件の確定は引き続き必要。
   初回照合ではランタイムとモデルを登録・実行していなかった。後続 #514 の Hand は
-  実 Chromium/CPU で実行済み、Pose は現在も照合のみ。
+  実 Chromium/CPU で実行済み、Pose も登録テストで実行する。
 
 ## PSWB へ提示する座標 API（合成接続 #886、Hand アダプタ #926/#927、実機検証 #885）
 
@@ -126,16 +127,18 @@ Pose は NOTICE の所在・通信・実機計測を含む登録ゲートが未�
   固定資産登録は本書のゲートに従って MAKIMONO 側で行い、
   PSWB はアダプタとガードだけを持つ。
 
-## 登録ゲート（Hand 0.10.35、2027-01-01）
+## 登録ゲート（Hand 2027-01-01 / Pose 2027-01-02、どちらも 0.10.35）
 
 - [x] 固定版アーティファクトの SHA・ライセンス: ランタイムは npm integrity と Git blob、モデルはサイズと SHA-256 で固定。
       ランタイムは Apache-2.0（配布元リポジトリの同じタグの LICENSE を同梱、このタグに NOTICE は無い）、
       モデルは公式カードの Apache-2.0 表記（上記、SHA 一致）。モデル単体の公式 NOTICE の所在は未確定
-- [x] 自前配布＋取得後の推論が外部アクセス無しで可能なこと: `test_hand_landmarker_browser` が実 Chromium で、
+- [x] 自前配布＋取得後の推論が外部アクセス無しで可能なこと: `test_hand_landmarker_browser` と
+      `test_pose_landmarker_browser` が実 Chromium で、
       配布フォルダ以外のアドレスをすべて拒否して検出まで実行する。#514 のマージ後 CI
       [job 164357165153](https://github.com/myon-bioinformatics/MAKIMONO/actions/runs/53076229272/job/164357165153)
       の rest 検査は 203 件成功（固定テスト画像、空フレーム）。実機の通信を保証するものではない
-- [x] CI CPU での起動・検出時間: 同じテストが起動と1回の検出の時間を `test-results/browser-modules/hand-landmarker/browser.json` に残す
+- [x] CI CPU での起動・検出時間: 同じテストが起動と1回の検出の時間を `test-results/browser-modules/hand-landmarker/browser.json` と
+      `test-results/browser-modules/pose-landmarker/browser.json` に残す
       （CI の CPU の値で、スマホの値ではない）
 - [x] PSWB へ渡す API/座標形式（上記提案。`trackedHand`、PSWB #886）
 - [ ] カメラ明示ON/OFF・権限拒否・遅延許可・route/hidden/pagehide での全track停止は利用側（PSWB `cameraSession`）の契約。
@@ -146,4 +149,4 @@ Pose は NOTICE の所在・通信・実機計測を含む登録ゲートが未�
 ## 未検証
 
 実機・スマホでの追跡精度、起動・検出時間とピーク RAM、実カメラの映像での検出、
-実機での外部通信観測、Hand/Pose モデル単体の公式 NOTICE の所在、Pose の登録・推論。
+実機での外部通信観測、Hand/Pose モデル単体の公式 NOTICE の所在。

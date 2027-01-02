@@ -51,6 +51,15 @@ The release is held back on purpose. 1.5.0 posts usage metrics to `odml.pa.googl
 turn that off; the 0.10.35 bundle holds no address of its own. `test_hand_landmarker_browser` runs it with every other address
 refused. Moving the pin means reading the new bundle for such a request first.
 
+## Body points on the device (`pose-landmarker`)
+
+The `pose-landmarker` folder (about 17 MB) is the same held-back MediaPipe Tasks Vision 0.10.35 (Apache-2.0) with its
+WebAssembly and Google's versioned Pose Landmarker Lite weights, each pinned by hash. It turns one picture into 33 body
+points with visibility, plus 3-dimensional world points. Load it only after an explicit press, hand it the two
+WebAssembly addresses and the weights from this folder, and pass the points on in the same normalised sample shape as
+the hand points; keep no frame. `test_pose_landmarker_browser` runs it with every other address refused, on the
+provider's own test picture and on an empty frame. No real camera, phone or accuracy claim is made here.
+
 ## QR codes: make, read, and a preset dictionary (`qr`)
 
 `qr` bundles three small libraries into one `qr.mjs` (71 KB, 29 KB gzip):
